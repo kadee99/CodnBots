@@ -53,7 +53,7 @@ npm start         # Serve the production build and API
 
 ## Team workflow
 
-The four-person role plan and task acceptance criteria are in [docs/team-work-plan.md](docs/team-work-plan.md). `@kadee99` is project lead, main-branch reviewer, and final approver of user-facing visual design. `@shahmeer0806` leads frontend and visual implementation. Other planned contributors are `@hghazi2` and `@Maryamateeq`.
+The four-person role plan and task acceptance criteria are in [docs/team-work-plan.md](docs/team-work-plan.md). `@kadee99` is project lead, main-branch reviewer, and final approver of user-facing visual design. `@shahmeer0806` leads frontend and visual implementation. Other planned contributors are `@hghazi24` and `@Maryamateeq`.
 
 1. Pick a work package from the team plan and open an issue for it.
 2. Create a branch from the latest `main`, for example `feat/42-section-editor` or `docs/51-srs`.
