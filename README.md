@@ -62,7 +62,7 @@ The four-person role plan and task acceptance criteria are in [docs/team-work-pl
 5. Open a PR into `main` and link the handoff. The project lead reviews it before it can land on `main`.
 6. Do not push directly to `main`, force-push shared branches, or commit secrets. Keep PRs focused and review AI-generated changes yourself.
 
-The repository's `main` protection requires a pull request and a project-lead code-owner approval. The repository owner is the only person permitted to push to the protected branch. Teammates can work on their own branches and propose changes by PR.
+GitHub blocks direct updates to `main`, requires a pull request with one independent approval, prevents force-pushes/deletion, and protects admins too. A repository ruleset permits only the project lead to merge a pull request into `main`; the lead reviews teammate PRs before merging. Contributors keep write access for their own branches, but cannot merge into `main`. Since authors cannot approve their own PR, the lead should get a teammate to review a lead-authored PR.
 
 ## Export contract
 
