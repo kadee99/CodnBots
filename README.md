@@ -1,0 +1,76 @@
+# CodnBots Studio
+
+CodnBots Studio is a human-led lecture authoring workspace. Teachers build a lesson section by section on a live canvas; AI offers drafts only when asked. The teacher remains the editor and decides what goes into the final lecture.
+
+> **Project lead:** `@kadee99` — product direction, architecture, integration, and final review of changes to `main`.
+
+## What works in this starter
+
+- Grade → subject → lecture curriculum navigation, with new grades, subjects, and lectures.
+- A structured lecture skeleton with editable sections and content blocks.
+- Drag-to-reorder blocks, section ordering controls, and continuous local autosave.
+- A curriculum-aware AI panel with a clearly labelled demo mode when no provider key is configured.
+- An OpenAI-compatible server-side provider adapter; provider credentials never go into browser code.
+- Image upload, a reusable workspace asset library, screen capture of a selected window/tab, and screenshot upload fallback.
+- A fixed CodnBots lecture JSON export (`.codnbots-lecture.json`).
+
+Workspace data is currently stored in the browser's local storage. This is a collaborative code project, not yet a multi-user, cloud-persisted production service.
+
+## Run locally
+
+Requirements: Node.js 20.19+ or 22.12+, npm.
+
+```powershell
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+Open the Vite URL printed in the terminal. The API server runs alongside it on port 8787. Without a provider key, the app uses a clearly marked deterministic demo draft, so the complete authoring flow can be tried without credentials.
+
+### Connect a model provider
+
+Set server-only values in `.env`:
+
+```dotenv
+AI_API_KEY=your-key
+AI_BASE_URL=https://api.openai.com/v1
+AI_MODEL=gpt-4.1-mini
+PORT=8787
+```
+
+The adapter expects an OpenAI-compatible `/chat/completions` endpoint. Keep `.env` private; it is ignored by Git. Never put a provider key in a `VITE_*` variable, source file, issue, or pull request. `AI_BASE_URL` and `AI_MODEL` can be changed for a compatible provider.
+
+## Commands
+
+```powershell
+npm run dev       # Vite UI and local API
+npm run build     # Type-check and create dist/
+npm test          # Focused domain tests
+npm run lint      # Lint source files
+npm start         # Serve the production build and API
+```
+
+## Team workflow
+
+The four-person role plan and task acceptance criteria are in [docs/team-work-plan.md](docs/team-work-plan.md). `@kadee99` is project lead, main-branch reviewer, and final approver of user-facing visual design. `@shahmeer0806` leads frontend and visual implementation. Other planned contributors are `@hghazi2` and `@Maryamateeq`.
+
+1. Pick a work package from the team plan and open an issue for it.
+2. Create a branch from the latest `main`, for example `feat/42-section-editor` or `docs/51-srs`.
+3. Use a separate handoff note for each issue: copy [docs/handoffs/TEMPLATE.md](docs/handoffs/TEMPLATE.md) to `docs/handoffs/<issue>-<short-name>.md`.
+4. Update the handoff before opening a PR: completed work, exact current state, checks run, blockers, and the next concrete step.
+5. Open a PR into `main` and link the handoff. The project lead reviews it before it can land on `main`.
+6. Do not push directly to `main`, force-push shared branches, or commit secrets. Keep PRs focused and review AI-generated changes yourself.
+
+The repository's `main` protection requires a pull request and a project-lead code-owner approval. The repository owner is the only person permitted to push to the protected branch. Teammates can work on their own branches and propose changes by PR.
+
+## Export contract
+
+Exports use the `codnbots-lecture` format at schema version `1.0`, include the grade/subject/lecture hierarchy, and carry the fixed `codnbots-standard` appearance marker. The PRD does not define the platform's final production file contract, so this initial JSON contract should be reviewed against the CodnBots platform before integration.
+
+## Known next steps
+
+- Replace local-only storage with an agreed shared persistence/authentication design.
+- Validate the final export schema with the CodnBots platform.
+- Add product-level SRS, accessibility checks, and broader UI/interaction tests.
+- Add the production AI provider key through deployment secrets, never through Git.
