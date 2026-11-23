@@ -3,13 +3,13 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { AiProviderError, createAiProvider } from './ai-provider.mjs'
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const outputDirectory = join(projectRoot, 'dist')
 const port = Number(process.env.PORT ?? 8787)
 const maxRequestBytes = 1_000_000
-const model = process.env.AI_MODEL ?? 'gpt-4.1-mini'
-const baseUrl = (process.env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '')
+const generateDraft = createAiProvider()
 
 const json = (response, status, payload) => {
   response.writeHead(status, {
@@ -39,65 +39,6 @@ function readJson(request) {
     })
     request.on('error', rejectBody)
   })
-}
-
-function mockDraft({ prompt, context, sectionTitle }) {
-  const focus = prompt.trim()
-  const subject = context.match(/Subject: ([^\n.]+)/)?.[1] ?? 'this topic'
-  return [
-    `Start with a question: what do you already notice about ${subject.toLowerCase()}?`,
-    `For “${focus}”, connect one new idea to something learners can observe or build. Keep the explanation focused on “${sectionTitle}” and check that it adds a new idea rather than repeating earlier lessons.`,
-    'Try it: invite learners to make a prediction, test it with a partner, and explain what changed. Ask one follow-up question before moving on.',
-  ].join('\n\n')
-}
-
-async function generateDraft(payload) {
-  if (typeof payload.prompt !== 'string' || !payload.prompt.trim()) {
-    throw new Error('Add a prompt before generating a draft.')
-  }
-  if (typeof payload.context !== 'string' || payload.context.length > 50_000) {
-    throw new Error('The lecture context is missing or too large.')
-  }
-  if (!process.env.AI_API_KEY) {
-    return { content: mockDraft(payload), mode: 'demo' }
-  }
-
-  const upstream = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.AI_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.7,
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You are CodnBots, a careful curriculum co-author. Draft only the selected section on request; never write a whole lecture. Match the grade reading level. Use the context to avoid repeating prior concepts and to preserve continuity. Return concise, classroom-ready plain text. The teacher decides whether to use the draft.',
-        },
-        {
-          role: 'user',
-          content: `Curriculum context:\n${payload.context}\n\nTeacher request:\n${payload.prompt}`,
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(45_000),
-  })
-
-  if (!upstream.ok) {
-    const details = await upstream.text()
-    console.error(`AI provider returned ${upstream.status}: ${details.slice(0, 500)}`)
-    throw new Error(`The AI provider returned an error (${upstream.status}). Check the server configuration and try again.`)
-  }
-
-  const result = await upstream.json()
-  const content = result.choices?.[0]?.message?.content
-  if (typeof content !== 'string' || !content.trim()) {
-    throw new Error('The AI provider returned an empty draft.')
-  }
-  return { content: content.trim(), mode: 'ai' }
 }
 
 function serveStatic(request, response) {
@@ -143,8 +84,12 @@ const server = createServer(async (request, response) => {
       const result = await generateDraft(payload)
       json(response, 200, result)
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Draft generation failed.'
-      json(response, message.includes('prompt') || message.includes('context') ? 400 : 502, { error: message })
+      if (error instanceof AiProviderError) {
+        json(response, error.statusCode, { error: error.message })
+        return
+      }
+      console.error('Draft generation failed unexpectedly:', error)
+      json(response, 500, { error: 'Draft generation failed unexpectedly. Please try again.' })
     }
     return
   }
