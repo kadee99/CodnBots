@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createAiProvider } from './ai-provider.mjs'
+import { createAiProvider, getAiProviderMode } from './ai-provider.mjs'
 
 const request = {
   prompt: 'Explain what a distance sensor does',
@@ -21,6 +21,27 @@ describe('AI provider adapter', () => {
     expect(result.mode).toBe('demo')
     expect(result.content).toContain(request.sectionTitle)
     expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('uses a keyless loopback endpoint for local inference instead of silently falling back to demo', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: 'Local model response.' } }] }), {
+        status: 200,
+      }),
+    )
+    const generateDraft = createAiProvider({
+      apiKey: '',
+      baseUrl: 'http://127.0.0.1:1234/v1',
+      fetchImpl,
+    })
+
+    await expect(generateDraft(request)).resolves.toEqual({
+      content: 'Local model response.',
+      mode: 'ai',
+    })
+    expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBeUndefined()
+    expect(getAiProviderMode({ apiKey: '', baseUrl: 'http://127.0.0.1:1234/v1' })).toBe('ai')
+    expect(getAiProviderMode({ apiKey: '', baseUrl: 'https://api.openai.com/v1' })).toBe('demo')
   })
 
   it('sends curriculum context and the selected section through the server-side provider', async () => {

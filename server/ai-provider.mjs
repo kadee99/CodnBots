@@ -56,7 +56,19 @@ function getProviderUrl(value) {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
     throw new Error('AI_BASE_URL must use HTTP or HTTPS and must not contain credentials.')
   }
-  return url.toString().replace(/\/+$/, '')
+  return url
+}
+
+function isLoopbackUrl(url) {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+}
+
+export function getAiProviderMode({
+  apiKey = process.env.AI_API_KEY,
+  baseUrl = process.env.AI_BASE_URL,
+} = {}) {
+  const url = getProviderUrl(baseUrl)
+  return apiKey || isLoopbackUrl(url) ? 'ai' : 'demo'
 }
 
 export function createAiProvider({
@@ -69,7 +81,9 @@ export function createAiProvider({
   if (typeof fetchImpl !== 'function') {
     throw new TypeError('fetchImpl must be a function.')
   }
-  const endpoint = `${getProviderUrl(baseUrl)}/chat/completions`
+  const providerUrl = getProviderUrl(baseUrl)
+  const endpoint = `${providerUrl.toString().replace(/\/+$/, '')}/chat/completions`
+  const useDemoMode = !apiKey && !isLoopbackUrl(providerUrl)
 
   return async function generateDraft(payload) {
     validatePayload(payload)
@@ -79,7 +93,7 @@ export function createAiProvider({
       sectionTitle: payload.sectionTitle.trim(),
     }
 
-    if (!apiKey) {
+    if (useDemoMode) {
       return { content: mockDraft(request), mode: 'demo' }
     }
 
@@ -88,7 +102,7 @@ export function createAiProvider({
       response = await fetchImpl(endpoint, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
