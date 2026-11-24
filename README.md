@@ -18,7 +18,7 @@ Workspace data is currently stored in the browser's local storage. This is a col
 
 ## Run locally
 
-Requirements: Node.js 20.19+ or 22.12+, npm.
+Requirements: Node.js 24+ and npm 11+.
 
 ```powershell
 npm install
@@ -26,7 +26,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal. The API server runs alongside it on port 8787. Without a provider key, the app uses a clearly marked deterministic demo draft, so the complete authoring flow can be tried without credentials.
+Open the Vite URL printed in the terminal. The API server runs alongside it on port 8787. Without a provider configured, the app uses a clearly marked deterministic demo draft, so the complete authoring flow can be tried without credentials.
 
 ### Connect a model provider
 
@@ -41,6 +41,8 @@ PORT=8787
 
 The adapter expects an OpenAI-compatible `/chat/completions` endpoint. Keep `.env` private; it is ignored by Git. Never put a provider key in a `VITE_*` variable, source file, issue, or pull request. `AI_BASE_URL` and `AI_MODEL` can be changed for a compatible provider.
 
+For local model testing with LM Studio, see [docs/local-lm-studio.md](docs/local-lm-studio.md). Its OpenAI-compatible loopback endpoint can be used without a token by default; when the AI server is explicitly set to a loopback address, the app uses the local model instead of silently falling back to demo mode. A remote provider must have its approved key configured.
+
 ## Commands
 
 ```powershell
@@ -53,7 +55,7 @@ npm start         # Serve the production build and API
 
 ## Team workflow
 
-The four-person role plan and task acceptance criteria are in [docs/team-work-plan.md](docs/team-work-plan.md). `@kadee99` is project lead, main-branch reviewer, and final approver of user-facing visual design. `@shahmeer0806` leads frontend and visual implementation. Other planned contributors are `@hghazi2` and `@Maryamateeq`.
+The four-person role plan and task acceptance criteria are in [docs/team-work-plan.md](docs/team-work-plan.md). `@kadee99` is project lead, main-branch reviewer, and final approver of user-facing visual design. `@shahmeer0806` leads frontend and visual implementation. Other contributors are `@hghazi24` and `@Maryamateeq`.
 
 1. Pick a work package from the team plan and open an issue for it.
 2. Create a branch from the latest `main`, for example `feat/42-section-editor` or `docs/51-srs`.
@@ -62,7 +64,7 @@ The four-person role plan and task acceptance criteria are in [docs/team-work-pl
 5. Open a PR into `main` and link the handoff. The project lead reviews it before it can land on `main`.
 6. Do not push directly to `main`, force-push shared branches, or commit secrets. Keep PRs focused and review AI-generated changes yourself.
 
-The repository's `main` protection requires a pull request and a project-lead code-owner approval. The repository owner is the only person permitted to push to the protected branch. Teammates can work on their own branches and propose changes by PR.
+The repository's `main` protection requires a pull request, passing CI, and a code-owner approval for teammate changes. The project lead can merge lead-authored pull requests without self-review. Force-push and branch deletion are disabled; teammates can work on their own branches and propose changes by PR.
 
 ## Export contract
 
