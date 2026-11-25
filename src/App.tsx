@@ -780,10 +780,22 @@ function App() {
               <span className="canvas-format"><span className="format-dot" /> CodnBots standard</span>
             </div>
             <div className="toolbar-actions">
-              <button className="toolbar-action" type="button" onClick={() => setAssetPickerOpen(true)}>
+              <button
+                className="toolbar-action"
+                type="button"
+                aria-label="Open asset library"
+                title="Asset library"
+                onClick={() => setAssetPickerOpen(true)}
+              >
                 <ImagePlus size={15} /> Asset library
               </button>
-              <button className="toolbar-action" type="button" onClick={captureWorkspace}>
+              <button
+                className="toolbar-action"
+                type="button"
+                aria-label="Capture workspace"
+                title="Capture workspace"
+                onClick={captureWorkspace}
+              >
                 <Code2 size={15} /> Capture workspace
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
