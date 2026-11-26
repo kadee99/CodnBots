@@ -70,6 +70,8 @@ The repository's `main` protection requires a pull request, passing CI, and a co
 
 Exports use the `codnbots-lecture` format at schema version `1.0`, include the grade/subject/lecture hierarchy, and carry the fixed `codnbots-standard` appearance marker. The PRD does not define the platform's final production file contract, so this initial JSON contract should be reviewed against the CodnBots platform before integration.
 
+See [the lead's current export and media integration notes](docs/lead-export-media-contract.md) for the exact demo payload, embedded-media behavior, and platform questions that remain open.
+
 ## Known next steps
 
 - Replace local-only storage with an agreed shared persistence/authentication design.
