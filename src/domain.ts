@@ -58,6 +58,61 @@ export interface LectureContext {
 
 export const createId = () => crypto.randomUUID()
 
+export function updateLectureInWorkspace(
+  workspace: WorkspaceState,
+  gradeId: string,
+  subjectId: string,
+  lectureId: string,
+  update: (lecture: Lecture) => Lecture,
+): WorkspaceState {
+  let updated = false
+  const grades = workspace.grades.map((grade) => {
+    if (grade.id !== gradeId) return grade
+    return {
+      ...grade,
+      subjects: grade.subjects.map((subject) => {
+        if (subject.id !== subjectId) return subject
+        return {
+          ...subject,
+          lectures: subject.lectures.map((lecture) => {
+            if (lecture.id !== lectureId) return lecture
+            updated = true
+            return update(lecture)
+          }),
+        }
+      }),
+    }
+  })
+
+  return updated ? { ...workspace, grades } : workspace
+}
+
+export function moveBlockBefore(blocks: ContentBlock[], blockId: string, targetId: string): ContentBlock[] {
+  const from = blocks.findIndex((block) => block.id === blockId)
+  const target = blocks.findIndex((block) => block.id === targetId)
+  if (from < 0 || target < 0 || from === target) return blocks
+
+  const reordered = [...blocks]
+  const [block] = reordered.splice(from, 1)
+  const insertionIndex = from < target ? target - 1 : target
+  reordered.splice(insertionIndex, 0, block)
+  return reordered
+}
+
+export function moveSectionBy(
+  sections: LectureSection[],
+  sectionId: string,
+  direction: -1 | 1,
+): LectureSection[] {
+  const from = sections.findIndex((section) => section.id === sectionId)
+  const to = from + direction
+  if (from < 0 || to < 0 || to >= sections.length) return sections
+
+  const reordered = [...sections]
+  reordered.splice(to, 0, ...reordered.splice(from, 1))
+  return reordered
+}
+
 export function createSkeleton(topic: string): Lecture {
   const title = topic.trim()
   const sections = [

@@ -34,6 +34,9 @@ import {
   createLectureExport,
   createSkeleton,
   getPreviousLectures,
+  moveBlockBefore,
+  moveSectionBy,
+  updateLectureInWorkspace,
   type BlockKind,
   type ContentBlock,
   type Grade,
@@ -41,7 +44,6 @@ import {
   type LectureSection,
   type MediaAsset,
   type Subject,
-  type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
 import { loadWorkspace, saveWorkspace } from './storage'
@@ -66,35 +68,6 @@ function initializeWorkspace() {
       workspace: structuredClone(starterWorkspace),
       error: error instanceof Error ? error.message : 'The saved workspace could not be loaded.',
     }
-  }
-}
-
-function updateLectureInWorkspace(
-  workspace: WorkspaceState,
-  gradeId: string,
-  subjectId: string,
-  lectureId: string,
-  update: (lecture: Lecture) => Lecture,
-): WorkspaceState {
-  return {
-    ...workspace,
-    grades: workspace.grades.map((grade) =>
-      grade.id !== gradeId
-        ? grade
-        : {
-            ...grade,
-            subjects: grade.subjects.map((subject) =>
-              subject.id !== subjectId
-                ? subject
-                : {
-                    ...subject,
-                    lectures: subject.lectures.map((lecture) =>
-                      lecture.id === lectureId ? update(lecture) : lecture,
-                    ),
-                  },
-            ),
-          },
-    ),
   }
 }
 
@@ -194,18 +167,23 @@ function App() {
   }, [activeGrade, activeSubject, activeLecture, activeSection])
 
   useEffect(() => {
+    if (initial.error && workspace === initial.workspace) return
     const timeout = window.setTimeout(() => {
       try {
         saveWorkspace(workspace)
         setSaveState('saved')
-        if (!initial.error) setNotice('')
-      } catch {
+        setNotice('')
+      } catch (error) {
         setSaveState('error')
-        setNotice('Autosave is unavailable. Export a copy of your lecture before leaving.')
+        setNotice(
+          error instanceof Error
+            ? `Autosave is unavailable: ${error.message}`
+            : 'Autosave is unavailable. Export a copy of your lecture before leaving.',
+        )
       }
     }, 350)
     return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error])
+  }, [workspace, initial.error, initial.workspace])
 
   useEffect(() => {
     let active = true
@@ -322,29 +300,27 @@ function App() {
 
   function moveBlock(blockId: string, targetId: string) {
     if (!activeSection || blockId === targetId) return
-    updateActiveLecture((lecture) => ({
-      ...lecture,
-      sections: lecture.sections.map((section) => {
-        if (section.id !== activeSection.id) return section
-        const blocks = [...section.blocks]
-        const from = blocks.findIndex((block) => block.id === blockId)
-        const to = blocks.findIndex((block) => block.id === targetId)
-        if (from < 0 || to < 0) return section
-        blocks.splice(to, 0, ...blocks.splice(from, 1))
-        return { ...section, blocks }
-      }),
-    }))
+    updateActiveLecture((lecture) => {
+      const section = lecture.sections.find((item) => item.id === activeSection.id)
+      if (!section) return lecture
+      const blocks = moveBlockBefore(section.blocks, blockId, targetId)
+      if (blocks === section.blocks) return lecture
+      return {
+        ...lecture,
+        updatedAt: new Date().toISOString(),
+        sections: lecture.sections.map((item) =>
+          item.id === section.id ? { ...item, blocks } : item,
+        ),
+      }
+    })
   }
 
   function reorderSection(direction: -1 | 1) {
     if (!activeLecture || !activeSection) return
-    const from = activeLecture.sections.findIndex((section) => section.id === activeSection.id)
-    const to = from + direction
-    if (to < 0 || to >= activeLecture.sections.length) return
     updateActiveLecture((lecture) => {
-      const sections = [...lecture.sections]
-      sections.splice(to, 0, ...sections.splice(from, 1))
-      return { ...lecture, sections }
+      const sections = moveSectionBy(lecture.sections, activeSection.id, direction)
+      if (sections === lecture.sections) return lecture
+      return { ...lecture, updatedAt: new Date().toISOString(), sections }
     })
   }
 
@@ -540,6 +516,7 @@ function App() {
     }
     updateActiveLecture((lecture) => ({
       ...lecture,
+      updatedAt: new Date().toISOString(),
       sections: lecture.sections.map((section) =>
         section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
       ),
@@ -744,13 +721,8 @@ function App() {
                       </div>
                     ))}
                     <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                      <Plus size={14} /> Add a subject
+                      <Plus size={14} /> {grade.subjects.length ? 'Add a subject' : 'Add the first subject'}
                     </button>
-                    {!grade.subjects.length && (
-                      <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                        <Plus size={14} /> Add the first subject
-                      </button>
-                    )}
                   </div>
                 )}
               </div>

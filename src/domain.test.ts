@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildLectureContext, createLectureExport, createSkeleton, getPreviousLectures } from './domain'
+import {
+  buildLectureContext,
+  createLectureExport,
+  createSkeleton,
+  getPreviousLectures,
+  moveBlockBefore,
+  moveSectionBy,
+  updateLectureInWorkspace,
+} from './domain'
 import { starterWorkspace } from './seed'
 
 describe('lecture authoring domain', () => {
@@ -8,6 +16,57 @@ describe('lecture authoring domain', () => {
     expect(lecture.title).toBe('Build a better sensor')
     expect(lecture.sections.length).toBeGreaterThan(1)
     expect(lecture.sections.every((section) => section.blocks.length > 0)).toBe(true)
+    expect(
+      lecture.sections.every((section) =>
+        section.blocks.every((block) => !block.content.includes('Build a better sensor')),
+      ),
+    ).toBe(true)
+  })
+
+  it('moves a block before its target in either direction without mutating the original list', () => {
+    const blocks = ['a', 'b', 'c'].map((id) => ({ id, type: 'text' as const, content: id }))
+
+    expect(moveBlockBefore(blocks, 'a', 'c').map((block) => block.id)).toEqual(['b', 'a', 'c'])
+    expect(moveBlockBefore(blocks, 'c', 'a').map((block) => block.id)).toEqual(['c', 'a', 'b'])
+    expect(blocks.map((block) => block.id)).toEqual(['a', 'b', 'c'])
+    expect(moveBlockBefore(blocks, 'missing', 'a')).toBe(blocks)
+    expect(moveBlockBefore(blocks, 'a', 'a')).toBe(blocks)
+  })
+
+  it('moves sections one place and leaves invalid or boundary moves unchanged', () => {
+    const sections = starterWorkspace.grades[0].subjects[0].lectures[1].sections
+
+    expect(moveSectionBy(sections, sections[1].id, -1).map((section) => section.id)).toEqual([
+      sections[1].id,
+      sections[0].id,
+      ...sections.slice(2).map((section) => section.id),
+    ])
+    expect(moveSectionBy(sections, sections[0].id, -1)).toBe(sections)
+    expect(moveSectionBy(sections, 'missing', 1)).toBe(sections)
+  })
+
+  it('updates only the lecture within its grade and subject', () => {
+    const workspace = structuredClone(starterWorkspace)
+    const grade = workspace.grades[0]
+    const subject = grade.subjects[0]
+    const lecture = subject.lectures[1]
+    const originalTitle = lecture.title
+
+    const updated = updateLectureInWorkspace(
+      workspace,
+      grade.id,
+      subject.id,
+      lecture.id,
+      (item) => ({ ...item, title: 'Updated lesson' }),
+    )
+
+    expect(updated).not.toBe(workspace)
+    expect(updated.grades[0].subjects[0].lectures[0].title).toBe(subject.lectures[0].title)
+    expect(updated.grades[0].subjects[0].lectures[1].title).toBe('Updated lesson')
+    expect(workspace.grades[0].subjects[0].lectures[1].title).toBe(originalTitle)
+    expect(updateLectureInWorkspace(workspace, 'wrong', subject.id, lecture.id, (item) => item)).toBe(
+      workspace,
+    )
   })
 
   it('includes curriculum, prior lecture, and active-section context', () => {
