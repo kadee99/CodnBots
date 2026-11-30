@@ -4,6 +4,7 @@ import {
   createLectureExport,
   createSkeleton,
   getPreviousLectures,
+  insertBlockIntoSection,
   moveBlockBefore,
   moveSectionBy,
   updateLectureInWorkspace,
@@ -67,6 +68,21 @@ describe('lecture authoring domain', () => {
     expect(updateLectureInWorkspace(workspace, 'wrong', subject.id, lecture.id, (item) => item)).toBe(
       workspace,
     )
+  })
+
+  it('inserts a reviewed draft only into its original section', () => {
+    const lecture = structuredClone(starterWorkspace.grades[0].subjects[0].lectures[1])
+    const targetSection = lecture.sections[0]
+    const otherSection = lecture.sections[1]
+    const block = { id: 'draft', type: 'text' as const, content: 'Reviewed draft' }
+
+    const updated = insertBlockIntoSection(lecture, targetSection.id, block, '2026-01-02T00:00:00.000Z')
+
+    expect(updated.sections[0].blocks.at(-1)).toEqual(block)
+    expect(updated.sections[1]).toEqual(otherSection)
+    expect(updated.updatedAt).toBe('2026-01-02T00:00:00.000Z')
+    expect(lecture.sections[0].blocks).not.toContain(block)
+    expect(insertBlockIntoSection(lecture, 'missing-section', block)).toBe(lecture)
   })
 
   it('includes curriculum, prior lecture, and active-section context', () => {

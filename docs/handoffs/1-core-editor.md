@@ -13,9 +13,10 @@
 - Moved lecture-update logic into a tested domain helper that only changes the lecture belonging to the selected grade and subject; missing IDs leave the workspace untouched.
 - Fixed forward block reordering so the dragged block is placed before the target, with immutable helpers and bounds checks for both block and section moves.
 - Refreshes a lecture's `updatedAt` timestamp after block/section reorder and asset insertion.
+- Ties each AI draft to its originating grade, subject, lecture, and section. Insertion is disabled after navigating elsewhere and writes only to the original section.
 - Replaced duplicate “add subject” controls for empty grades with one clear first-subject action.
 - Added nested workspace validation and tests for local storage reload/order retention, corrupted data, and surfaced storage write failures. Invalid saved data is preserved on first load instead of being silently overwritten by starter data.
-- Added focused tests ensuring the new lecture skeleton contains only section placeholders, not generated topic content.
+- Added focused tests ensuring the new lecture skeleton contains only section placeholders, not generated topic content, and reviewed drafts are appended only to their target section.
 
 ## Exact current state
 
@@ -26,7 +27,7 @@
 ## Checks run
 
 - **Commands / tests:** `npm test`; `npm run lint`; `npm run build`; `git diff --check`
-- **Results:** 28 tests passed across 4 files; lint passed with no warnings; TypeScript check and production build passed; `git diff --check` passed.
+- **Results:** 29 tests passed across 4 files; lint passed with no warnings; TypeScript check and production build passed; `git diff --check` passed.
 - **Manual or browser checks:** App launched in demo mode and returned HTTP 200 at `http://localhost:5173/`. Full create/edit/reorder/reload browser scenario pending.
 
 ## Decisions and context

@@ -113,6 +113,24 @@ export function moveSectionBy(
   return reordered
 }
 
+export function insertBlockIntoSection(
+  lecture: Lecture,
+  sectionId: string,
+  block: ContentBlock,
+  updatedAt = new Date().toISOString(),
+): Lecture {
+  const sectionIndex = lecture.sections.findIndex((section) => section.id === sectionId)
+  if (sectionIndex < 0) return lecture
+
+  return {
+    ...lecture,
+    updatedAt,
+    sections: lecture.sections.map((section, index) =>
+      index === sectionIndex ? { ...section, blocks: [...section.blocks, block] } : section,
+    ),
+  }
+}
+
 export function createSkeleton(topic: string): Lecture {
   const title = topic.trim()
   const sections = [

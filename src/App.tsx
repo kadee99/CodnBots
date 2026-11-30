@@ -34,6 +34,7 @@ import {
   createLectureExport,
   createSkeleton,
   getPreviousLectures,
+  insertBlockIntoSection,
   moveBlockBefore,
   moveSectionBy,
   updateLectureInWorkspace,
@@ -52,6 +53,13 @@ import './App.css'
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean }
+type DraftTarget = {
+  gradeId: string
+  subjectId: string
+  lectureId: string
+  sectionId: string
+  sectionTitle: string
+}
 
 const blockKinds: { type: BlockKind; label: string; icon: typeof FilePlus2 }[] = [
   { type: 'text', label: 'Text', icon: FilePlus2 },
@@ -139,6 +147,7 @@ function App() {
   const [prompt, setPrompt] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [draft, setDraft] = useState('')
+  const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null)
   const [draggedBlockId, setDraggedBlockId] = useState('')
   const [dragOverBlockId, setDragOverBlockId] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -154,6 +163,12 @@ function App() {
   const activeSection =
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
+  const draftTargetIsActive =
+    !!draftTarget &&
+    activeGrade?.id === draftTarget.gradeId &&
+    activeSubject?.id === draftTarget.subjectId &&
+    activeLecture?.id === draftTarget.lectureId &&
+    activeSection?.id === draftTarget.sectionId
 
   const lectureContext = useMemo(() => {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) return ''
@@ -548,8 +563,16 @@ function App() {
     }
     if (!prompt.trim() || isGenerating) return
     const request = prompt.trim()
+    const target: DraftTarget = {
+      gradeId: activeGrade.id,
+      subjectId: activeSubject.id,
+      lectureId: activeLecture.id,
+      sectionId: activeSection.id,
+      sectionTitle: activeSection.title,
+    }
     setPrompt('')
     setDraft('')
+    setDraftTarget(target)
     setIsGenerating(true)
     setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request }])
     try {
@@ -587,8 +610,25 @@ function App() {
 
   function insertDraft() {
     if (!draft.trim()) return
-    addBlock('text', draft.trim())
+    if (!draftTarget || !draftTargetIsActive) {
+      setNotice(
+        `This draft was written for “${draftTarget?.sectionTitle ?? 'another section'}”. Switch to that section to insert it.`,
+      )
+      return
+    }
+    const block: ContentBlock = { id: createId(), type: 'text', content: draft.trim() }
+    setSaveState('saving')
+    setWorkspace((previous) =>
+      updateLectureInWorkspace(
+        previous,
+        draftTarget.gradeId,
+        draftTarget.subjectId,
+        draftTarget.lectureId,
+        (lecture) => insertBlockIntoSection(lecture, draftTarget.sectionId, block),
+      ),
+    )
     setDraft('')
+    setDraftTarget(null)
     setNotice('Draft inserted. It is now yours to edit.')
   }
 
@@ -1008,7 +1048,17 @@ function App() {
             </div>
             {draft && (
               <div className="draft-actions">
-                <button type="button" className="insert-draft-button" onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
+                {!draftTargetIsActive && (
+                  <p role="status">
+                    This draft is for “{draftTarget?.sectionTitle ?? 'another section'}”. Switch to that section to insert it.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="insert-draft-button"
+                  onClick={insertDraft}
+                  disabled={!draftTargetIsActive}
+                ><Check size={14} /> Insert into canvas</button>
                 <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
