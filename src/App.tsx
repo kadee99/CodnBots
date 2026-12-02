@@ -24,8 +24,6 @@ import {
   Plus,
   RefreshCw,
   Send,
-  Sparkles,
-  WandSparkles,
   X,
 } from 'lucide-react'
 import {
@@ -160,7 +158,7 @@ function App() {
       id: createId(),
       role: 'assistant',
       content:
-        'I’m ready when you are. Pick a section, tell me what learners should understand, and I’ll draft just that part.',
+        'Select a section, describe what your learners should understand, and ask for a draft you can edit.',
     },
   ])
   const [prompt, setPrompt] = useState('')
@@ -638,8 +636,13 @@ function App() {
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
         <div className="brand-lockup">
-          <div className="brand-mark"><span /></div>
-          <span className="brand-name">codnbots<span>.</span></span>
+          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M22.5 7.5h-7a8.5 8.5 0 1 0 0 17h7" />
+            <path d="M20 12.5h6M20 19.5h6" />
+            <circle cx="27" cy="12.5" r="1.25" />
+            <circle cx="27" cy="19.5" r="1.25" />
+          </svg>
+          <span className="brand-name">CodnBots</span>
           <span className="brand-divider" />
           <span className="product-name">Studio</span>
         </div>
@@ -764,10 +767,10 @@ function App() {
 
           <div className="sidebar-spacer" />
           <div className="sidebar-progress">
-            <div className="progress-icon"><Sparkles size={15} /></div>
+            <div className="progress-icon"><Lightbulb size={15} /></div>
             <div>
-              <strong>Thoughtful by design</strong>
-              <span>Every lesson, one idea at a time.</span>
+              <strong>Local draft</strong>
+              <span>Saved in this browser.</span>
             </div>
           </div>
           <div className="sidebar-footer">
@@ -785,10 +788,22 @@ function App() {
               <span className="canvas-format"><span className="format-dot" /> CodnBots standard</span>
             </div>
             <div className="toolbar-actions">
-              <button className="toolbar-action" type="button" onClick={() => setAssetPickerOpen(true)}>
+              <button
+                className="toolbar-action"
+                type="button"
+                aria-label="Open asset library"
+                title="Asset library"
+                onClick={() => setAssetPickerOpen(true)}
+              >
                 <ImagePlus size={15} /> Asset library
               </button>
-              <button className="toolbar-action" type="button" onClick={captureWorkspace}>
+              <button
+                className="toolbar-action"
+                type="button"
+                aria-label="Capture workspace"
+                title="Capture workspace"
+                onClick={captureWorkspace}
+              >
                 <Code2 size={15} /> Capture workspace
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
@@ -816,7 +831,7 @@ function App() {
                 </div>
                 <h1>{activeLecture?.title ?? 'Your next great lesson starts here.'}</h1>
                 <p className="lecture-subtitle">
-                  A living lesson canvas. Shape the story, invite a little AI, keep every decision yours.
+                  Structure explanations, activities, and examples one section at a time.
                 </p>
                 <div className="lecture-meta">
                   <div className="author-avatar">K</div>
@@ -985,7 +1000,7 @@ function App() {
               </div>
               <footer className="canvas-footer">
                 <span>CODNBOTS STANDARD · VERSION 1.0</span>
-                <span>Thoughtfully made for curious minds <span className="footer-spark">✳</span></span>
+                <span>Built for hands-on learning.</span>
               </footer>
             </div>
           </div>
@@ -995,15 +1010,18 @@ function App() {
           <aside className="assistant-panel">
             <div className="assistant-header">
               <div className="assistant-title-wrap">
-                <div className="assistant-logo"><Sparkles size={16} /></div>
-                <div><strong>CodnBots AI</strong><span>Your thoughtful co-writer</span></div>
+                <div className="assistant-logo"><BookOpen size={16} /></div>
+                <div><strong>Lesson assistant</strong><span>Draft ideas you can edit</span></div>
               </div>
               <button className="icon-button" type="button" aria-label="Close AI panel" onClick={() => setAssistantOpen(false)}>
                 <PanelRightClose size={17} />
               </button>
             </div>
             <div className="assistant-context">
-              <div className="context-header"><span>CONTEXT CHAIN</span><span className="context-active"><span /> ACTIVE</span></div>
+              <div className="context-header">
+                <span>LESSON CONTEXT</span>
+                <span className="context-active"><span /> ACTIVE</span>
+              </div>
               <div className="context-chain">
                 <div className="context-node"><span className="context-node-icon grade-node"><Layers3 size={13} /></span><span><strong>{activeGrade?.name ?? 'No grade'}</strong><small>{activeGrade?.ageRange ?? 'Choose a grade'}</small></span><CheckCircle2 size={14} /></div>
                 <div className="context-connector" />
@@ -1013,17 +1031,17 @@ function App() {
                 <div className="context-connector" />
                 <div className="context-node"><span className="context-node-icon current-node"><Lightbulb size={13} /></span><span><strong>Current section</strong><small>{activeSection?.title ?? 'Select a section'}</small></span><CheckCircle2 size={14} /></div>
               </div>
-              <div className="context-note"><Lightbulb size={13} /><span>Ideas stay connected to what your class already knows.</span></div>
+              <div className="context-note"><Lightbulb size={13} /><span>Earlier lessons help keep each draft on track.</span></div>
             </div>
             <div className="assistant-focus">
-              <div className="focus-label"><span className="focus-dot" /> WRITING FOR</div>
+              <div className="focus-label"><span className="focus-dot" /> SELECTED SECTION</div>
               <strong>{activeSection?.title ?? 'Choose a section'}</strong>
               <span>{activeLecture?.title ?? 'Create a lecture to begin'}</span>
             </div>
             <div className="chat-log" aria-live="polite">
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
-                  {message.role === 'assistant' && <div className="chat-avatar"><Sparkles size={12} /></div>}
+                  {message.role === 'assistant' && <div className="chat-avatar"><Lightbulb size={12} /></div>}
                   <div className="chat-bubble">
                     {message.role === 'assistant' && <span className="chat-role">CODNBOTS</span>}
                     <p>{message.content}</p>
@@ -1034,7 +1052,7 @@ function App() {
               ))}
               {isGenerating && (
                 <div className="chat-message assistant">
-                  <div className="chat-avatar"><Sparkles size={12} /></div>
+                  <div className="chat-avatar"><Lightbulb size={12} /></div>
                   <div className="chat-bubble thinking"><span className="thinking-dots"><i /><i /><i /></span> Thinking through the context…</div>
                 </div>
               )}
@@ -1066,12 +1084,12 @@ function App() {
                   </button>
                 </div>
               </form>
-              <p className="ai-disclaimer"><WandSparkles size={12} /> AI drafts are a starting point. You’re always the author.</p>
+              <p className="ai-disclaimer"><CircleHelp size={12} /> AI drafts are suggestions. Review them before adding them.</p>
             </div>
           </aside>
         ) : (
           <button className="open-assistant-tab" type="button" onClick={() => setAssistantOpen(true)}>
-            <Sparkles size={16} /> Open AI
+            <BookOpen size={16} /> Open AI
           </button>
         )}
       </div>
