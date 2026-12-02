@@ -483,9 +483,11 @@ function App() {
       snippetInputRef.current?.click()
       return
     }
+    let stream: MediaStream | undefined
+    let video: HTMLVideoElement | undefined
     try {
-      const stream = await capture.call(navigator.mediaDevices, { video: true, audio: false })
-      const video = document.createElement('video')
+      stream = await capture.call(navigator.mediaDevices, { video: true, audio: false })
+      video = document.createElement('video')
       video.srcObject = stream
       await video.play()
       await new Promise((resolveFrame) => requestAnimationFrame(() => resolveFrame(undefined)))
@@ -496,7 +498,6 @@ function App() {
       const context = canvas.getContext('2d')
       if (!context) throw new Error('This browser could not capture the workspace.')
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
-      stream.getTracks().forEach((track) => track.stop())
       const src = canvas.toDataURL('image/jpeg', 0.78)
       const asset: MediaAsset = { id: createId(), name: 'Workspace snapshot', src, kind: 'snippet' }
       const block: ContentBlock = {
@@ -526,6 +527,10 @@ function App() {
       } else {
         setNotice(error instanceof Error ? error.message : 'The workspace could not be captured.')
       }
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop())
+      video?.pause()
+      if (video) video.srcObject = null
     }
   }
 
