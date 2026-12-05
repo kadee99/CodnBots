@@ -33,7 +33,7 @@
 
 ## Checks run
 
-PRESS 02: CI pending. No rendered browser verification or exact pixel-share measurement.
+PRESS 02: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571411233](https://github.com/kadee99/CondBots/actions/runs/47571411233) at `ae0c96d6`. Calculated key color-pair contrast ratios: 6.02:1–13.10:1. No rendered browser verification or exact pixel-share measurement.
 
 Component grammar revision: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571179231](https://github.com/kadee99/CondBots/actions/runs/47571179231) at `32b1af9f`. No fresh browser screenshot or interaction verification yet. Previous checks below apply to earlier commits.
 
