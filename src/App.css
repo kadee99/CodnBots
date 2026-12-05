@@ -3610,3 +3610,140 @@
     display: none;
   }
 }
+
+/* Lead preview: readable operator console, without changing the assistant flow. */
+.assistant-panel {
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #a18f77 transparent;
+}
+
+.assistant-header,
+.assistant-context,
+.assistant-focus,
+.draft-actions,
+.prompt-area {
+  flex-shrink: 0;
+}
+
+.assistant-header {
+  min-height: 64px;
+}
+
+.assistant-title-wrap strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.assistant-title-wrap span,
+.context-header,
+.focus-label,
+.chat-role,
+.ai-mode {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.context-node {
+  min-height: 40px;
+}
+
+.context-node strong,
+.context-node small,
+.assistant-focus strong,
+.assistant-focus > span:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.context-node strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.context-node small,
+.context-note,
+.assistant-focus > span:last-child,
+.demo-caption,
+.ai-disclaimer {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.assistant-focus {
+  border-left: 3px solid var(--accent-bright);
+  border-radius: 4px;
+}
+
+.assistant-focus strong {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.chat-log {
+  min-height: 120px;
+}
+
+.chat-bubble,
+.chat-bubble.thinking {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble {
+  border-radius: 4px;
+  padding: 11px 12px;
+}
+
+.chat-role {
+  letter-spacing: 0.08em;
+}
+
+.draft-actions {
+  flex-wrap: wrap;
+  padding-left: 13px;
+}
+
+.insert-draft-button,
+.regenerate-button {
+  min-height: 40px;
+  font-size: 12px;
+}
+
+.prompt-form {
+  border-radius: 4px;
+}
+
+.prompt-form textarea {
+  min-height: 70px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ai-disclaimer {
+  align-items: flex-start;
+  text-align: center;
+}
+
+.ai-disclaimer svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (max-width: 680px) {
+  .prompt-form textarea {
+    font-size: 16px;
+  }
+  .assistant-panel .icon-button,
+  .assistant-panel .send-prompt {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .insert-draft-button,
+  .regenerate-button {
+    min-height: 44px;
+  }
+}
