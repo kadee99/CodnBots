@@ -23,13 +23,17 @@
 
 - Component grammar revision (Dec 6): retain the accepted palette direction, replace decorative sidebar widgets with a numbered curriculum index, flatten section boundaries and draft transcript, disclose curriculum metadata on demand, and expose a labeled drafting form. Removed inert avatar and overflow controls and misleading privacy copy. Mobile index exposes all grades and creation controls. Existing editor, provider requests, export and save handlers unchanged.
 
+- PRESS 02 color experiment: replace muted workshop colors with oxblood (#42232f), ultramarine (#273bb7), unbleached stock (#f7ebce), and fluorescent chartreuse (#d9f542). Solid ink fields, dark action text, no gradients or new dependencies. Earlier palette superseded, not approved.
+
 ## Exact current state
 
-- **Files or components changed:** `src/App.css`, `src/studio-identity.css`, `src/App.tsx`, `index.html`, and this handoff.
+- **Files or components changed:** `src/App.css`, `src/studio-identity.css`, `src/index.css`, `src/App.tsx`, `index.html`, and this handoff.
 - **Behavior that works now:** Existing Studio editor remains in place; the Robotics subject shows the original field sketch on desktop, while other subjects omit it. Curriculum navigation, the lecture canvas, assistant panel, save indicator, and toolbar retain their existing behavior.
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+PRESS 02: CI pending. No rendered browser verification or exact pixel-share measurement.
 
 Component grammar revision: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571179231](https://github.com/kadee99/CondBots/actions/runs/47571179231) at `32b1af9f`. No fresh browser screenshot or interaction verification yet. Previous checks below apply to earlier commits.
 
@@ -45,7 +49,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 - Treat MechaCorp as high-level inspiration for field-study imagery and earthy/charcoal color—not as a source to reproduce. The app remains a lesson-authoring workspace, not a marketing-page redesign.
 - The revised top-view rover sketch is hand-authored SVG concept artwork for the demo context. The repository has no project-owned robotics photography; this preview does not pretend the SVG is a photographic hero image.
-- The 30-30-30-10 rule defines palette roles: graphite structure, mineral alloy working surfaces, limestone lesson canvas, and vermilion highlights. The rendered pixel share is not instrumented or claimed to match exact percentages.
+- The current 30-30-30-10 rule assigns oxblood structure, ultramarine work surfaces, unbleached document stock, and chartreuse action ink. Earlier palettes are historical. The rendered pixel share is not instrumented or claimed to match exact percentages.
 
 ## Open questions or blockers
 
@@ -54,7 +58,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Review the new component grammar and assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Review PRESS 02 palette and component grammar at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 

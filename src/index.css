@@ -8,8 +8,8 @@
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
   font-weight: 400;
-  color: #15324b;
-  background: #edf3f7;
+  color: #2e2028;
+  background: #42232f;
   --font-display: 'Space Grotesk';
 }
 
@@ -39,11 +39,11 @@ textarea {
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #058ac7;
+  outline: 2px solid #d9f542;
   outline-offset: 2px;
 }
 
 ::selection {
   color: #15324b;
-  background: #c4eafa;
+  background: #d9f542;
 }
