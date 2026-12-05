@@ -39,8 +39,7 @@ import {
 } from './domain'
 import { starterWorkspace } from './seed'
 import { loadWorkspace, saveWorkspace } from './storage'
-import './App.css'
-import './studio-identity.css'
+import './fieldbook.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
@@ -144,7 +143,7 @@ function App() {
   const [saveState, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
   const [notice, setNotice] = useState(initial.error)
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
-  const [assistantOpen, setAssistantOpen] = useState(true)
+  const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [dialog, setDialog] = useState<DialogKind>(null)
   const [formName, setFormName] = useState('')
@@ -639,8 +638,7 @@ function App() {
             <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
           </svg>
           <span className="brand-name">CodnBots</span>
-          <span className="brand-divider" />
-          <span className="product-name">Studio</span>
+          <span className="product-name">FIELD STUDIO</span>
         </div>
         <div className="topbar-center">
           <span className="crumb-muted">Workspace</span>
@@ -654,7 +652,7 @@ function App() {
             {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
             {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
           </span>
-          <span className="local-workspace-mark">LOCAL</span>
+          <span className="local-workspace-mark">LOCAL WORKSPACE</span>
         </div>
       </header>
 
@@ -662,7 +660,7 @@ function App() {
         <aside className="sidebar">
           <div className="workspace-switcher">
             <div className="workspace-copy">
-              <strong>Curriculum</strong>
+              <strong>Curriculum<span>.</span></strong>
               <span className="workspace-eyebrow">{workspace.grades.length} {workspace.grades.length === 1 ? 'grade' : 'grades'}</span>
             </div>
           </div>
@@ -676,7 +674,7 @@ function App() {
               title="Add grade"
               onClick={() => setDialog('grade')}
             >
-              <Plus size={15} />
+              <Plus size={15} /> <span>Add</span>
             </button>
           </div>
 
@@ -745,19 +743,34 @@ function App() {
                       </div>
                     ))}
                     <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                      <Plus size={14} /> Add a subject
+                      <Plus size={14} /> {grade.subjects.length ? 'Add a subject' : 'Add the first subject'}
                     </button>
-                    {!grade.subjects.length && (
-                      <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                        <Plus size={14} /> Add the first subject
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
             ))}
           </div>
 
+          {activeLecture && (
+            <nav className="lecture-outline" aria-label="Lecture sections">
+              <h2>In this lecture <span>{String(activeLecture.sections.length).padStart(2, '0')}</span></h2>
+              {activeLecture.sections.map((section, index) => (
+                <button
+                  className={section.id === activeSection?.id ? 'outline-link active' : 'outline-link'}
+                  key={section.id}
+                  type="button"
+                  aria-current={section.id === activeSection?.id ? 'location' : undefined}
+                  onClick={() => {
+                    setActiveSectionId(section.id)
+                    document.getElementById(`lecture-section-${section.id}`)?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <span>{section.title || 'Untitled section'}</span>
+                </button>
+              ))}
+            </nav>
+          )}
           <div className="sidebar-spacer" />
           <div className="sidebar-footer"><span>Workspace stored in this browser.</span></div>
         </aside>
@@ -765,7 +778,7 @@ function App() {
         <main className="main-workspace">
           <div className="canvas-toolbar">
             <div className="toolbar-leading">
-              <span className="canvas-kicker">Lecture</span>
+              <span className="canvas-kicker">Lecture editor</span>
             </div>
             <div className="toolbar-actions">
               <button
@@ -785,6 +798,9 @@ function App() {
                 onClick={captureWorkspace}
               >
                 <Code2 size={15} /> Capture workspace
+              </button>
+              <button className="toolbar-action assistant-toggle" type="button" aria-expanded={assistantOpen} aria-controls="drafting-desk" onClick={() => setAssistantOpen((open) => !open)}>
+                <BookOpen size={15} /> <span>Drafts</span>
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
                 <Download size={15} /> Export lecture
@@ -808,49 +824,85 @@ function App() {
                     <span className="overline-divider">/</span>
                     <span>{activeSubject?.name ?? 'Choose a subject'}</span>
                     <span className="overline-divider">/</span>
-                    <span className="lecture-time">{activeLecture?.sections.length ?? 0} sections</span>
+                    <span className="lecture-time">Lecture</span>
                   </div>
                   <h1>{activeLecture?.title ?? 'Create a lecture'}</h1>
                   {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} sections · {currentBlockCount} blocks</p>}
                 </div>
                 {showRoboticsIllustration && (
                   <figure className="field-study">
-                    <svg viewBox="0 0 240 168" role="img" aria-labelledby="field-study-title">
-                      <title id="field-study-title">Concept drawing of a rover chassis, drive wheels and front proximity sensor, viewed from above</title>
-                      <g fill="none" stroke="currentColor" strokeWidth="0.6" opacity=".18">
-                        <path d="M12 24h216M12 48h216M12 72h216M12 96h216M12 120h216M12 144h216M24 12v144M48 12v144M72 12v144M96 12v144M120 12v144M144 12v144M168 12v144M192 12v144M216 12v144" />
+                    <svg viewBox="0 0 420 300" role="img" aria-labelledby="field-study-title">
+                      <title id="field-study-title">Original exploded axonometric concept of a wheeled educational robot, with chassis, controller and sensor</title>
+                      <defs>
+                        <pattern id="drawing-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#aba79b" /></pattern>
+                        <pattern id="drawing-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v5" stroke="#9e9a8d" strokeWidth=".8" /></pattern>
+                      </defs>
+                      <rect width="420" height="300" fill="var(--drawing)" />
+                      <rect x="16" y="16" width="388" height="268" fill="url(#drawing-dots)" />
+                      <g fill="none" stroke="#9e9a8d" strokeWidth=".8">
+                        <path d="M20 35V20h15m350 0h15v15M20 265v15h15m350 0h15v-15" />
+                        <path d="M68 240 205 160l150 85M205 160V28" strokeDasharray="5 5" />
+                        <path d="M86 252 195 289m-103-41-9 10m106 27 9 6M317 253l64-39m-58 44-9-8m63-31 7-8" />
                       </g>
-                      <g fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="square">
-                        <path d="M12 12h12m-12 0v12m216-12h-12m12 0v12M12 156h12m-12 0v-12m216 12h-12m12 0v-12" />
-                        <path d="M84 42h72l10 10v64l-10 10H84l-10-10V52z" fill="var(--paper)" />
-                        <path d="M88 48h64l8 8v56l-8 8H88l-8-8V56z" />
-                        <path d="M96 58h48v50H96zM102 64h36v16h-36zm0 23h36m-36 6h36m-36 6h36" />
-                        <path d="M66 53h12v24H66zM162 53h12v24h-12zM66 91h12v24H66zM162 91h12v24h-12z" fill="var(--metal)" />
-                        <path d="M69 58v14m5-14v14m92-14v14m5-14v14M69 96v14m5-14v14m92-14v14m5-14v14" />
-                        <path d="M105 36h30v12h-30z" fill="var(--metal)" />
-                        <circle cx="112" cy="42" r="3.5" /><circle cx="128" cy="42" r="3.5" />
-                        <path d="M120 19v115M58 84h124" strokeDasharray="3 4" opacity=".55" />
-                        <path d="M56 53H36v-8M174 104h22v10M144 69h49V56" />
-                        <path d="M74 139h92m-92-5v10m92-10v10M74 139l5-3v6zm92 0-5-3v6z" />
+                      <g stroke="#242622" strokeWidth="1.6" strokeLinejoin="round">
+                        <ellipse cx="215" cy="244" rx="119" ry="32" fill="#d7d2c5" stroke="none" opacity=".75" />
+                        <path d="m108 187 101-57 116 66-101 59z" fill="#b5b6aa" />
+                        <path d="m108 187 116 68v12l-116-68z" fill="#8b8f83" />
+                        <path d="m224 255 101-59v12l-101 59z" fill="#666e61" />
+                        <path d="m132 184 77-43 91 52-77 45z" fill="url(#drawing-hatch)" />
+                        <g fill="#242622">
+                          <path d="M92 198c-12 7-10 27 1 35l9 6 14-9v-30l-10-7z" />
+                          <path d="M169 241c-12 7-10 27 1 35l9 6 14-9v-30l-10-7z" />
+                          <path d="M294 216c-12 7-10 27 1 35l9 6 14-9v-30l-10-7z" />
+                          <path d="M335 189c-10 6-8 23 1 30l8 5 12-8v-26l-9-5z" />
+                        </g>
+                        <g fill="#e9e6db">
+                          <ellipse cx="104" cy="217" rx="10" ry="17" transform="rotate(-28 104 217)" />
+                          <ellipse cx="181" cy="260" rx="10" ry="17" transform="rotate(-28 181 260)" />
+                          <ellipse cx="306" cy="235" rx="10" ry="17" transform="rotate(-28 306 235)" />
+                          <ellipse cx="345" cy="203" rx="8" ry="14" transform="rotate(-28 345 203)" />
+                        </g>
+                        <g stroke="#54594d" strokeWidth=".9"><path d="m98 208 12 18m-16-10 20 3m61 32 12 18m-16-10 20 3m109-33 12 18m-16-10 20 3" /></g>
+                        <g stroke="#747a6b" strokeDasharray="3 5" fill="none">
+                          <path d="M120 174v-55M210 122V68M311 183v-55M224 236v-55" />
+                        </g>
+                        <path d="m120 119 89-51 102 60-89 51z" fill="#f7f4eb" />
+                        <path d="m120 119 102 60v10l-102-60z" fill="#bfc1b4" />
+                        <path d="m222 179 89-51v10l-89 51z" fill="#90998a" />
+                        <path d="m146 119 62-35 76 44-62 35z" fill="#d3d8cd" />
+                        <path d="m174 119 35-20 45 26-35 20z" fill="#2b342c" />
+                        <path d="m187 119 22-12 30 18-21 12z" fill="#9da795" />
+                        <g stroke="#f7f4eb" strokeWidth="1"><path d="m177 118 9 5m-4-8 9 5m-4-8 9 5m21 22 9-5m-4 8 9-5m-4 8 9-5" /></g>
+                        <g fill="#e24727">
+                          <path d="m274 129 20-11 8 5-20 12z" />
+                          <path d="m285 134 17-10v8l-17 10z" />
+                          <path d="m146 113 9-5 8 5-9 5z" />
+                        </g>
+                        <path d="m244 83 29-17 36 21-29 17z" fill="#dedfd2" />
+                        <path d="m244 83 36 21v13l-36-21z" fill="#a4a99a" />
+                        <path d="m280 104 29-17v13l-29 17z" fill="#434c40" />
+                        <g fill="#f2d4a0"><ellipse cx="289" cy="102" rx="4" ry="5" transform="rotate(25 289 102)" /><ellipse cx="300" cy="96" rx="4" ry="5" transform="rotate(25 300 96)" /></g>
+                        <path d="M271 112v26M304 101v26" fill="none" stroke="#747a6b" strokeDasharray="3 4" />
                       </g>
-                      <path d="M112 34 94 15m34 19 18-19M105 22q15-12 30 0" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="3 3" />
-                      <g fill="currentColor" fontFamily="ui-monospace, monospace" fontSize="7">
-                        <text x="15" y="35">DRIVE</text><text x="187" y="51">CTRL</text>
-                        <text x="182" y="125">WHEEL</text><text x="120" y="151" textAnchor="middle">CHASSIS</text>
-                        <text x="151" y="18">SENSOR</text>
+                      <g fill="none" stroke="#b23a21" strokeWidth="1.2"><path d="M302 86h56V58M177 115H65V91M307 233h51v29" /><circle cx="302" cy="86" r="2.5" fill="#b23a21" /><circle cx="177" cy="115" r="2.5" fill="#b23a21" /><circle cx="307" cy="233" r="2.5" fill="#b23a21" /></g>
+                      <g fill="#373a31" fontFamily="ui-monospace, monospace" fontSize="9" fontWeight="600">
+                        <text x="24" y="36">ASSEMBLY / EXPLODED</text>
+                        <text x="24" y="87">02 / CONTROL</text>
+                        <text x="324" y="51">01 / SENSOR</text>
+                        <text x="321" y="274">03 / DRIVE</text>
+                        <text x="24" y="273">NTS</text>
                       </g>
                     </svg>
                     <figcaption>
-                      <span>01 / SYSTEM SKETCH</span>
-                      <strong>Concept · not to scale</strong>
+                      <span>PLATE A / ROVER ASSEMBLY</span>
+                      <strong>Concept illustration · not to scale</strong>
                     </figcaption>
                   </figure>
                 )}
                 <div className="lecture-meta">
-                  <span className="document-label">LECTURE / WORKING COPY</span>
+                  <span className="document-label">Teaching notes</span>
                   <span className="meta-spacer" />
-                  <span className="block-count"><Layers3 size={13} /> {currentBlockCount} blocks</span>
-                  <span className="document-revision">v1.0</span>
+                  <span className="block-count">{activeLecture?.sections.length ?? 0} sections / {currentBlockCount} blocks</span>
                 </div>
               </div>
 
@@ -860,6 +912,7 @@ function App() {
                     <section
                       className={`lecture-section ${section.id === activeSection?.id ? 'selected-section' : ''}`}
                       key={section.id}
+                      id={`lecture-section-${section.id}`}
                       onClick={() => setActiveSectionId(section.id)}
                     >
                       <div className="section-heading">
@@ -1006,18 +1059,18 @@ function App() {
                 <span className="endnote-line" />
               </div>
               <footer className="canvas-footer">
-                <span>CODNBOTS STANDARD · VERSION 1.0</span>
-                <span>WORKING COPY</span>
+                <span>CODNBOTS / FIELD STUDIO</span>
+                <span>END OF WORKING COPY</span>
               </footer>
             </div>
           </div>
         </main>
 
         {assistantOpen ? (
-          <aside className="assistant-panel">
+          <aside id="drafting-desk" className="assistant-panel" aria-label="Drafting desk">
             <div className="assistant-header">
               <div className="assistant-title-wrap">
-                <div><strong>Drafting desk</strong><span>Section drafts</span></div>
+                <div><span>SECTION WORKBENCH</span><strong>Drafting<br />desk.</strong></div>
               </div>
               <button className="icon-button" type="button" aria-label="Close AI panel" onClick={() => setAssistantOpen(false)}>
                 <PanelRightClose size={17} />
@@ -1083,11 +1136,7 @@ function App() {
               <p className="ai-disclaimer">Review drafts before inserting.</p>
             </div>
           </aside>
-        ) : (
-          <button className="open-assistant-tab" type="button" onClick={() => setAssistantOpen(true)}>
-            <BookOpen size={16} /> Open AI
-          </button>
-        )}
+        ) : null}
       </div>
 
       <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />

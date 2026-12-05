@@ -1,49 +1,17 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
 :root {
-  font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: "Arial", "Helvetica Neue", Helvetica, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
   font-weight: 400;
-  color: #2e2028;
-  background: #42232f;
-  --font-display: 'Space Grotesk';
+  color: #242622;
+  background: #292d26;
+  --font-display: "Arial", "Helvetica Neue", Helvetica, sans-serif;
 }
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
-  margin: 0;
-}
-
-body {
-  min-height: 100vh;
-}
-
-button,
-input,
-textarea {
-  font-family: inherit;
-}
-
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #d9f542;
-  outline-offset: 2px;
-}
-
-::selection {
-  color: #15324b;
-  background: #d9f542;
-}
+* { box-sizing: border-box; }
+html,body,#root { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
+button,input,textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible { outline: 2px solid #af341f; outline-offset: 3px; }
+::selection { background: #f0ba76; color: #242622; }

@@ -27,13 +27,17 @@
 
 - PRESS 03 replaces the rejected ultramarine with deep olive ink (#454923), including hover surfaces, rules, and the rover drawing. Oxblood, paper and chartreuse remain unchanged. No component or behavior changes.
 
+- FIELD STUDIO: lead delegated creative direction. Replaces imported preview styles with one standalone stylesheet; removes the rigid palette ratio; uses paper, carbon, warm alloy and restrained oxide. Original exploded rover assembly concept, more prominent document spread, dark drafting workbench, real clickable section index, responsive draft toggle. Existing authoring handlers and API/export unchanged. Prior styles remain available for rollback; visual approval pending.
+
 ## Exact current state
 
-- **Files or components changed:** `src/App.css`, `src/studio-identity.css`, `src/index.css`, `src/App.tsx`, `index.html`, and this handoff.
+- **Files or components changed:** `src/fieldbook.css`, `src/index.css`, `src/App.tsx`, `index.html` (earlier styles retained, not imported), and this handoff.
 - **Behavior that works now:** Existing Studio editor remains in place; the Robotics subject shows the original field sketch on desktop, while other subjects omit it. Curriculum navigation, the lecture canvas, assistant panel, save indicator, and toolbar retain their existing behavior.
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+FIELD STUDIO: CI pending; fresh desktop/mobile interaction and render checks required.
 
 PRESS 03: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571717115](https://github.com/kadee99/CondBots/actions/runs/47571717115) at `a6cbef02`. Calculated key text/background pair contrasts #f7ebce on #454923: 7.95:1; #d9f542 on #454923: 7.66:1; #f7ebce on #555b2b: 6.08:1; #f7ebce on #42232f: 11.72:1; #2e2028 on #d9f542: 12.63:1. No rendered browser check.
 
@@ -53,7 +57,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 - Treat MechaCorp as high-level inspiration for field-study imagery and earthy/charcoal color—not as a source to reproduce. The app remains a lesson-authoring workspace, not a marketing-page redesign.
 - The revised top-view rover sketch is hand-authored SVG concept artwork for the demo context. The repository has no project-owned robotics photography; this preview does not pretend the SVG is a photographic hero image.
-- The current 30-30-30-10 rule assigns oxblood structure, deep olive work surfaces, unbleached document stock, and chartreuse action ink. Earlier palettes are historical. The rendered pixel share is not instrumented or claimed to match exact percentages.
+- Historical PRESS 03 30-30-30-10 rule assigned oxblood structure, deep olive work surfaces, unbleached document stock, and chartreuse action ink. Earlier palettes are historical. The rendered pixel share is not instrumented or claimed to match exact percentages.
 
 ## Open questions or blockers
 
@@ -62,7 +66,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Review PRESS 03 palette and component grammar at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 
