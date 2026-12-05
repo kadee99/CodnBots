@@ -25,6 +25,8 @@
 
 - PRESS 02 color experiment: replace muted workshop colors with oxblood (#42232f), ultramarine (#273bb7), unbleached stock (#f7ebce), and fluorescent chartreuse (#d9f542). Solid ink fields, dark action text, no gradients or new dependencies. Earlier palette superseded, not approved.
 
+- PRESS 03 replaces the rejected ultramarine with deep olive ink (#454923), including hover surfaces, rules, and the rover drawing. Oxblood, paper and chartreuse remain unchanged. No component or behavior changes.
+
 ## Exact current state
 
 - **Files or components changed:** `src/App.css`, `src/studio-identity.css`, `src/index.css`, `src/App.tsx`, `index.html`, and this handoff.
@@ -32,6 +34,8 @@
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+PRESS 03: CI pending. Calculated key text/background pair contrasts #f7ebce on #454923: 7.95:1; #d9f542 on #454923: 7.66:1; #f7ebce on #555b2b: 6.08:1; #f7ebce on #42232f: 11.72:1; #2e2028 on #d9f542: 12.63:1. No rendered browser check.
 
 PRESS 02: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571411233](https://github.com/kadee99/CondBots/actions/runs/47571411233) at `ae0c96d6`. Calculated key color-pair contrast ratios: 6.02:1–13.10:1. No rendered browser verification or exact pixel-share measurement.
 
@@ -49,7 +53,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 - Treat MechaCorp as high-level inspiration for field-study imagery and earthy/charcoal color—not as a source to reproduce. The app remains a lesson-authoring workspace, not a marketing-page redesign.
 - The revised top-view rover sketch is hand-authored SVG concept artwork for the demo context. The repository has no project-owned robotics photography; this preview does not pretend the SVG is a photographic hero image.
-- The current 30-30-30-10 rule assigns oxblood structure, ultramarine work surfaces, unbleached document stock, and chartreuse action ink. Earlier palettes are historical. The rendered pixel share is not instrumented or claimed to match exact percentages.
+- The current 30-30-30-10 rule assigns oxblood structure, deep olive work surfaces, unbleached document stock, and chartreuse action ink. Earlier palettes are historical. The rendered pixel share is not instrumented or claimed to match exact percentages.
 
 ## Open questions or blockers
 
@@ -58,7 +62,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Review PRESS 02 palette and component grammar at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Review PRESS 03 palette and component grammar at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 
