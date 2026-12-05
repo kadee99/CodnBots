@@ -29,7 +29,7 @@
 
 ## Checks run
 
-WORKSHOP 01 increment: CI pending; no new browser screenshots, pixel-share measurements, or full contrast audit yet. Earlier evidence below is for earlier commits.
+WORKSHOP 01 increment: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47565773107](https://github.com/kadee99/CondBots/actions/runs/47565773107) at `e8626e39`. No new browser screenshots, pixel-share measurements, or full contrast audit yet. Earlier evidence below is for earlier commits.
 
 Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47556807266](https://github.com/kadee99/CondBots/actions/runs/47556807266) at `f82f8742`. No fresh browser/viewport screenshots or contrast measurements. The following results apply to the previous preview, not the new increment.
 
