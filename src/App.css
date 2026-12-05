@@ -958,6 +958,23 @@
   box-shadow: inset 0 2px #a5c275;
 }
 
+.block-end-drop-zone {
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #b8c99a;
+  border-radius: 6px;
+  color: #74875f;
+  background: #f7faef;
+  font-size: 9px;
+}
+
+.block-end-drop-zone.active {
+  border-style: solid;
+  color: #526b3e;
+  background: #edf4e0;
+}
+
 .drag-handle {
   width: 20px;
   height: 22px;

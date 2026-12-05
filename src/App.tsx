@@ -36,6 +36,7 @@ import {
   getPreviousLectures,
   insertBlockIntoSection,
   moveBlockBefore,
+  moveBlockToEnd,
   moveSectionBy,
   updateLectureInWorkspace,
   type BlockKind,
@@ -318,12 +319,12 @@ function App() {
     }))
   }
 
-  function moveBlock(blockId: string, targetId: string) {
-    if (!activeSection || blockId === targetId) return
+  function reorderActiveSectionBlocks(reorder: (blocks: ContentBlock[]) => ContentBlock[]) {
+    if (!activeSection) return
     updateActiveLecture((lecture) => {
       const section = lecture.sections.find((item) => item.id === activeSection.id)
       if (!section) return lecture
-      const blocks = moveBlockBefore(section.blocks, blockId, targetId)
+      const blocks = reorder(section.blocks)
       if (blocks === section.blocks) return lecture
       return {
         ...lecture,
@@ -333,6 +334,15 @@ function App() {
         ),
       }
     })
+  }
+
+  function moveBlock(blockId: string, targetId: string) {
+    if (blockId === targetId) return
+    reorderActiveSectionBlocks((blocks) => moveBlockBefore(blocks, blockId, targetId))
+  }
+
+  function moveBlockToFinalPosition(blockId: string) {
+    reorderActiveSectionBlocks((blocks) => moveBlockToEnd(blocks, blockId))
   }
 
   function reorderSection(direction: -1 | 1) {
@@ -990,6 +1000,24 @@ function App() {
                             )}
                           </div>
                         ))}
+                        {section.id === activeSection?.id && draggedBlockId && (
+                          <div
+                            className={`block-end-drop-zone ${dragOverBlockId === 'end' ? 'active' : ''}`}
+                            onDragOver={(event) => {
+                              event.preventDefault()
+                              setDragOverBlockId('end')
+                            }}
+                            onDragLeave={() => setDragOverBlockId('')}
+                            onDrop={(event) => {
+                              event.preventDefault()
+                              moveBlockToFinalPosition(draggedBlockId)
+                              setDraggedBlockId('')
+                              setDragOverBlockId('')
+                            }}
+                          >
+                            Drop to move to the final position
+                          </div>
+                        )}
                         {section.id === activeSection?.id && (
                           <div className="add-block-row">
                             <div className="add-menu-wrap">

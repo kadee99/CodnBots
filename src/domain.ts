@@ -99,6 +99,16 @@ export function moveBlockBefore(blocks: ContentBlock[], blockId: string, targetI
   return reordered
 }
 
+export function moveBlockToEnd(blocks: ContentBlock[], blockId: string): ContentBlock[] {
+  const from = blocks.findIndex((block) => block.id === blockId)
+  if (from < 0 || from === blocks.length - 1) return blocks
+
+  const reordered = [...blocks]
+  const [block] = reordered.splice(from, 1)
+  reordered.push(block)
+  return reordered
+}
+
 export function moveSectionBy(
   sections: LectureSection[],
   sectionId: string,

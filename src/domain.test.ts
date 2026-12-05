@@ -6,6 +6,7 @@ import {
   getPreviousLectures,
   insertBlockIntoSection,
   moveBlockBefore,
+  moveBlockToEnd,
   moveSectionBy,
   updateLectureInWorkspace,
 } from './domain'
@@ -32,6 +33,16 @@ describe('lecture authoring domain', () => {
     expect(blocks.map((block) => block.id)).toEqual(['a', 'b', 'c'])
     expect(moveBlockBefore(blocks, 'missing', 'a')).toBe(blocks)
     expect(moveBlockBefore(blocks, 'a', 'a')).toBe(blocks)
+  })
+
+  it('moves a block to the final position without mutating the original list', () => {
+    const blocks = ['a', 'b', 'c'].map((id) => ({ id, type: 'text' as const, content: id }))
+
+    expect(moveBlockToEnd(blocks, 'a').map((block) => block.id)).toEqual(['b', 'c', 'a'])
+    expect(moveBlockToEnd(blocks, 'b').map((block) => block.id)).toEqual(['a', 'c', 'b'])
+    expect(moveBlockToEnd(blocks, 'c')).toBe(blocks)
+    expect(moveBlockToEnd(blocks, 'missing')).toBe(blocks)
+    expect(blocks.map((block) => block.id)).toEqual(['a', 'b', 'c'])
   })
 
   it('moves sections one place and leaves invalid or boundary moves unchanged', () => {

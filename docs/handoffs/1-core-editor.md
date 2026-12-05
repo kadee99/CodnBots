@@ -11,7 +11,7 @@
 ## What is done
 
 - Moved lecture-update logic into a tested domain helper that only changes the lecture belonging to the selected grade and subject; missing IDs leave the workspace untouched.
-- Fixed forward block reordering so the dragged block is placed before the target, with immutable helpers and bounds checks for both block and section moves.
+- Fixed forward block reordering so the dragged block is placed before its target, and added a drop zone for moving a block to the final position. Both block moves and section moves use immutable helpers with boundary checks.
 - Refreshes a lecture's `updatedAt` timestamp after block/section reorder and asset insertion.
 - Ties each AI draft to its originating grade, subject, lecture, and section. Insertion is disabled after navigating elsewhere and writes only to the original section.
 - Replaced duplicate “add subject” controls for empty grades with one clear first-subject action.
@@ -28,8 +28,8 @@
 ## Checks run
 
 - **Commands / tests:** `npm test`; `npm run lint`; `npm run build`; `git diff --check`
-- **Results:** After syncing with `main`, `npm test` passed (30 tests across 4 files), `npm run lint` passed, `npm run build` passed, and `git diff --check` passed. The GitHub Quality gate passed on the updated PR head.
-- **Manual or browser checks:** The project lead independently verified the issue #1 browser journey: create a Robotics lecture; edit its title, section, and text; add and reorder a heading block; add and reorder a section; refresh; and confirm the content and order persist.
+- **Results:** `npm test` passed (33 tests across 4 files), `npm run lint` passed, `npm run build` passed, and `git diff --check` passed. See PR #16 for the current GitHub Quality gate.
+- **Manual or browser checks:** The project lead independently verified the issue #1 browser journey: create a Robotics lecture; edit its title, section, and text; add and reorder a heading block; add and reorder a section; refresh; and confirm the content and order persist. A browser check also moved a block to the final position and confirmed the saved order.
 
 ## Decisions and context
 
