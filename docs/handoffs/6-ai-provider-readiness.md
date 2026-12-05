@@ -4,7 +4,7 @@
 
 - **Owner / GitHub handle:** @kadee99
 - **Branch:** `lead/ai-provider-readiness`
-- **Status:** In progress — draft PR for CI
+- **Status:** Draft PR #18 — implementation CI passed
 - **Related issue / requirement:** [Lead checklist #6](https://github.com/kadee99/CondBots/issues/6)
 - **Last updated (date/time):** 2026-12-05
 
@@ -17,13 +17,13 @@
 ## Exact current state
 
 - **Files or components changed:** `server/ai-provider.mjs`, `server/app.mjs`, `server/ai-status.test.mjs`, `server/app.test.mjs`, `docs/local-lm-studio.md`, this handoff.
-- **Behavior that works now:** Implementation provides `GET /api/ai/status` independent of health and generation. CI verification pending.
+- **Behavior that works now:** Implementation provides `GET /api/ai/status` independent of health and generation. Implementation CI passed.
 - **Behavior not yet complete:** Live AI inference deliberately deferred; no frontend integration or production auth/storage changes.
 
 ## Checks run
 
-- **Commands / tests:** New tests written; draft PR will trigger `npm ci`, `npm run lint`, `npm test`, and `npm run build`.
-- **Results:** Not yet run for this commit.
+- **Commands / tests:** `npm ci`, `npm run lint`, `npm test`, `npm run build` (GitHub Actions).
+- **Results:** `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (34/34 across 4 files); `npm run build` passed. [CI run 47539014073](https://github.com/kadee99/CondBots/actions/runs/47539014073) at `5546cfb6`.
 - **Manual or browser checks:** Not run; no visual changes. Real provider intentionally not required.
 
 ## Decisions and context
@@ -34,12 +34,12 @@
 
 ## Open questions or blockers
 
-- **Blocker:** CI verification and eventual real inference; platform export contract remains a separate dependency.
+- **Blocker:** Eventual real inference; platform export contract remains a separate dependency.
 - **Who can resolve it:** Project lead.
 
 ## Next concrete step
 
-1. Review CI results and update this handoff; later configure the chosen AI and perform live inference. Frontend can optionally consume readiness without changing its generation flow.
+1. After lead review, later configure the chosen AI and perform live inference. Frontend can optionally consume readiness without changing its generation flow.
 
 ## How the next contributor can continue
 
