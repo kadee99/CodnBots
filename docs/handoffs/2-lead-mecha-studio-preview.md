@@ -31,6 +31,8 @@
 
 - FIELD STUDIO interaction refinement: retain the design direction after positive lead feedback (not final visual/merge approval); pin editing controls, replace floating previous/next controls with a labeled section navigator, and use a shared selection-and-scroll path from the navigator and sidebar. All existing authoring handlers, AI, media, storage and exports remain unchanged. On short screens the toolbar returns to normal flow.
 
+- Field Studio creation/media refinement: native modal dialogs with Escape dismissal and browser-managed modal focus; reset cancelled create forms, clarify location and optional fields, disable empty submit. Asset library shows the target section, separates photo/diagram upload, existing screenshot upload, and static screen capture, and supports searching/reusing saved visuals. Successful capture/upload closes the picker; capture errors can be read inside the modal. No simulator, external workspace integration or export-schema change.
+
 ## Exact current state
 
 - **Files or components changed:** `src/fieldbook.css`, `src/index.css`, `src/App.tsx`, `index.html` (earlier styles retained, not imported), and this handoff.
@@ -38,6 +40,8 @@
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+Creation/media refinement: CI pending. Browser validation of keyboard focus, file-picker cancellation, successful upload/capture, search, insert, and narrow screens still required.
 
 Interaction refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47572954426](https://github.com/kadee99/CondBots/actions/runs/47572954426) at `6cdeb70c`. Browser environment denied local preview navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); rendered interaction verification remains outstanding. Earlier evidence is historical.
 
@@ -70,7 +74,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Verify the sticky toolbar and section navigation, including long titles and short viewports, and review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Verify creation and media dialogs, then verify the sticky toolbar and section navigation, including long titles and short viewports, and review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 

@@ -180,8 +180,10 @@
 .ai-mode.offline > span { background: var(--signal); }
 .ai-disclaimer { font-size: 11px; color: #c2c6b9; margin: 9px 0 0; }
 .hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.modal-backdrop { position: fixed; z-index: 30; inset: 0; background: #1b1d19a8; display: grid; place-items: center; padding: 16px; }
-.modal-card,.asset-modal { position: relative; width: min(100%,480px); max-height: 90vh; overflow: auto; padding: 30px; border-top: 5px solid var(--signal); background: var(--paper); color: var(--ink); }
+.studio-dialog { position: fixed; inset: 0; margin: auto; padding: 0; width: min(calc(100% - 32px), 720px); max-width: none; max-height: calc(100dvh - 32px); overflow: auto; border: 0; background: transparent; color: var(--ink); }
+.studio-dialog:has(.modal-card) { width: min(calc(100% - 32px), 480px); }
+.studio-dialog::backdrop { background: #1b1d19a8; }
+.modal-card,.asset-modal { position: relative; width: 100%; padding: 30px; border-top: 5px solid var(--signal); background: var(--paper); color: var(--ink); }
 .modal-close { position: absolute; right: 12px; top: 12px; }
 .modal-icon { color: var(--signal); margin-bottom: 8px; }
 .modal-eyebrow { font: 10px var(--mono); color: var(--muted); }
@@ -191,7 +193,7 @@
 .modal-field input { min-width: 0; width: 100%; border: 1px solid var(--rule); background: #fff; padding: 11px; color: var(--ink); }
 .modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .cancel-button:hover { background: var(--rail); }
-.asset-modal { width: min(100%,720px); }
+.asset-modal { width: 100%; }
 .asset-modal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .asset-upload-button { border-color: var(--rule); color: var(--signal); margin: 14px 0; }
 .asset-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(132px,1fr)); gap: 12px; }
@@ -262,4 +264,31 @@
 @media (max-height: 480px) {
   .canvas-toolbar { position: relative; top: auto; }
   .lecture-section { scroll-margin-top: 88px; }
+}
+
+/* Practical, keyboard-native creation and media dialogs. */
+.modal-field small { font-weight: 400; color: var(--muted); }
+.modal-card .export-button { min-height: 44px; }
+.asset-destination { display: grid; gap: 5px; padding: 12px 0; border-block: 1px solid var(--rule); margin: 16px 0; overflow-wrap: anywhere; }
+.asset-destination > span { font: 11px var(--mono); color: var(--muted); }
+.asset-destination > strong { font-size: 15px; }
+.asset-source-list { display: grid; }
+.asset-source { display: grid; grid-template-columns: 24px minmax(0,1fr) 16px; gap: 12px; align-items: center; background: transparent; border: 0; border-bottom: 1px solid var(--rule); padding: 14px 0; text-align: left; color: var(--ink); min-height: 56px; }
+.asset-source > svg:first-child { color: var(--signal); }
+.asset-source > span { display: grid; gap: 4px; }
+.asset-source strong { font-size: 14px; }
+.asset-source small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.asset-source:hover:not(:disabled) { background: var(--rail); }
+.asset-feedback { color: var(--ink); background: var(--rail); font-size: 12px; line-height: 1.5; padding: 10px; border-left: 3px solid var(--signal); }
+.asset-library-heading { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; border-bottom: 1px solid var(--ink); }
+.asset-library-heading h3 { font-size: 16px; margin: 0 0 8px; }
+.asset-library-heading > span { font: 12px var(--mono); color: var(--muted); }
+.asset-search { display: grid; gap: 6px; margin: 12px 0; font: 12px var(--mono); color: var(--muted); }
+.asset-search input { min-width: 0; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); padding: 10px; font: 14px Arial,sans-serif; }
+.asset-insert-label { display: flex; align-items: center; justify-content: space-between; color: var(--signal); border-top: 1px solid var(--rule); padding-top: 6px; margin-top: 4px; font-weight: 700; }
+.asset-empty { padding: 18px 0; margin: 0; line-height: 1.5; }
+@media (max-width: 760px) {
+  .modal-card,.asset-modal { padding: 22px 18px; }
+  .modal-card input,.asset-search input { font-size: 16px; }
+  .asset-grid { grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); }
 }

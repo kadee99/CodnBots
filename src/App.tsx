@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -13,7 +13,6 @@ import {
   FilePlus2,
   GripVertical,
   ImagePlus,
-  Layers3,
   LoaderCircle,
   MoreHorizontal,
   PanelRightClose,
@@ -127,6 +126,28 @@ function resizeImage(file: File): Promise<string> {
   })
 }
 
+function ModalSurface({ labelId, onDismiss, children }: { labelId: string; onDismiss: () => void; children: ReactNode }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const element = dialogRef.current
+    if (!element) return
+    element.showModal()
+    element.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
+    return () => { if (element.open) element.close() }
+  }, [])
+  return (
+    <dialog
+      ref={dialogRef}
+      className="studio-dialog"
+      aria-labelledby={labelId}
+      onCancel={(event) => { event.preventDefault(); onDismiss() }}
+      onClick={(event) => { if (event.target === event.currentTarget) onDismiss() }}
+    >
+      {children}
+    </dialog>
+  )
+}
+
 function App() {
   const [initial] = useState(initializeWorkspace)
   const [workspace, setWorkspace] = useState(initial.workspace)
@@ -149,6 +170,7 @@ function App() {
   const [formName, setFormName] = useState('')
   const [formDetail, setFormDetail] = useState('')
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
+  const [assetQuery, setAssetQuery] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: createId(),
@@ -357,6 +379,12 @@ function App() {
     setActiveSectionId(section.id)
   }
 
+  function dismissCreate() {
+    setDialog(null)
+    setFormName('')
+    setFormDetail('')
+  }
+
   function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const name = formName.trim()
@@ -426,9 +454,7 @@ function App() {
         ...previous,
       ])
     }
-    setDialog(null)
-    setFormName('')
-    setFormDetail('')
+    dismissCreate()
     setNotice('Your new curriculum item is ready.')
   }
 
@@ -459,6 +485,7 @@ function App() {
           section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
         ),
       }))
+      setAssetPickerOpen(false)
       setNotice(kind === 'snippet' ? 'Workspace snapshot added to the canvas.' : 'Image added to the canvas.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The selected media could not be added.')
@@ -472,6 +499,10 @@ function App() {
   }
 
   async function captureWorkspace() {
+    if (!activeSection) {
+      setNotice('Create or select a lecture section before adding a snapshot.')
+      return
+    }
     const capture = navigator.mediaDevices?.getDisplayMedia
     if (!capture) {
       snippetInputRef.current?.click()
@@ -514,6 +545,7 @@ function App() {
           section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
         ),
       }))
+      setAssetPickerOpen(false)
       setNotice('A static snapshot of your selected workspace has been added.')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
@@ -790,7 +822,8 @@ function App() {
                 type="button"
                 aria-label="Open asset library"
                 title="Asset library"
-                onClick={() => setAssetPickerOpen(true)}
+                disabled={!activeSection}
+                onClick={() => { setAssetQuery(''); setAssetPickerOpen(true) }}
               >
                 <ImagePlus size={15} /> Asset library
               </button>
@@ -799,6 +832,7 @@ function App() {
                 type="button"
                 aria-label="Capture workspace"
                 title="Capture workspace"
+                disabled={!activeSection}
                 onClick={captureWorkspace}
               >
                 <Code2 size={15} /> Capture workspace
@@ -1166,64 +1200,79 @@ function App() {
         ) : null}
       </div>
 
+      {!assetPickerOpen && <>
       <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
       <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
+      </>}
 
       {dialog && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null) }}>
+        <ModalSurface labelId="create-title" onDismiss={dismissCreate}>
           <form className="modal-card" onSubmit={submitCreate}>
-            <button className="modal-close icon-button" type="button" aria-label="Close" onClick={() => setDialog(null)}><X size={17} /></button>
-            <div className="modal-icon">{dialog === 'lecture' ? <BookOpen size={18} /> : <Layers3 size={18} />}</div>
-            <span className="modal-eyebrow">CURRICULUM BUILDER</span>
-            <h2>{dialog === 'lecture' ? 'Start with a topic.' : dialog === 'subject' ? 'Add a subject.' : 'Add a grade.'}</h2>
-            <p>
-              {dialog === 'lecture'
-                ? 'We’ll create a useful, empty structure. The ideas inside stay yours.'
-                : dialog === 'subject'
-                  ? `This subject will live inside ${activeGrade?.name ?? 'your curriculum'}.`
-                  : 'Give this grade a name and a helpful age range.'}
-            </p>
+            <button className="modal-close icon-button" type="button" aria-label="Close" onClick={dismissCreate}><X size={17} /></button>
+            <span className="modal-eyebrow">{dialog === 'grade' ? 'Curriculum' : dialog === 'subject' ? activeGrade?.name : `${activeGrade?.name ?? 'Grade'} / ${activeSubject?.name ?? 'Subject'}`}</span>
+            <h2 id="create-title">{dialog === 'lecture' ? 'New lecture' : dialog === 'subject' ? 'New subject' : 'New grade'}</h2>
+            <p>{dialog === 'lecture' ? 'Enter a topic. We’ll create an editable lesson outline without generating its content.' : dialog === 'subject' ? 'Organize lectures under a subject.' : 'Organize subjects by learner grade.'}</p>
             <label className="modal-field">
               <span>{dialog === 'lecture' ? 'Lecture topic' : dialog === 'subject' ? 'Subject name' : 'Grade name'}</span>
-              <input autoFocus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? 'e.g. Build a robot that senses its world' : dialog === 'subject' ? 'e.g. Robotics' : 'e.g. Grade 9'} required />
+              <input data-initial-focus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? 'e.g. Build a robot that senses its world' : dialog === 'subject' ? 'e.g. Robotics' : 'e.g. Grade 9'} required />
             </label>
             {dialog !== 'lecture' && (
               <label className="modal-field">
-                <span>{dialog === 'grade' ? 'Age range' : 'What will learners explore?'}</span>
+                <span>{dialog === 'grade' ? 'Age range' : 'Subject description'} <small>(optional)</small></span>
                 <input value={formDetail} onChange={(event) => setFormDetail(event.target.value)} placeholder={dialog === 'grade' ? 'e.g. 14–15 years' : 'A short subject description'} />
               </label>
             )}
             <div className="modal-actions">
-              <button type="button" className="cancel-button" onClick={() => setDialog(null)}>Not now</button>
-              <button type="submit" className="export-button"><Plus size={15} /> {dialog === 'lecture' ? 'Create skeleton' : 'Add to curriculum'}</button>
+              <button type="button" className="cancel-button" onClick={dismissCreate}>Cancel</button>
+              <button type="submit" className="export-button" disabled={!formName.trim()}>{dialog === 'lecture' ? 'Create lecture' : dialog === 'subject' ? 'Add subject' : 'Add grade'}</button>
             </div>
           </form>
-        </div>
+        </ModalSurface>
       )}
 
       {assetPickerOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetPickerOpen(false) }}>
+        <ModalSurface labelId="assets-title" onDismiss={() => setAssetPickerOpen(false)}>
           <div className="asset-modal">
             <div className="asset-modal-header">
-              <div><span className="modal-eyebrow">YOUR MEDIA</span><h2>Asset library</h2><p>Reuse visuals from this workspace, or add a new one.</p></div>
+              <div><span className="modal-eyebrow">Lecture media</span><h2 id="assets-title">Asset library</h2><p>Insert an image or a static workspace capture into your lecture.</p></div>
               <button className="icon-button" type="button" aria-label="Close asset library" onClick={() => setAssetPickerOpen(false)}><X size={18} /></button>
             </div>
-            <button className="asset-upload-button" type="button" onClick={() => imageInputRef.current?.click()}><ImagePlus size={16} /> Upload an image</button>
-            {workspace.mediaAssets.length ? (
-              <div className="asset-grid">
-                {workspace.mediaAssets.map((asset) => (
-                  <button className="asset-card" type="button" key={asset.id} onClick={() => insertAsset(asset)}>
-                    <img src={asset.src} alt="" />
-                    <span>{asset.name}</span>
-                    <small>{asset.kind === 'snippet' ? 'Workspace snapshot' : 'Image'}</small>
-                  </button>
-                ))}
-              </div>
+            <div className="asset-destination"><span>Insert into</span><strong>{activeSection?.title ?? 'No section selected'}</strong></div>
+            <div className="asset-source-list">
+              <button type="button" className="asset-source" disabled={!activeSection} onClick={() => imageInputRef.current?.click()}>
+                <ImagePlus size={22} /><span><strong>Upload image</strong><small>Photos, diagrams or illustrations</small></span><ChevronRight size={16} />
+              </button>
+              <button type="button" className="asset-source" disabled={!activeSection} onClick={captureWorkspace}>
+                <Code2 size={22} /><span><strong>Capture workspace</strong><small>Take a static image of an open robotics or coding workspace</small></span><ChevronRight size={16} />
+              </button>
+              <button type="button" className="asset-source" disabled={!activeSection} onClick={() => snippetInputRef.current?.click()}>
+                <FileImage size={22} /><span><strong>Upload workspace screenshot</strong><small>Use an existing screenshot as a build-stage illustration</small></span><ChevronRight size={16} />
+              </button>
+            </div>
+            {notice && <p className="asset-feedback" role="status">{notice}</p>}
+            <div className="asset-library-heading"><h3>Saved visuals</h3><span>{workspace.mediaAssets.length}</span></div>
+            {workspace.mediaAssets.length > 0 ? (
+              <>
+                <label className="asset-search">Find a saved visual<input type="search" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} placeholder="Search by filename or type" /></label>
+                <div className="asset-grid">
+                  {workspace.mediaAssets.filter((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())).map((asset) => (
+                    <button className="asset-card" type="button" key={asset.id} disabled={!activeSection} onClick={() => insertAsset(asset)}>
+                      <img src={asset.src} alt="" />
+                      <span>{asset.name}</span>
+                      <small>{asset.kind === 'snippet' ? 'Workspace snapshot' : 'Image'}</small>
+                      <span className="asset-insert-label">Insert <Plus size={12} /></span>
+                    </button>
+                  ))}
+                </div>
+                {!workspace.mediaAssets.some((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())) && <p className="asset-empty">No matching visuals. Try another search.</p>}
+              </>
             ) : (
-              <div className="asset-empty"><FileImage size={22} /><strong>Your library is waiting.</strong><span>Uploaded images and workspace captures will be ready to reuse here.</span></div>
+              <p className="asset-empty">No saved visuals yet. Add an image or capture a workspace to start your library.</p>
             )}
+            <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
+            <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
           </div>
-        </div>
+        </ModalSurface>
       )}
 
      </div>
