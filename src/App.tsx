@@ -631,16 +631,16 @@ function App() {
   const selectedSectionIndex = activeLecture?.sections.findIndex(
     (section) => section.id === activeSection?.id,
   ) ?? -1
+  const showRoboticsIllustration = activeSubject?.name.toLowerCase().includes('robot') ?? false
 
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
         <div className="brand-lockup">
           <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M22.5 7.5h-7a8.5 8.5 0 1 0 0 17h7" />
-            <path d="M20 12.5h6M20 19.5h6" />
-            <circle cx="27" cy="12.5" r="1.25" />
-            <circle cx="27" cy="19.5" r="1.25" />
+            <path d="M9 11.5 13 7h8l5 4.5v9L21 25h-8l-4-4.5z" />
+            <path d="M16 7V4m-3 10h.01M20 14h.01M14 20h6" />
+            <circle cx="16" cy="3.5" r="1.5" />
           </svg>
           <span className="brand-name">CodnBots</span>
           <span className="brand-divider" />
@@ -821,18 +821,49 @@ function App() {
 
           <div className="canvas-scroll">
             <div className="canvas-inner">
-              <div className="lecture-heading">
-                <div className="lecture-heading-overline">
-                  <span className="grade-pill">{activeGrade?.name ?? 'Choose a grade'}</span>
-                  <span className="overline-divider">/</span>
-                  <span>{activeSubject?.name ?? 'Choose a subject'}</span>
-                  <span className="overline-divider">/</span>
-                  <span className="lecture-time"><Clock3 size={13} /> 8 min read</span>
+              <div className={`lecture-heading ${showRoboticsIllustration ? 'has-field-study' : ''}`}>
+                <div className="lecture-intro">
+                  <div className="lecture-heading-overline">
+                    <span className="grade-pill">{activeGrade?.name ?? 'Choose a grade'}</span>
+                    <span className="overline-divider">/</span>
+                    <span>{activeSubject?.name ?? 'Choose a subject'}</span>
+                    <span className="overline-divider">/</span>
+                    <span className="lecture-time"><Clock3 size={13} /> 8 min read</span>
+                  </div>
+                  <h1>{activeLecture?.title ?? 'Your next great lesson starts here.'}</h1>
+                  <p className="lecture-subtitle">
+                    Structure explanations, activities, and examples one section at a time.
+                  </p>
                 </div>
-                <h1>{activeLecture?.title ?? 'Your next great lesson starts here.'}</h1>
-                <p className="lecture-subtitle">
-                  Structure explanations, activities, and examples one section at a time.
-                </p>
+                {showRoboticsIllustration && (
+                  <figure className="field-study">
+                    <svg viewBox="0 0 220 148" role="img" aria-labelledby="field-study-title">
+                      <title id="field-study-title">Technical field sketch of a small robotics rover and its proximity sensor</title>
+                      <path className="field-grid" d="M0 37h220M0 74h220M0 111h220M44 0v148M88 0v148M132 0v148M176 0v148" />
+                      <path className="field-ground" d="M0 119 35 108l26 7 28-17 31 12 28-9 31 15 41-11v43H0z" />
+                      <path className="field-ground-line" d="m0 119 35-11 26 7 28-17 31 12 28-9 31 15 41-11" />
+                      <path className="sensor-beam" d="M111 64 169 30M112 67l66-9" />
+                      <path className="rover-body" d="m69 77 17-16h49l18 16-8 22H78z" />
+                      <path className="rover-top" d="m86 61 10-13h29l10 13z" />
+                      <path className="rover-panel" d="M96 68h24v13H96z" />
+                      <circle className="rover-sensor" cx="108" cy="53" r="4" />
+                      <path className="rover-line" d="M81 86h64M89 99v8m44-8v8" />
+                      <circle className="rover-wheel" cx="91" cy="105" r="9" />
+                      <circle className="rover-wheel" cx="134" cy="105" r="9" />
+                      <circle className="rover-hub" cx="91" cy="105" r="3" />
+                      <circle className="rover-hub" cx="134" cy="105" r="3" />
+                      <path className="field-callout" d="M148 24h60v18h-60z" />
+                      <text className="field-callout-text" x="154" y="36">RANGE / 02</text>
+                      <path className="field-leader" d="m148 42-19 15" />
+                      <text className="field-coordinate" x="10" y="18">ROBOTICS FIELD STUDY</text>
+                      <text className="field-coordinate" x="10" y="137">PROXIMITY SENSOR · 04 M</text>
+                    </svg>
+                    <figcaption>
+                      <span>FIELD STUDY 01</span>
+                      <strong>Proximity sensor</strong>
+                    </figcaption>
+                  </figure>
+                )}
                 <div className="lecture-meta">
                   <div className="author-avatar">K</div>
                   <span>Drafted by <strong>kadee99</strong></span>
