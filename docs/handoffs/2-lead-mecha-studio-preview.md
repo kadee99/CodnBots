@@ -41,7 +41,7 @@
 
 ## Checks run
 
-Creation/media refinement: CI pending. Browser validation of keyboard focus, file-picker cancellation, successful upload/capture, search, insert, and narrow screens still required.
+Creation/media refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47574180659](https://github.com/kadee99/CondBots/actions/runs/47574180659) at `89c74876`. No fresh browser interaction verification; prior environment denied local navigation. Browser validation of keyboard focus, file-picker cancellation, successful upload/capture, search, insert, and narrow screens still required.
 
 Interaction refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47572954426](https://github.com/kadee99/CondBots/actions/runs/47572954426) at `6cdeb70c`. Browser environment denied local preview navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); rendered interaction verification remains outstanding. Earlier evidence is historical.
 
