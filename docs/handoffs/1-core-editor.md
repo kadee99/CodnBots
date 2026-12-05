@@ -28,7 +28,7 @@
 ## Checks run
 
 - **Commands / tests:** `npm test`; `npm run lint`; `npm run build`; `git diff --check`
-- **Results:** After syncing with `main`, `npm test` passed (30 tests across 4 files), `npm run lint` passed, `npm run build` passed, and `git diff --check` passed. The previous PR head's GitHub Quality gate passed; a new run is expected for the updated head.
+- **Results:** After syncing with `main`, `npm test` passed (30 tests across 4 files), `npm run lint` passed, `npm run build` passed, and `git diff --check` passed. The GitHub Quality gate passed on the updated PR head.
 - **Manual or browser checks:** The project lead independently verified the issue #1 browser journey: create a Robotics lecture; edit its title, section, and text; add and reorder a heading block; add and reorder a section; refresh; and confirm the content and order persist.
 
 ## Decisions and context
@@ -39,12 +39,12 @@
 
 ## Open questions or blockers
 
-- **Blocker:** PR #16 needs a fresh passing Quality gate after this branch update and the project lead's final review.
-- **Who can resolve it:** GitHub Actions / project lead.
+- **Blocker:** Hassan's final review of the AI-generated changes and the project lead's approval are still required before merge.
+- **Who can resolve it:** Hassan and the project lead.
 
 ## Next concrete step
 
-1. Review the final diff and PR description, then ask the project lead to confirm the new Quality gate and merge PR #16.
+1. Hassan reviews the final diff; the project lead then performs the requested final review and merge.
 
 ## How the next contributor can continue
 
