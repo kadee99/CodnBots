@@ -3,6 +3,8 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { AiProviderError, createAiProvider, getAiProviderMode } from './ai-provider.mjs'
 
+import { createGenerationLimiter } from './generation-limits.mjs'
+
 const DEFAULT_MAX_REQUEST_BYTES = 1_000_000
 
 export class ApiRequestError extends Error {
@@ -13,10 +15,11 @@ export class ApiRequestError extends Error {
   }
 }
 
-const sendJson = (response, status, payload) => {
+const sendJson = (response, status, payload, headers = {}) => {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...headers,
   })
   response.end(JSON.stringify(payload))
 }
@@ -96,6 +99,7 @@ export function createAppServer({
   aiMode = getAiProviderMode(),
   outputDirectory = resolve('dist'),
   maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES,
+  generationLimiter = createGenerationLimiter(),
 } = {}) {
   return createServer(async (request, response) => {
     let pathname
@@ -122,8 +126,19 @@ export function createAppServer({
       }
       try {
         const payload = await readJson(request, maxRequestBytes)
-        const result = await generateDraft(payload)
-        sendJson(response, 200, result)
+        const permit = generationLimiter.acquire()
+        if (!permit.allowed) {
+          sendJson(response, 429, { error: 'The drafting service is busy. Please try again shortly.' }, {
+            'Retry-After': String(permit.retryAfter),
+          })
+          return
+        }
+        try {
+          const result = await generateDraft(payload)
+          sendJson(response, 200, result)
+        } finally {
+          permit.release()
+        }
       } catch (error) {
         if (error instanceof AiProviderError || error instanceof ApiRequestError) {
           sendJson(response, error.statusCode, { error: error.message })
