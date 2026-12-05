@@ -27,7 +27,7 @@
 
 ## Checks run
 
-Latest assistant CSS increment: GitHub CI (npm ci, npm run lint, npm test, npm run build) pending; no fresh browser/viewport screenshots or contrast measurements. The following results apply to the previous preview, not the new increment.
+Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47556807266](https://github.com/kadee99/CondBots/actions/runs/47556807266) at `f82f8742`. No fresh browser/viewport screenshots or contrast measurements. The following results apply to the previous preview, not the new increment.
 
 - **Commands / tests:** Runtime plan replayed in standalone mode; setup (`npm ci`), `npm run lint`, `npm test`, `npm run build`, and the `studio-home-200` / `studio-ai-health-200` HTTP probes. `git diff --check`.
 - **Results:** All 5 runtime-plan assertions passed; Vitest: 21 passed, 0 failed. `git diff --check` passed. Contrast ratios: body text 7.99:1, heading 13.93:1, button text 4.99:1, and orange signal on assistant panel 5.05:1.
@@ -46,7 +46,7 @@ Latest assistant CSS increment: GitHub CI (npm ci, npm run lint, npm test, npm r
 
 ## Next concrete step
 
-1. Verify CI, then review the assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Review the assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 
