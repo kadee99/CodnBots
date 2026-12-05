@@ -39,7 +39,7 @@
 
 ## Checks run
 
-Interaction refinement: CI pending. Rendered interaction verification required; earlier evidence is historical.
+Interaction refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47572954426](https://github.com/kadee99/CondBots/actions/runs/47572954426) at `6cdeb70c`. Browser environment denied local preview navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); rendered interaction verification remains outstanding. Earlier evidence is historical.
 
 FIELD STUDIO: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47572392517](https://github.com/kadee99/CondBots/actions/runs/47572392517) at `6460c4d4`. Browser verification attempted on downloaded production artifact; browser denied navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`), so no fresh screenshot or interaction results. Build artifact available from CI; standalone HTML preview inlines build assets for local visual review only, without a backend.
 
