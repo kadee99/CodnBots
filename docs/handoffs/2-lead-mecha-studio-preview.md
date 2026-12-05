@@ -29,6 +29,8 @@
 
 - FIELD STUDIO: lead delegated creative direction. Replaces imported preview styles with one standalone stylesheet; removes the rigid palette ratio; uses paper, carbon, warm alloy and restrained oxide. Original exploded rover assembly concept, more prominent document spread, dark drafting workbench, real clickable section index, responsive draft toggle. Existing authoring handlers and API/export unchanged. Prior styles remain available for rollback; visual approval pending.
 
+- FIELD STUDIO interaction refinement: retain the design direction after positive lead feedback (not final visual/merge approval); pin editing controls, replace floating previous/next controls with a labeled section navigator, and use a shared selection-and-scroll path from the navigator and sidebar. All existing authoring handlers, AI, media, storage and exports remain unchanged. On short screens the toolbar returns to normal flow.
+
 ## Exact current state
 
 - **Files or components changed:** `src/fieldbook.css`, `src/index.css`, `src/App.tsx`, `index.html` (earlier styles retained, not imported), and this handoff.
@@ -36,6 +38,8 @@
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+Interaction refinement: CI pending. Rendered interaction verification required; earlier evidence is historical.
 
 FIELD STUDIO: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47572392517](https://github.com/kadee99/CondBots/actions/runs/47572392517) at `6460c4d4`. Browser verification attempted on downloaded production artifact; browser denied navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`), so no fresh screenshot or interaction results. Build artifact available from CI; standalone HTML preview inlines build assets for local visual review only, without a backend.
 
@@ -66,7 +70,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Verify the sticky toolbar and section navigation, including long titles and short viewports, and review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 

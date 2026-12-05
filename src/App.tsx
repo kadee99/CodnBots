@@ -629,6 +629,12 @@ function App() {
   ) ?? -1
   const showRoboticsIllustration = activeSubject?.name.toLowerCase().includes('robot') ?? false
 
+  function navigateToSection(sectionId: string) {
+    if (!activeLecture?.sections.some((section) => section.id === sectionId)) return
+    setActiveSectionId(sectionId)
+    document.getElementById(`lecture-section-${sectionId}`)?.scrollIntoView({ block: 'start' })
+  }
+
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
@@ -760,10 +766,7 @@ function App() {
                   key={section.id}
                   type="button"
                   aria-current={section.id === activeSection?.id ? 'location' : undefined}
-                  onClick={() => {
-                    setActiveSectionId(section.id)
-                    document.getElementById(`lecture-section-${section.id}`)?.scrollIntoView({ block: 'start' })
-                  }}
+                  onClick={() => navigateToSection(section.id)}
                 >
                   <span>{String(index + 1).padStart(2, '0')}</span>
                   <span>{section.title || 'Untitled section'}</span>
@@ -779,6 +782,7 @@ function App() {
           <div className="canvas-toolbar">
             <div className="toolbar-leading">
               <span className="canvas-kicker">Lecture editor</span>
+              <span className="toolbar-section-count">{activeLecture ? `${activeLecture.sections.length} sections` : 'No lecture selected'}</span>
             </div>
             <div className="toolbar-actions">
               <button
@@ -806,6 +810,29 @@ function App() {
                 <Download size={15} /> Export lecture
               </button>
             </div>
+            {activeLecture && activeLecture.sections.length > 0 && (
+              <nav className="section-navigator" aria-label="Navigate lecture sections">
+                <span className="section-navigator-label">Section</span>
+                <button className="icon-button" type="button" aria-label="Previous section" title="Previous section" disabled={selectedSectionIndex <= 0} onClick={() => {
+                  const previous = activeLecture.sections[selectedSectionIndex - 1]
+                  if (previous) navigateToSection(previous.id)
+                }}><ChevronLeft size={16} /></button>
+                <select
+                  aria-label="Jump to section"
+                  value={activeSection?.id ?? ''}
+                  onChange={(event) => navigateToSection(event.target.value)}
+                >
+                  {activeLecture.sections.map((section, index) => (
+                    <option key={section.id} value={section.id}>{String(index + 1).padStart(2, '0')} — {section.title || 'Untitled section'}</option>
+                  ))}
+                </select>
+                <button className="icon-button" type="button" aria-label="Next section" title="Next section" disabled={selectedSectionIndex < 0 || selectedSectionIndex >= activeLecture.sections.length - 1} onClick={() => {
+                  const next = activeLecture.sections[selectedSectionIndex + 1]
+                  if (next) navigateToSection(next.id)
+                }}><ChevronRight size={16} /></button>
+                <span className="section-navigator-count" aria-live="polite">{selectedSectionIndex + 1} / {activeLecture.sections.length}</span>
+              </nav>
+            )}
           </div>
 
           {notice && (
@@ -1199,12 +1226,7 @@ function App() {
         </div>
       )}
 
-      <div className="section-location" aria-live="polite">
-        <button type="button" aria-label="Previous section" disabled={selectedSectionIndex <= 0} onClick={() => activeLecture?.sections[selectedSectionIndex - 1] && setActiveSectionId(activeLecture.sections[selectedSectionIndex - 1].id)}><ChevronLeft size={14} /></button>
-        <span>{selectedSectionIndex >= 0 ? `${selectedSectionIndex + 1} / ${activeLecture?.sections.length ?? 0}` : '—'}</span>
-        <button type="button" aria-label="Next section" disabled={!activeLecture || selectedSectionIndex >= activeLecture.sections.length - 1} onClick={() => activeLecture?.sections[selectedSectionIndex + 1] && setActiveSectionId(activeLecture.sections[selectedSectionIndex + 1].id)}><ChevronRight size={14} /></button>
-      </div>
-    </div>
+     </div>
   )
 }
 
