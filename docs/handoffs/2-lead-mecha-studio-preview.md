@@ -31,7 +31,7 @@
 
 ## Checks run
 
-Component grammar revision: CI pending; no fresh browser screenshot or interaction verification yet. Previous checks below apply to earlier commits.
+Component grammar revision: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571179231](https://github.com/kadee99/CondBots/actions/runs/47571179231) at `32b1af9f`. No fresh browser screenshot or interaction verification yet. Previous checks below apply to earlier commits.
 
 WORKSHOP 01 increment: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47565773107](https://github.com/kadee99/CondBots/actions/runs/47565773107) at `e8626e39`. No new browser screenshots, pixel-share measurements, or full contrast audit yet. Earlier evidence below is for earlier commits.
 
