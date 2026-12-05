@@ -4,12 +4,9 @@ import {
   ArrowUp,
   BookOpen,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
-  Clock3,
   Code2,
   Download,
   FileImage,
@@ -17,7 +14,6 @@ import {
   GripVertical,
   ImagePlus,
   Layers3,
-  Lightbulb,
   LoaderCircle,
   MoreHorizontal,
   PanelRightClose,
@@ -658,23 +654,21 @@ function App() {
             {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
             {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
           </span>
-          <button className="avatar-button" type="button" title="Project lead: kadee99">K</button>
+          <span className="local-workspace-mark">LOCAL</span>
         </div>
       </header>
 
       <div className="studio-layout">
         <aside className="sidebar">
           <div className="workspace-switcher">
-            <div className="workspace-avatar"><Layers3 size={16} /></div>
             <div className="workspace-copy">
-              <span className="workspace-eyebrow">01 / CURRICULUM</span>
-              <strong>Teaching workspace</strong>
+              <strong>Curriculum</strong>
+              <span className="workspace-eyebrow">{workspace.grades.length} {workspace.grades.length === 1 ? 'grade' : 'grades'}</span>
             </div>
-            <ChevronDown size={15} className="switcher-chevron" />
           </div>
 
           <div className="sidebar-label-row">
-            <span className="sidebar-label">CURRICULUM</span>
+            <span className="sidebar-label">Grades</span>
             <button
               className="icon-button subtle-button"
               type="button"
@@ -694,7 +688,7 @@ function App() {
                   className={`grade-row ${grade.id === activeGrade?.id ? 'active' : ''}`}
                   onClick={() => chooseGrade(grade)}
                 >
-                  <span className="grade-dot" />
+                  <span className="index-marker" aria-hidden="true">{String(workspace.grades.indexOf(grade) + 1).padStart(2, '0')}</span>
                   <span>{grade.name}</span>
                   <ChevronDown size={14} />
                 </button>
@@ -708,7 +702,7 @@ function App() {
                             className="subject-select"
                             onClick={() => chooseSubject(subject)}
                           >
-                            <span className="subject-glyph"><BookOpen size={13} /></span>
+                            <span className="subject-index" aria-hidden="true">{String(grade.subjects.indexOf(subject) + 1).padStart(2, '0')}</span>
                             <span>{subject.name}</span>
                           </button>
                           <button
@@ -733,9 +727,8 @@ function App() {
                                 key={lecture.id}
                                 onClick={() => chooseLecture(lecture)}
                               >
-                                <span className="lecture-line" />
+                                <span className="lecture-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                                 <span>{lecture.title}</span>
-                                {index === subject.lectures.length - 1 && <span className="latest-dot" />}
                               </button>
                             ))}
                             {!subject.lectures.length && (
@@ -766,26 +759,13 @@ function App() {
           </div>
 
           <div className="sidebar-spacer" />
-          <div className="sidebar-progress">
-            <div className="progress-icon"><Lightbulb size={15} /></div>
-            <div>
-              <strong>Local draft</strong>
-              <span>Saved in this browser.</span>
-            </div>
-          </div>
-          <div className="sidebar-footer">
-            <span className="status-pulse" />
-            <span>Private workspace</span>
-            <CircleHelp size={15} />
-          </div>
+          <div className="sidebar-footer"><span>Workspace stored in this browser.</span></div>
         </aside>
 
         <main className="main-workspace">
           <div className="canvas-toolbar">
             <div className="toolbar-leading">
-              <span className="canvas-kicker"><span className="kicker-square" /> LECTURE EDITOR</span>
-              <span className="toolbar-separator" />
-              <span className="canvas-format"><span className="format-dot" /> CodnBots standard</span>
+              <span className="canvas-kicker">Lecture</span>
             </div>
             <div className="toolbar-actions">
               <button
@@ -831,9 +811,7 @@ function App() {
                     <span className="lecture-time">{activeLecture?.sections.length ?? 0} sections</span>
                   </div>
                   <h1>{activeLecture?.title ?? 'Create a lecture'}</h1>
-                  <p className="lecture-subtitle">
-                    Teaching notes, activities and practical demonstrations.
-                  </p>
+                  {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} sections · {currentBlockCount} blocks</p>}
                 </div>
                 {showRoboticsIllustration && (
                   <figure className="field-study">
@@ -872,9 +850,7 @@ function App() {
                   <span className="document-label">LECTURE / WORKING COPY</span>
                   <span className="meta-spacer" />
                   <span className="block-count"><Layers3 size={13} /> {currentBlockCount} blocks</span>
-                  <button className="icon-button more-lecture" type="button" aria-label="Lecture options">
-                    <MoreHorizontal size={17} />
-                  </button>
+                  <span className="document-revision">v1.0</span>
                 </div>
               </div>
 
@@ -976,7 +952,7 @@ function App() {
                               </div>
                             )}
                             {block.type === 'divider' && <div className="divider-block"><span>SECTION BREAK</span></div>}
-                            {block.type === 'spacer' && <div className="spacer-block"><span>Breathing room</span></div>}
+                            {block.type === 'spacer' && <div className="spacer-block"><span>Space</span></div>}
                             {section.id === activeSection?.id && (
                               <button className="delete-block" type="button" aria-label="Remove block" onClick={() => deleteBlock(block.id)}>
                                 <X size={14} />
@@ -1002,7 +978,7 @@ function App() {
                                 </div>
                               )}
                             </div>
-                            <span className="add-block-hint">Make this lesson yours</span>
+                            
                           </div>
                         )}
                       </div>
@@ -1011,9 +987,8 @@ function App() {
                 </div>
               ) : (
                 <div className="empty-canvas">
-                  <div className="empty-canvas-icon"><BookOpen size={24} /></div>
-                  <h2>This subject is ready for its first lecture.</h2>
-                  <p>Start with a topic. CodnBots will make a clean skeleton—no lesson content is written for you.</p>
+                  <h2>No lectures yet</h2>
+                  <p>Create a lecture from a topic to start editing its sections.</p>
                   <button className="export-button" type="button" onClick={() => setDialog('lecture')}>
                     <Plus size={15} /> Create a lecture
                   </button>
@@ -1042,50 +1017,39 @@ function App() {
           <aside className="assistant-panel">
             <div className="assistant-header">
               <div className="assistant-title-wrap">
-                <div className="assistant-logo"><BookOpen size={16} /></div>
-                <div><strong>Drafting desk</strong><span>02 / AI assistance</span></div>
+                <div><strong>Drafting desk</strong><span>Section drafts</span></div>
               </div>
               <button className="icon-button" type="button" aria-label="Close AI panel" onClick={() => setAssistantOpen(false)}>
                 <PanelRightClose size={17} />
               </button>
             </div>
-            <div className="assistant-context">
-              <div className="context-header">
-                <span>LESSON CONTEXT</span>
-                <span className="context-active"><span /> ACTIVE</span>
-              </div>
-              <div className="context-chain">
-                <div className="context-node"><span className="context-node-icon grade-node"><Layers3 size={13} /></span><span><strong>{activeGrade?.name ?? 'No grade'}</strong><small>{activeGrade?.ageRange ?? 'Choose a grade'}</small></span><CheckCircle2 size={14} /></div>
-                <div className="context-connector" />
-                <div className="context-node"><span className="context-node-icon subject-node"><BookOpen size={13} /></span><span><strong>{activeSubject?.name ?? 'No subject'}</strong><small>Subject scope loaded</small></span><CheckCircle2 size={14} /></div>
-                <div className="context-connector" />
-                <div className="context-node"><span className="context-node-icon history-node"><Clock3 size={13} /></span><span><strong>Previous lectures</strong><small>{activeSubject ? `${getPreviousLectures(activeSubject, activeLecture?.id ?? '').length} lessons remembered` : 'None loaded'}</small></span><CheckCircle2 size={14} /></div>
-                <div className="context-connector" />
-                <div className="context-node"><span className="context-node-icon current-node"><Lightbulb size={13} /></span><span><strong>Current section</strong><small>{activeSection?.title ?? 'Select a section'}</small></span><CheckCircle2 size={14} /></div>
-              </div>
-              <div className="context-note"><Lightbulb size={13} /><span>Earlier lessons help keep each draft on track.</span></div>
-            </div>
+            <details className="assistant-context context-inspector">
+              <summary>Curriculum context</summary>
+              <dl className="context-register">
+                <dt>Grade</dt><dd>{activeGrade?.name ?? 'Not selected'}{activeGrade?.ageRange ? ` · ${activeGrade.ageRange}` : ''}</dd>
+                <dt>Subject</dt><dd>{activeSubject?.name ?? 'Not selected'}</dd>
+                <dt>Earlier lectures</dt><dd>{activeSubject ? getPreviousLectures(activeSubject, activeLecture?.id ?? '').length : 0}</dd>
+                <dt>Section</dt><dd>{activeSection?.title ?? 'Not selected'}</dd>
+              </dl>
+            </details>
             <div className="assistant-focus">
-              <div className="focus-label"><span className="focus-dot" /> SELECTED SECTION</div>
+              <div className="focus-label">Draft for</div>
               <strong>{activeSection?.title ?? 'Choose a section'}</strong>
               <span>{activeLecture?.title ?? 'Create a lecture to begin'}</span>
             </div>
             <div className="chat-log" aria-live="polite">
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
-                  {message.role === 'assistant' && <div className="chat-avatar"><Lightbulb size={12} /></div>}
                   <div className="chat-bubble">
-                    {message.role === 'assistant' && <span className="chat-role">CODNBOTS</span>}
+                    <span className="chat-role">{message.role === 'assistant' ? 'Drafting desk' : 'Your request'}</span>
                     <p>{message.content}</p>
-                    {message.isDemo && <span className="demo-caption">Demo draft · no live model</span>}
-                    {message.role === 'user' && <span className="chat-role you-role">YOU</span>}
+                    {message.isDemo && <span className="demo-caption">Demo · no live model</span>}
                   </div>
                 </div>
               ))}
               {isGenerating && (
                 <div className="chat-message assistant">
-                  <div className="chat-avatar"><Lightbulb size={12} /></div>
-                  <div className="chat-bubble thinking"><span className="thinking-dots"><i /><i /><i /></span> Generating section draft…</div>
+                  <div className="chat-bubble thinking"><LoaderCircle size={14} className="spin" /> Generating draft…</div>
                 </div>
               )}
             </div>
@@ -1099,10 +1063,10 @@ function App() {
             )}
             <div className="prompt-area">
               <form className="prompt-form" onSubmit={requestDraft}>
-                <label className="sr-only" htmlFor="ai-prompt">Ask CodnBots for a section draft</label>
+                <label className="prompt-label" htmlFor="ai-prompt">Draft instructions</label>
                 <textarea
                   id="ai-prompt"
-                  placeholder="Ask for an analogy, explanation, activity…"
+                  placeholder="Describe what this section should explain."
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   rows={3}
@@ -1112,11 +1076,11 @@ function App() {
                     <span /> {apiMode === 'ai' ? 'Live AI' : apiMode === 'offline' ? 'Offline' : 'Demo mode'}
                   </span>
                   <button className="send-prompt" type="submit" disabled={!prompt.trim() || isGenerating || !activeSection} aria-label="Generate draft">
-                    {isGenerating ? <LoaderCircle size={15} className="spin" /> : <Send size={15} />}
+                    {isGenerating ? <LoaderCircle size={15} className="spin" /> : <>Draft <Send size={14} /></>}
                   </button>
                 </div>
               </form>
-              <p className="ai-disclaimer"><CircleHelp size={12} /> AI drafts are suggestions. Review them before adding them.</p>
+              <p className="ai-disclaimer">Review drafts before inserting.</p>
             </div>
           </aside>
         ) : (

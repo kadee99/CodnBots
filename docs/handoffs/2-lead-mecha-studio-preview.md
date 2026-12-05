@@ -21,6 +21,8 @@
 
 - Proposed WORKSHOP 01 visual identity: graphite, mineral alloy, limestone and vermilion palette roles (30/30/30/10); original angular CB mark and concept drawing; less rounded dashboard chrome and more editorial typography. Replace misleading hardcoded reading time/author/update text with real section count and a working-copy label. New identity stylesheet loads after existing styles. No editing/API/export behavior changed.
 
+- Component grammar revision (Dec 6): retain the accepted palette direction, replace decorative sidebar widgets with a numbered curriculum index, flatten section boundaries and draft transcript, disclose curriculum metadata on demand, and expose a labeled drafting form. Removed inert avatar and overflow controls and misleading privacy copy. Mobile index exposes all grades and creation controls. Existing editor, provider requests, export and save handlers unchanged.
+
 ## Exact current state
 
 - **Files or components changed:** `src/App.css`, `src/studio-identity.css`, `src/App.tsx`, `index.html`, and this handoff.
@@ -28,6 +30,8 @@
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+Component grammar revision: CI pending; no fresh browser screenshot or interaction verification yet. Previous checks below apply to earlier commits.
 
 WORKSHOP 01 increment: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47565773107](https://github.com/kadee99/CondBots/actions/runs/47565773107) at `e8626e39`. No new browser screenshots, pixel-share measurements, or full contrast audit yet. Earlier evidence below is for earlier commits.
 
@@ -50,7 +54,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Review the new identity and assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Review the new component grammar and assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 
