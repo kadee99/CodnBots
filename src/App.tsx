@@ -117,6 +117,7 @@ function resizeImage(file: File): Promise<string> {
 function App() {
   const [initial] = useState(initializeWorkspace)
   const [workspace, setWorkspace] = useState(initial.workspace)
+  const [recoveryConfirmed, setRecoveryConfirmed] = useState(!initial.error)
   const [activeGradeId, setActiveGradeId] = useState(initial.workspace.grades[0]?.id ?? '')
   const [activeSubjectId, setActiveSubjectId] = useState(
     initial.workspace.grades[0]?.subjects[0]?.id ?? '',
@@ -128,7 +129,7 @@ function App() {
     initial.workspace.grades[0]?.subjects[0]?.lectures.at(-1)?.sections[0]?.id ?? '',
   )
   const [saveState, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
-  const [notice, setNotice] = useState(initial.error)
+  const [notice, setNotice] = useState('')
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(true)
   const [showAddMenu, setShowAddMenu] = useState(false)
@@ -182,10 +183,14 @@ function App() {
   }, [activeGrade, activeSubject, activeLecture, activeSection])
 
   useEffect(() => {
-    if (initial.error && workspace === initial.workspace) return
+    if (!recoveryConfirmed) return
+
     const timeout = window.setTimeout(() => {
       try {
-        saveWorkspace(workspace)
+        saveWorkspace(workspace, {
+          loadFailed: Boolean(initial.error),
+          confirmOverwrite: recoveryConfirmed,
+        })
         setSaveState('saved')
         setNotice('')
       } catch (error) {
@@ -198,7 +203,7 @@ function App() {
       }
     }, 350)
     return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error, initial.workspace])
+  }, [workspace, recoveryConfirmed, initial.error])
 
   useEffect(() => {
     let active = true
@@ -647,9 +652,26 @@ function App() {
     }))
   }
 
+  function confirmWorkspaceReplacement() {
+    try {
+      saveWorkspace(workspace, { loadFailed: true, confirmOverwrite: true })
+      setRecoveryConfirmed(true)
+      setSaveState('saved')
+      setNotice('')
+    } catch (error) {
+      setSaveState('error')
+      setNotice(
+        error instanceof Error
+          ? `Workspace replacement failed: ${error.message}`
+          : 'Workspace replacement failed. The saved workspace was not changed.',
+      )
+    }
+  }
+
   const selectedSectionIndex = activeLecture?.sections.findIndex(
     (section) => section.id === activeSection?.id,
   ) ?? -1
+  const displayedSaveState = recoveryConfirmed ? saveState : 'error'
 
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
@@ -668,9 +690,13 @@ function App() {
           <span className="crumb-current">{activeLecture?.title ?? 'New lecture'}</span>
         </div>
         <div className="topbar-actions">
-          <span className={`save-indicator ${saveState}`}>
-            {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
-            {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
+          <span className={`save-indicator ${displayedSaveState}`}>
+            {displayedSaveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
+            {displayedSaveState === 'saving'
+              ? 'Saving'
+              : displayedSaveState === 'error'
+                ? 'Not saved'
+                : 'All changes saved'}
           </span>
           <button className="avatar-button" type="button" title="Project lead: kadee99">K</button>
         </div>
@@ -808,6 +834,21 @@ function App() {
               </button>
             </div>
           </div>
+
+          {initial.error && !recoveryConfirmed && (
+            <div className="workspace-recovery-banner" role="alert">
+              <div className="workspace-recovery-copy">
+                <strong>Saved workspace could not be loaded</strong>
+                <span>
+                  Your saved data has not been changed. You are viewing a temporary starter workspace;
+                  edits will not be saved unless you choose to replace the saved workspace.
+                </span>
+              </div>
+              <button type="button" onClick={confirmWorkspaceReplacement}>
+                Replace saved workspace
+              </button>
+            </div>
+          )}
 
           {notice && (
             <div className={`notice-banner ${saveState === 'error' ? 'notice-error' : ''}`} role="status">

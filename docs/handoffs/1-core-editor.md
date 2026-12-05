@@ -15,7 +15,7 @@
 - Refreshes a lecture's `updatedAt` timestamp after block/section reorder and asset insertion.
 - Ties each AI draft to its originating grade, subject, lecture, and section. Insertion is disabled after navigating elsewhere and writes only to the original section.
 - Replaced duplicate “add subject” controls for empty grades with one clear first-subject action.
-- Added nested workspace validation and tests for local storage reload/order retention, corrupted data, and surfaced storage write failures. Invalid saved data is preserved on first load instead of being silently overwritten by starter data.
+- Added nested workspace validation and tests for local storage reload/order retention, corrupted data, and surfaced storage write failures. After a failed load, autosave stays blocked and saved data is preserved until the user explicitly confirms replacing it with the workspace shown.
 - Added focused tests ensuring the new lecture skeleton contains only section placeholders, not generated topic content, and reviewed drafts are appended only to their target section.
 - Integrated the latest `main` export/media contract updates without removing the core-editor changes.
 

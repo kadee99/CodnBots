@@ -84,6 +84,22 @@ describe('workspace storage', () => {
     expect(localStorage.getItem('codnbots-workspace-v1')).toBe('{')
   })
 
+  it.each([
+    ['malformed JSON', '{'],
+    ['an invalid workspace shape', JSON.stringify({ grades: [], mediaAssets: 'invalid' })],
+  ])('requires confirmation before replacing saved data after a failed load (%s)', (_label, raw) => {
+    localStorage.setItem('codnbots-workspace-v1', raw)
+
+    expect(() => loadWorkspace()).toThrow()
+    expect(() =>
+      saveWorkspace(starterWorkspace, { loadFailed: true, confirmOverwrite: false }),
+    ).toThrow('Confirm replacement before saving.')
+    expect(localStorage.getItem('codnbots-workspace-v1')).toBe(raw)
+
+    saveWorkspace(starterWorkspace, { loadFailed: true, confirmOverwrite: true })
+    expect(loadWorkspace()).toEqual(starterWorkspace)
+  })
+
   it('surfaces local storage write failures to the caller', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => null,

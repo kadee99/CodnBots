@@ -710,6 +710,50 @@
   cursor: pointer;
 }
 
+.workspace-recovery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 22px;
+  border-bottom: 1px solid #f2d5cc;
+  color: #914f43;
+  background: #fff5f1;
+}
+
+.workspace-recovery-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.workspace-recovery-copy strong {
+  font-size: 11px;
+}
+
+.workspace-recovery-copy span {
+  line-height: 1.5;
+}
+
+.workspace-recovery-banner button {
+  min-height: 32px;
+  flex: 0 0 auto;
+  padding: 0 11px;
+  border: 1px solid #dcb4aa;
+  border-radius: 7px;
+  color: #7d4339;
+  background: #fff;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspace-recovery-banner button:hover {
+  background: #fffaf8;
+}
+
 .canvas-scroll {
   min-height: 0;
   flex: 1;
@@ -2210,6 +2254,16 @@
 
   .notice-banner {
     top: 53px;
+  }
+
+  .workspace-recovery-banner {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 10px 12px;
+  }
+
+  .workspace-recovery-banner button {
+    align-self: flex-start;
   }
 }
 

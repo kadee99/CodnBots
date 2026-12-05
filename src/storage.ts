@@ -79,6 +79,12 @@ export function loadWorkspace(): WorkspaceState {
   return state
 }
 
-export function saveWorkspace(state: WorkspaceState): void {
+export function saveWorkspace(
+  state: WorkspaceState,
+  options: { loadFailed?: boolean; confirmOverwrite?: boolean } = {},
+): void {
+  if (options.loadFailed && !options.confirmOverwrite) {
+    throw new Error('The saved workspace could not be loaded. Confirm replacement before saving.')
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }
