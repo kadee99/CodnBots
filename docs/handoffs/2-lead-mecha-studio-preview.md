@@ -35,7 +35,7 @@
 
 ## Checks run
 
-PRESS 03: CI pending. Calculated key text/background pair contrasts #f7ebce on #454923: 7.95:1; #d9f542 on #454923: 7.66:1; #f7ebce on #555b2b: 6.08:1; #f7ebce on #42232f: 11.72:1; #2e2028 on #d9f542: 12.63:1. No rendered browser check.
+PRESS 03: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571717115](https://github.com/kadee99/CondBots/actions/runs/47571717115) at `a6cbef02`. Calculated key text/background pair contrasts #f7ebce on #454923: 7.95:1; #d9f542 on #454923: 7.66:1; #f7ebce on #555b2b: 6.08:1; #f7ebce on #42232f: 11.72:1; #2e2028 on #d9f542: 12.63:1. No rendered browser check.
 
 PRESS 02: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571411233](https://github.com/kadee99/CondBots/actions/runs/47571411233) at `ae0c96d6`. Calculated key color-pair contrast ratios: 6.02:1–13.10:1. No rendered browser verification or exact pixel-share measurement.
 
