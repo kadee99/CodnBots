@@ -44,6 +44,7 @@ import {
 import { starterWorkspace } from './seed'
 import { loadWorkspace, saveWorkspace } from './storage'
 import './App.css'
+import './studio-identity.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
@@ -638,9 +639,8 @@ function App() {
       <header className="topbar">
         <div className="brand-lockup">
           <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M9 11.5 13 7h8l5 4.5v9L21 25h-8l-4-4.5z" />
-            <path d="M16 7V4m-3 10h.01M20 14h.01M14 20h6" />
-            <circle cx="16" cy="3.5" r="1.5" />
+            <path d="M15 7H8L4 11v10l4 4h7v-4H10l-2-2v-6l2-2h5z" fill="currentColor" stroke="none" />
+            <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
           </svg>
           <span className="brand-name">CodnBots</span>
           <span className="brand-divider" />
@@ -667,8 +667,8 @@ function App() {
           <div className="workspace-switcher">
             <div className="workspace-avatar"><Layers3 size={16} /></div>
             <div className="workspace-copy">
-              <span className="workspace-eyebrow">YOUR WORKSPACE</span>
-              <strong>CodnBots Academy</strong>
+              <span className="workspace-eyebrow">01 / CURRICULUM</span>
+              <strong>Teaching workspace</strong>
             </div>
             <ChevronDown size={15} className="switcher-chevron" />
           </div>
@@ -828,47 +828,48 @@ function App() {
                     <span className="overline-divider">/</span>
                     <span>{activeSubject?.name ?? 'Choose a subject'}</span>
                     <span className="overline-divider">/</span>
-                    <span className="lecture-time"><Clock3 size={13} /> 8 min read</span>
+                    <span className="lecture-time">{activeLecture?.sections.length ?? 0} sections</span>
                   </div>
-                  <h1>{activeLecture?.title ?? 'Your next great lesson starts here.'}</h1>
+                  <h1>{activeLecture?.title ?? 'Create a lecture'}</h1>
                   <p className="lecture-subtitle">
-                    Structure explanations, activities, and examples one section at a time.
+                    Teaching notes, activities and practical demonstrations.
                   </p>
                 </div>
                 {showRoboticsIllustration && (
                   <figure className="field-study">
-                    <svg viewBox="0 0 220 148" role="img" aria-labelledby="field-study-title">
-                      <title id="field-study-title">Technical field sketch of a small robotics rover and its proximity sensor</title>
-                      <path className="field-grid" d="M0 37h220M0 74h220M0 111h220M44 0v148M88 0v148M132 0v148M176 0v148" />
-                      <path className="field-ground" d="M0 119 35 108l26 7 28-17 31 12 28-9 31 15 41-11v43H0z" />
-                      <path className="field-ground-line" d="m0 119 35-11 26 7 28-17 31 12 28-9 31 15 41-11" />
-                      <path className="sensor-beam" d="M111 64 169 30M112 67l66-9" />
-                      <path className="rover-body" d="m69 77 17-16h49l18 16-8 22H78z" />
-                      <path className="rover-top" d="m86 61 10-13h29l10 13z" />
-                      <path className="rover-panel" d="M96 68h24v13H96z" />
-                      <circle className="rover-sensor" cx="108" cy="53" r="4" />
-                      <path className="rover-line" d="M81 86h64M89 99v8m44-8v8" />
-                      <circle className="rover-wheel" cx="91" cy="105" r="9" />
-                      <circle className="rover-wheel" cx="134" cy="105" r="9" />
-                      <circle className="rover-hub" cx="91" cy="105" r="3" />
-                      <circle className="rover-hub" cx="134" cy="105" r="3" />
-                      <path className="field-callout" d="M148 24h60v18h-60z" />
-                      <text className="field-callout-text" x="154" y="36">RANGE / 02</text>
-                      <path className="field-leader" d="m148 42-19 15" />
-                      <text className="field-coordinate" x="10" y="18">ROBOTICS FIELD STUDY</text>
-                      <text className="field-coordinate" x="10" y="137">PROXIMITY SENSOR · 04 M</text>
+                    <svg viewBox="0 0 240 168" role="img" aria-labelledby="field-study-title">
+                      <title id="field-study-title">Concept drawing of a rover chassis, drive wheels and front proximity sensor, viewed from above</title>
+                      <g fill="none" stroke="currentColor" strokeWidth="0.6" opacity=".18">
+                        <path d="M12 24h216M12 48h216M12 72h216M12 96h216M12 120h216M12 144h216M24 12v144M48 12v144M72 12v144M96 12v144M120 12v144M144 12v144M168 12v144M192 12v144M216 12v144" />
+                      </g>
+                      <g fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="square">
+                        <path d="M12 12h12m-12 0v12m216-12h-12m12 0v12M12 156h12m-12 0v-12m216 12h-12m12 0v-12" />
+                        <path d="M84 42h72l10 10v64l-10 10H84l-10-10V52z" fill="var(--paper)" />
+                        <path d="M88 48h64l8 8v56l-8 8H88l-8-8V56z" />
+                        <path d="M96 58h48v50H96zM102 64h36v16h-36zm0 23h36m-36 6h36m-36 6h36" />
+                        <path d="M66 53h12v24H66zM162 53h12v24h-12zM66 91h12v24H66zM162 91h12v24h-12z" fill="var(--metal)" />
+                        <path d="M69 58v14m5-14v14m92-14v14m5-14v14M69 96v14m5-14v14m92-14v14m5-14v14" />
+                        <path d="M105 36h30v12h-30z" fill="var(--metal)" />
+                        <circle cx="112" cy="42" r="3.5" /><circle cx="128" cy="42" r="3.5" />
+                        <path d="M120 19v115M58 84h124" strokeDasharray="3 4" opacity=".55" />
+                        <path d="M56 53H36v-8M174 104h22v10M144 69h49V56" />
+                        <path d="M74 139h92m-92-5v10m92-10v10M74 139l5-3v6zm92 0-5-3v6z" />
+                      </g>
+                      <path d="M112 34 94 15m34 19 18-19M105 22q15-12 30 0" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="3 3" />
+                      <g fill="currentColor" fontFamily="ui-monospace, monospace" fontSize="7">
+                        <text x="15" y="35">DRIVE</text><text x="187" y="51">CTRL</text>
+                        <text x="182" y="125">WHEEL</text><text x="120" y="151" textAnchor="middle">CHASSIS</text>
+                        <text x="151" y="18">SENSOR</text>
+                      </g>
                     </svg>
                     <figcaption>
-                      <span>FIELD STUDY 01</span>
-                      <strong>Proximity sensor</strong>
+                      <span>01 / SYSTEM SKETCH</span>
+                      <strong>Concept · not to scale</strong>
                     </figcaption>
                   </figure>
                 )}
                 <div className="lecture-meta">
-                  <div className="author-avatar">K</div>
-                  <span>Drafted by <strong>kadee99</strong></span>
-                  <span className="meta-dot">·</span>
-                  <span>Updated just now</span>
+                  <span className="document-label">LECTURE / WORKING COPY</span>
                   <span className="meta-spacer" />
                   <span className="block-count"><Layers3 size={13} /> {currentBlockCount} blocks</span>
                   <button className="icon-button more-lecture" type="button" aria-label="Lecture options">
@@ -1026,12 +1027,12 @@ function App() {
               )}
               <div className="canvas-endnote">
                 <span className="endnote-line" />
-                <span>That’s the canvas so far</span>
+                <span>END OF LECTURE</span>
                 <span className="endnote-line" />
               </div>
               <footer className="canvas-footer">
                 <span>CODNBOTS STANDARD · VERSION 1.0</span>
-                <span>Built for hands-on learning.</span>
+                <span>WORKING COPY</span>
               </footer>
             </div>
           </div>
@@ -1042,7 +1043,7 @@ function App() {
             <div className="assistant-header">
               <div className="assistant-title-wrap">
                 <div className="assistant-logo"><BookOpen size={16} /></div>
-                <div><strong>Lesson assistant</strong><span>Draft ideas you can edit</span></div>
+                <div><strong>Drafting desk</strong><span>02 / AI assistance</span></div>
               </div>
               <button className="icon-button" type="button" aria-label="Close AI panel" onClick={() => setAssistantOpen(false)}>
                 <PanelRightClose size={17} />
@@ -1076,7 +1077,7 @@ function App() {
                   <div className="chat-bubble">
                     {message.role === 'assistant' && <span className="chat-role">CODNBOTS</span>}
                     <p>{message.content}</p>
-                    {message.isDemo && <span className="demo-caption">Demo draft · add a provider key for live AI</span>}
+                    {message.isDemo && <span className="demo-caption">Demo draft · no live model</span>}
                     {message.role === 'user' && <span className="chat-role you-role">YOU</span>}
                   </div>
                 </div>
@@ -1084,7 +1085,7 @@ function App() {
               {isGenerating && (
                 <div className="chat-message assistant">
                   <div className="chat-avatar"><Lightbulb size={12} /></div>
-                  <div className="chat-bubble thinking"><span className="thinking-dots"><i /><i /><i /></span> Thinking through the context…</div>
+                  <div className="chat-bubble thinking"><span className="thinking-dots"><i /><i /><i /></span> Generating section draft…</div>
                 </div>
               )}
             </div>

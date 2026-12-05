@@ -6,7 +6,7 @@
 - **Branch:** `feat/lead-mecha-studio-preview`
 - **Status:** Draft visual preview — latest increment awaiting review
 - **Related issue / requirement:** Issue #2 — responsive Studio visual direction
-- **Last updated (date/time):** 2026-12-05
+- **Last updated (date/time):** 2026-12-06
 
 ## What is done
 
@@ -19,13 +19,17 @@
 
 - Improved assistant typography, context wrapping, prompt readability, mobile touch target sizes and operator-console hierarchy using CSS only; no application behavior, exported design, or provider contract changed in this increment.
 
+- Proposed WORKSHOP 01 visual identity: graphite, mineral alloy, limestone and vermilion palette roles (30/30/30/10); original angular CB mark and concept drawing; less rounded dashboard chrome and more editorial typography. Replace misleading hardcoded reading time/author/update text with real section count and a working-copy label. New identity stylesheet loads after existing styles. No editing/API/export behavior changed.
+
 ## Exact current state
 
-- **Files or components changed:** `src/App.css`, `src/App.tsx`, `index.html`, and this handoff.
+- **Files or components changed:** `src/App.css`, `src/studio-identity.css`, `src/App.tsx`, `index.html`, and this handoff.
 - **Behavior that works now:** Existing Studio editor remains in place; the Robotics subject shows the original field sketch on desktop, while other subjects omit it. Curriculum navigation, the lecture canvas, assistant panel, save indicator, and toolbar retain their existing behavior.
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+WORKSHOP 01 increment: CI pending; no new browser screenshots, pixel-share measurements, or full contrast audit yet. Earlier evidence below is for earlier commits.
 
 Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47556807266](https://github.com/kadee99/CondBots/actions/runs/47556807266) at `f82f8742`. No fresh browser/viewport screenshots or contrast measurements. The following results apply to the previous preview, not the new increment.
 
@@ -36,17 +40,17 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 ## Decisions and context
 
 - Treat MechaCorp as high-level inspiration for field-study imagery and earthy/charcoal color—not as a source to reproduce. The app remains a lesson-authoring workspace, not a marketing-page redesign.
-- The rover sketch is hand-authored SVG artwork for the demo context. The repository has no project-owned robotics photography; this preview does not pretend the SVG is a photographic hero image.
-- The 30-30-30-10 rule defines palette roles: graphite structure, earth-toned workspace, warm-paper lesson canvas, and orange highlights. The rendered pixel share is not instrumented or claimed to match exact percentages.
+- The revised top-view rover sketch is hand-authored SVG concept artwork for the demo context. The repository has no project-owned robotics photography; this preview does not pretend the SVG is a photographic hero image.
+- The 30-30-30-10 rule defines palette roles: graphite structure, mineral alloy working surfaces, limestone lesson canvas, and vermilion highlights. The rendered pixel share is not instrumented or claimed to match exact percentages.
 
 ## Open questions or blockers
 
-- **Blocker:** No project-owned robotics photos or approved diagrams are available for a photographic field-scene treatment.
+- **Blocker:** No project-owned robotics photos or approved diagrams are available for a photographic field-scene treatment. Live MechaCorp site was inaccessible for direct reference review; the identity is an original interpretation of the documented direction.
 - **Who can resolve it:** The team can provide original CodnBots robotics imagery; Shahmeer can coordinate visual integration.
 
 ## Next concrete step
 
-1. Review the assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Review the new identity and assistant panel at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 
