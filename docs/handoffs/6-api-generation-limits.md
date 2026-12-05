@@ -4,7 +4,7 @@
 
 - **Owner / GitHub handle:** @kadee99
 - **Branch:** `lead/api-generation-limits`
-- **Status:** Draft PR — CI pending
+- **Status:** Draft PR #19 — implementation checks passed
 - **Related issue / requirement:** [Lead checklist #6](https://github.com/kadee99/CondBots/issues/6)
 - **Last updated (date/time):** 2026-12-05
 
@@ -18,13 +18,13 @@
 ## Exact current state
 
 - **Files or components changed:** `server/app.mjs`, `server/generation-limits.mjs`, `server/generation-limits.test.mjs`, this handoff.
-- **Behavior that works now:** Implementation bounds generation attempts after JSON parsing and preserves the existing success/error response contract. Verification pending.
+- **Behavior that works now:** Implementation bounds generation attempts after JSON parsing and preserves the existing success/error response contract. Implementation checks passed.
 - **Behavior not yet complete:** No user-specific quotas, distributed limiter, auth, or proxy-level protections. Fixed windows allow bursts at a boundary; restart resets counters. Invalid parsed requests also consume an attempt.
 
 ## Checks run
 
-- **Commands / tests:** CI to run `npm ci`, `npm run lint`, `npm test`, `npm run build`.
-- **Results:** Pending for this implementation.
+- **Commands / tests:** GitHub Actions ran `npm ci`, `npm run lint`, `npm test`, `npm run build`.
+- **Results:** `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (27/27 across 4 files); `npm run build` passed. [CI run 47556473683](https://github.com/kadee99/CondBots/actions/runs/47556473683) at `87b57b50`.
 - **Manual or browser checks:** Not run; backend-only and no real model required.
 
 ## Decisions and context
@@ -35,12 +35,12 @@
 
 ## Open questions or blockers
 
-- **Blocker:** CI and production authorization/distributed abuse controls; live AI intentionally deferred.
+- **Blocker:** Production authorization/distributed abuse controls; live AI intentionally deferred.
 - **Who can resolve it:** Project lead when the deployment and identity contracts are agreed.
 
 ## Next concrete step
 
-1. Review CI and verify the integration with PR #18 after explicit merge authorization. Add identity-based quotas and edge request controls before public deployment.
+1. Review the draft and verify the integration with PR #18 after explicit merge authorization. Add identity-based quotas and edge request controls before public deployment.
 
 ## How the next contributor can continue
 
