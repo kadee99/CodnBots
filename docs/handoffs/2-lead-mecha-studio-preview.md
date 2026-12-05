@@ -37,7 +37,7 @@
 
 ## Checks run
 
-FIELD STUDIO: CI pending; fresh desktop/mobile interaction and render checks required.
+FIELD STUDIO: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47572392517](https://github.com/kadee99/CondBots/actions/runs/47572392517) at `6460c4d4`. Browser verification attempted on downloaded production artifact; browser denied navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`), so no fresh screenshot or interaction results. Build artifact available from CI; standalone HTML preview inlines build assets for local visual review only, without a backend.
 
 PRESS 03: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47571717115](https://github.com/kadee99/CondBots/actions/runs/47571717115) at `a6cbef02`. Calculated key text/background pair contrasts #f7ebce on #454923: 7.95:1; #d9f542 on #454923: 7.66:1; #f7ebce on #555b2b: 6.08:1; #f7ebce on #42232f: 11.72:1; #2e2028 on #d9f542: 12.63:1. No rendered browser check.
 
