@@ -4,7 +4,7 @@
 
 - **Owner / GitHub handle:** @kadee99
 - **Branch:** `lead/api-generation-limits`
-- **Status:** Draft PR #19 — combined backend candidate; integration CI pending
+- **Status:** Draft PR #19 — combined backend candidate; integration CI passed
 - **Related issue / requirement:** [Lead checklist #6](https://github.com/kadee99/CondBots/issues/6)
 - **Last updated (date/time):** 2026-12-06
 
@@ -23,7 +23,7 @@
 
 ## Checks run
 
-- Combined backend integration: CI pending. Previous standalone results below.
+- Combined backend integration: At `af67fef5`, `npm ci` passed (0 vulnerabilities reported), `npm run lint` passed (0 warnings/errors), `npm test` passed (40/40 across 5 files), and `npm run build` passed. [CI run 47647116752](https://github.com/kadee99/CondBots/actions/runs/47647116752). Previous standalone results below.
 
 - **Commands / tests:** GitHub Actions ran `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - **Results:** `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (27/27 across 4 files); `npm run build` passed. [CI run 47556473683](https://github.com/kadee99/CondBots/actions/runs/47556473683) at `87b57b50`.
@@ -42,7 +42,7 @@
 
 ## Next concrete step
 
-1. Verify combined CI; obtain independent review and merge #18 first, then review the remaining limits diff and merge #19 through the normal PR process. Add identity-based quotas and edge request controls before public deployment.
+1. Combined CI passed; obtain independent review and merge #18 first, then review the remaining limits diff and merge #19 through the normal PR process. Add identity-based quotas and edge request controls before public deployment.
 
 ## How the next contributor can continue
 
