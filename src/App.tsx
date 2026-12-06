@@ -254,7 +254,6 @@ function App() {
   function chooseLecture(lecture: Lecture) {
     setActiveLectureId(lecture.id)
     setActiveSectionId(lecture.sections[0]?.id ?? '')
-    setDraft('')
   }
 
   function updateActiveLecture(update: (lecture: Lecture) => Lecture) {

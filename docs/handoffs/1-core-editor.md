@@ -13,7 +13,7 @@
 - Moved lecture-update logic into a tested domain helper that only changes the lecture belonging to the selected grade and subject; missing IDs leave the workspace untouched.
 - Fixed forward block reordering so the dragged block is placed before its target, and added a drop zone for moving a block to the final position. Both block moves and section moves use immutable helpers with boundary checks.
 - Refreshes a lecture's `updatedAt` timestamp after block/section reorder and asset insertion.
-- Ties each AI draft to its originating grade, subject, lecture, and section. Insertion is disabled after navigating elsewhere and writes only to the original section.
+- Keeps each AI draft visible across grade, subject, lecture, and section navigation while binding it to its originating target. Insertion stays disabled away from that section and is re-enabled when returning; inserting a draft consumes it.
 - Replaced duplicate “add subject” controls for empty grades with one clear first-subject action.
 - Added nested workspace validation and tests for local storage reload/order retention, corrupted data, and surfaced storage write failures. After a failed load, autosave stays blocked and saved data is preserved until the user explicitly confirms replacing it with the workspace shown.
 - Added focused tests ensuring the new lecture skeleton contains only section placeholders, not generated topic content, and reviewed drafts are appended only to their target section.
