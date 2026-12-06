@@ -34,4 +34,40 @@ describe('lecture authoring domain', () => {
     expect(exported.appearance).toEqual({ theme: 'codnbots-standard', customizable: false })
     expect(exported.lecture.sections).toHaveLength(lecture.sections.length)
   })
+
+  it('preserves embedded image and snapshot data in exported section blocks', () => {
+    const grade = starterWorkspace.grades[0]
+    const subject = grade.subjects[0]
+    const sourceLecture = subject.lectures[1]
+    const lecture = {
+      ...sourceLecture,
+      sections: sourceLecture.sections.map((section, index) =>
+        index === 0
+          ? {
+              ...section,
+              blocks: [
+                ...section.blocks,
+                {
+                  id: 'media-block',
+                  type: 'snippet' as const,
+                  content: '',
+                  caption: 'Workspace snapshot',
+                  src: 'data:image/jpeg;base64,c25hcHNob3Q=',
+                },
+              ],
+            }
+          : section,
+      ),
+    }
+
+    const exported = createLectureExport({ grade, subject, lecture }, '2026-01-01T00:00:00.000Z')
+
+    expect(exported.lecture.sections[0].blocks.at(-1)).toEqual({
+      id: 'media-block',
+      type: 'snippet',
+      content: '',
+      caption: 'Workspace snapshot',
+      src: 'data:image/jpeg;base64,c25hcHNob3Q=',
+    })
+  })
 })
