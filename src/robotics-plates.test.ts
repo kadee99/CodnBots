@@ -22,6 +22,9 @@ describe('static robotics teaching plates', () => {
     expect(findPlates('All', 'GPIO')[0]?.id).toBe('cb-plate-controller')
     expect(findPlates('Sensors', 'servo')).toHaveLength(0)
     expect(findPlates('All', '')).toHaveLength(10)
+    expect(findPlates('All', 'DC motor').map(plate => plate.id)).toEqual(['cb-plate-dc-motor'])
+    expect(findPlates('All', 'ADC').map(plate => plate.id)).toEqual(['cb-plate-controller'])
+    for (const plate of roboticsPlates) expect(findPlates('All', plate.title).map(item => item.id)).toEqual([plate.id])
   })
   it('preserves a rasterized plate caption and image data in the existing export shape', () => {
     const grade = starterWorkspace.grades[0]

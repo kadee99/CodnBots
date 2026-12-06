@@ -157,10 +157,12 @@ export const roboticsPlates: readonly RoboticsPlate[] = [
 ]
 
 export function findPlates(category: PlateCategory | 'All', query: string): readonly RoboticsPlate[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const tokenize = (value: string) => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+  const words = tokenize(query)
   return roboticsPlates.filter(plate => {
-    const searchable = [plate.title, plate.category, plate.alt, ...plate.keywords].join(' ').toLowerCase()
-    return (category === 'All' || plate.category === category) && words.every(word => searchable.includes(word))
+    const searchable = tokenize([plate.title, plate.category, plate.alt, ...plate.keywords].join(' '))
+    return (category === 'All' || plate.category === category) &&
+      words.every(word => searchable.some(token => token.startsWith(word)))
   })
 }
 
