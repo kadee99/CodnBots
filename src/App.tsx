@@ -1276,7 +1276,7 @@ function App() {
             <p className="plate-description">Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.</p>
             <div className="plate-filters">
               <label className="asset-search">Search robotics diagrams<input type="search" value={plateQuery} onChange={(event) => setPlateQuery(event.target.value)} placeholder="e.g. servo, gear or sensor" /></label>
-              <label className="asset-search">Category<select value={plateCategory} onChange={(event) => setPlateCategory(event.target.value as PlateCategory | 'All')}>
+              <label className="asset-search">Category<select aria-label="Category" value={plateCategory} onChange={(event) => setPlateCategory(event.target.value as PlateCategory | 'All')}>
                 <option value="All">All categories</option>
                 {plateCategories.map(category => <option key={category}>{category}</option>)}
               </select></label>
