@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { platePreview, roboticsPlates } from './robotics-plates'
+import { createLectureExport, createSkeleton } from './domain'
+import { starterWorkspace } from './seed'
+
+describe('static robotics teaching plates', () => {
+  it('uses distinct local identifiers and labeled concept drawings', () => {
+    expect(new Set(roboticsPlates.map(plate => plate.id)).size).toBe(roboticsPlates.length)
+    for (const plate of roboticsPlates) {
+      expect(plate.alt).not.toBe('')
+      expect(plate.caption).not.toBe('')
+      expect(plate.svg).toContain('NOT TO SCALE')
+      expect(plate.svg).not.toMatch(/<script|<foreignObject|\son\w+=/i)
+      expect(decodeURIComponent(platePreview(plate).split(',')[1])).toBe(plate.svg)
+    }
+  })
+  it('preserves a rasterized plate caption and image data in the existing export shape', () => {
+    const grade = starterWorkspace.grades[0]
+    const subject = grade.subjects[0]
+    const lecture = createSkeleton('Robot motion')
+    const block = { id: 'plate-example', type: 'image' as const, content: '', caption: roboticsPlates[1].caption, src: 'data:image/jpeg;base64,example' }
+    lecture.sections[0].blocks.push(block)
+    expect(createLectureExport({ grade, subject, lecture }).lecture.sections[0].blocks.at(-1)).toEqual(block)
+  })
+})

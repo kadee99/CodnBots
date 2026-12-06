@@ -37,19 +37,13 @@ import {
   type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
+import { roboticsPlates, platePreview, type RoboticsPlate } from './robotics-plates'
 import { loadWorkspace, saveWorkspace } from './storage'
 import './fieldbook.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean }
-
-const blockKinds: { type: BlockKind; label: string; icon: typeof FilePlus2 }[] = [
-  { type: 'text', label: 'Text', icon: FilePlus2 },
-  { type: 'heading', label: 'Heading', icon: BookOpen },
-  { type: 'divider', label: 'Divider', icon: MoreHorizontal },
-  { type: 'spacer', label: 'Spacer', icon: ArrowDown },
-]
 
 function initializeWorkspace() {
   try {
@@ -165,12 +159,12 @@ function App() {
   const [notice, setNotice] = useState(initial.error)
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
-  const [showAddMenu, setShowAddMenu] = useState(false)
   const [dialog, setDialog] = useState<DialogKind>(null)
   const [formName, setFormName] = useState('')
   const [formDetail, setFormDetail] = useState('')
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
   const [assetQuery, setAssetQuery] = useState('')
+  const [plateBusy, setPlateBusy] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: createId(),
@@ -302,7 +296,6 @@ function App() {
         section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
       ),
     }))
-    setShowAddMenu(false)
   }
 
   function updateBlock(blockId: string, patch: Partial<ContentBlock>) {
@@ -458,7 +451,7 @@ function App() {
     setNotice('Your new curriculum item is ready.')
   }
 
-  async function addMedia(file: File, kind: 'image' | 'snippet') {
+  async function addMedia(file: File, kind: 'image' | 'snippet', caption = '') {
     if (!activeSection) {
       setNotice('Create or select a lecture section before adding media.')
       return
@@ -470,7 +463,7 @@ function App() {
         id: createId(),
         type: kind,
         content: '',
-        caption: kind === 'snippet' ? 'Workspace snapshot — add a build-stage note.' : '',
+        caption: caption || (kind === 'snippet' ? 'Workspace snapshot — add a build-stage note.' : ''),
         src,
       }
       setSaveState('saving')
@@ -490,6 +483,21 @@ function App() {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The selected media could not be added.')
     }
+  }
+
+  async function insertPlate(plate: RoboticsPlate) {
+    if (plateBusy || !activeSection) return
+    setPlateBusy(true)
+    try {
+      await addMedia(new File([plate.svg], `${plate.id}.svg`, { type: 'image/svg+xml' }), 'image', plate.caption)
+    } finally {
+      setPlateBusy(false)
+    }
+  }
+
+  function openAssetLibrary() {
+    setAssetQuery('')
+    setAssetPickerOpen(true)
   }
 
   function handleMediaInput(event: ChangeEvent<HTMLInputElement>, kind: 'image' | 'snippet') {
@@ -823,7 +831,7 @@ function App() {
                 aria-label="Open asset library"
                 title="Asset library"
                 disabled={!activeSection}
-                onClick={() => { setAssetQuery(''); setAssetPickerOpen(true) }}
+                onClick={openAssetLibrary}
               >
                 <ImagePlus size={15} /> Asset library
               </button>
@@ -1075,24 +1083,18 @@ function App() {
                           </div>
                         ))}
                         {section.id === activeSection?.id && (
-                          <div className="add-block-row">
-                            <div className="add-menu-wrap">
-                              <button className="add-block-button" type="button" onClick={() => setShowAddMenu((value) => !value)}>
-                                <Plus size={15} /> Add a block <ChevronDown size={13} />
-                              </button>
-                              {showAddMenu && (
-                                <div className="add-block-menu">
-                                  {blockKinds.map(({ type, label, icon: Icon }) => (
-                                    <button type="button" key={type} onClick={() => addBlock(type)}>
-                                      <Icon size={15} /> {label}
-                                    </button>
-                                  ))}
-                                  <button type="button" onClick={() => imageInputRef.current?.click()}><ImagePlus size={15} /> Image</button>
-                                  <button type="button" onClick={captureWorkspace}><Code2 size={15} /> Workspace snippet</button>
-                                </div>
-                              )}
-                            </div>
-                            
+                          <div className="add-block-row" aria-label="Add content to this section">
+                            <span className="block-insert-label">Add content</span>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('text')}><FilePlus2 size={16} /> Text</button>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('heading')}><BookOpen size={16} /> Heading</button>
+                            <button className="add-block-button" type="button" onClick={openAssetLibrary}><ImagePlus size={16} /> Visual</button>
+                            <details className="layout-blocks">
+                              <summary>Layout</summary>
+                              <div className="layout-block-options">
+                                <button type="button" onClick={() => addBlock('divider')}><MoreHorizontal size={15} /> Divider</button>
+                                <button type="button" onClick={() => addBlock('spacer')}><ArrowDown size={15} /> Space</button>
+                              </div>
+                            </details>
                           </div>
                         )}
                       </div>
@@ -1101,10 +1103,10 @@ function App() {
                 </div>
               ) : (
                 <div className="empty-canvas">
-                  <h2>No lectures yet</h2>
-                  <p>Create a lecture from a topic to start editing its sections.</p>
-                  <button className="export-button" type="button" onClick={() => setDialog('lecture')}>
-                    <Plus size={15} /> Create a lecture
+                  <h2>{!activeGrade ? 'Start your curriculum' : !activeSubject ? 'Add a subject' : 'No lectures yet'}</h2>
+                  <p>{!activeGrade ? 'Create a grade to organize teaching material.' : !activeSubject ? 'Choose a subject name to start organizing lectures.' : 'Create a lecture from a topic to start editing its sections.'}</p>
+                  <button className="export-button" type="button" onClick={() => setDialog(!activeGrade ? 'grade' : !activeSubject ? 'subject' : 'lecture')}>
+                    <Plus size={15} /> {!activeGrade ? 'Add grade' : !activeSubject ? 'Add subject' : 'Create lecture'}
                   </button>
                 </div>
               )}
@@ -1250,6 +1252,16 @@ function App() {
               </button>
             </div>
             {notice && <p className="asset-feedback" role="status">{notice}</p>}
+            <div className="asset-library-heading"><h3>Robotics teaching plates</h3><span>{roboticsPlates.length}</span></div>
+            <p className="plate-description">Original, static concept diagrams. Add one to your lesson and edit its caption.</p>
+            <div className="plate-grid">
+              {roboticsPlates.map((plate) => (
+                <button className="plate-card" key={plate.id} type="button" disabled={!activeSection || plateBusy} onClick={() => void insertPlate(plate)}>
+                  <img src={platePreview(plate)} alt={plate.alt} />
+                  <span><strong>{plate.title}</strong><span className="plate-insert">{plateBusy ? 'Preparing…' : 'Insert diagram'} <Plus size={13} /></span></span>
+                </button>
+              ))}
+            </div>
             <div className="asset-library-heading"><h3>Saved visuals</h3><span>{workspace.mediaAssets.length}</span></div>
             {workspace.mediaAssets.length > 0 ? (
               <>

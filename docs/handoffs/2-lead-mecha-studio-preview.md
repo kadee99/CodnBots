@@ -33,6 +33,8 @@
 
 - Field Studio creation/media refinement: native modal dialogs with Escape dismissal and browser-managed modal focus; reset cancelled create forms, clarify location and optional fields, disable empty submit. Asset library shows the target section, separates photo/diagram upload, existing screenshot upload, and static screen capture, and supports searching/reusing saved visuals. Successful capture/upload closes the picker; capture errors can be read inside the modal. No simulator, external workspace integration or export-schema change.
 
+- Content insertion refinement: one-click Text / Heading / Visual, optional Layout tools, correct empty-state hierarchy actions, and two original static robotics teaching plates (proximity sensing and differential drive) in the asset library. Plates rasterize via existing image pipeline and export as normal image blocks. No new block schema or interactive robot simulator.
+
 ## Exact current state
 
 - **Files or components changed:** `src/fieldbook.css`, `src/index.css`, `src/App.tsx`, `index.html` (earlier styles retained, not imported), and this handoff.
@@ -40,6 +42,8 @@
 - **Behavior not yet complete:** The lead and Shahmeer develop independent previews. Selected elements will be integrated only after coordination and lead approval. The merged implementation must receive a final visual review before merge. Landing and sign-in pages remain out of scope (issue #5).
 
 ## Checks run
+
+Content insertion refinement: CI pending. Browser verification of insert, caption editing, reload and export remains required. Static plate tests cover IDs, safe authored markup, preview encoding and unchanged export shape, not actual browser rasterization.
 
 Creation/media refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47574180659](https://github.com/kadee99/CondBots/actions/runs/47574180659) at `89c74876`. No fresh browser interaction verification; prior environment denied local navigation. Browser validation of keyboard focus, file-picker cancellation, successful upload/capture, search, insert, and narrow screens still required.
 
@@ -63,6 +67,8 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Decisions and context
 
+- Delivery clarification (Dec 6, lead): deliver a full working application with configuration, setup instructions and deployment-ready build to the receiving organization; they handle public hosting, domains and launch. Landing/entry, authentication and persistence remain future application scope under issue #5, not marketing/SEO work. Platform workspace and final export/auth contracts still need confirmation.
+
 - Treat MechaCorp as high-level inspiration for field-study imagery and earthy/charcoal color—not as a source to reproduce. The app remains a lesson-authoring workspace, not a marketing-page redesign.
 - The revised top-view rover sketch is hand-authored SVG concept artwork for the demo context. The repository has no project-owned robotics photography; this preview does not pretend the SVG is a photographic hero image.
 - Historical PRESS 03 30-30-30-10 rule assigned oxblood structure, deep olive work surfaces, unbleached document stock, and chartreuse action ink. Earlier palettes are historical. The rendered pixel share is not instrumented or claimed to match exact percentages.
@@ -74,7 +80,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Verify creation and media dialogs, then verify the sticky toolbar and section navigation, including long titles and short viewports, and review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Verify direct block insertion and both teaching plates, then verify creation and media dialogs, then verify the sticky toolbar and section navigation, including long titles and short viewports, and review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 
