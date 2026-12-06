@@ -23,6 +23,8 @@ with sync_playwright() as p:
         expect(page.locator("h1")).to_contain_text("How sensors")
         expect(page.locator(".ai-mode")).to_contain_text("Demo mode")
         viewport_check(page, 1440)
+        readiness = page.request.get(f"{URL}/api/ai/status")
+        assert readiness.ok and readiness.json() == {"mode": "demo", "status": "not-configured"}
         page.screenshot(path=str(OUT / "desktop.png"))
         print("PASS desktop initial render and demo provider", flush=True)
 
@@ -84,7 +86,7 @@ with sync_playwright() as p:
         # Exercise the expanded library in a separate lecture section to preserve earlier assertions.
         page.get_by_label("Jump to section").select_option(index=0)
         selected.get_by_role("button", name="Visual", exact=True).click()
-        expect(page.locator(".plate-card")).to_have_count(10)
+        expect(page.locator(".plate-card")).to_have_count(18)
         page.get_by_label("Category", exact=True).select_option("Actuators")
         expect(page.locator(".plate-card")).to_have_count(3)
         page.get_by_label("Search robotics diagrams").fill("servo")
@@ -95,7 +97,7 @@ with sync_playwright() as p:
         page.get_by_label("Search robotics diagrams").fill("")
         page.get_by_label("Category", exact=True).select_option("All")
         page.screenshot(path=str(OUT / "component-reference.png"))
-        expect(page.locator(".plate-card img")).to_have_count(10)
+        expect(page.locator(".plate-card img")).to_have_count(18)
         for img in page.locator(".plate-card img").all():
             expect(img).to_be_visible()
             assert img.evaluate("(img) => img.complete && img.naturalWidth > 0")
@@ -108,8 +110,27 @@ with sync_playwright() as p:
             expect(page.get_by_role("dialog")).to_have_count(0, timeout=10000)
             expect(selected.locator(".media-image-wrap img")).to_have_count(number)
             assert selected.locator(".media-image-wrap img").last.evaluate("(img) => img.complete && img.naturalWidth > 0")
+        print("PASS existing component library filtering and eight mechanical/electronic insertions", flush=True)
+        page.get_by_label("Jump to section").select_option(index=1)
+        selected.get_by_role("button", name="Visual", exact=True).click()
+        page.get_by_label("Category", exact=True).select_option("Sensors")
+        expect(page.locator(".plate-card")).to_have_count(9)
+        page.get_by_label("Search robotics diagrams").fill("gyroscope")
+        expect(page.locator(".plate-card")).to_have_count(1)
+        expect(page.locator(".plate-card")).to_contain_text("Inertial measurement unit")
+        page.get_by_label("Search robotics diagrams").fill("")
+        page.screenshot(path=str(OUT / "sensor-reference.png"))
+        page.get_by_role("button", name="Close asset library").click()
+        for number, title in enumerate(["Ultrasonic range sensor","Infrared reflectance sensor","Touch switch","Light and color sensing","Rotary encoder","Inertial measurement unit","Temperature sensor","Camera and vision"], start=1):
+            selected.get_by_role("button", name="Visual", exact=True).click()
+            page.get_by_label("Search robotics diagrams").fill(title)
+            expect(page.locator(".plate-card")).to_have_count(1)
+            page.locator(".plate-card").click()
+            expect(page.get_by_role("dialog")).to_have_count(0, timeout=10000)
+            expect(selected.locator(".media-image-wrap img")).to_have_count(number)
+            assert selected.locator(".media-image-wrap img").last.evaluate("(img) => img.complete && img.naturalWidth > 0")
         page.get_by_label("Jump to section").select_option(index=2)
-        print("PASS category and keyword filters, empty results and all eight new component diagram insertions", flush=True)
+        print("PASS sensor category, alias search and all eight sensor diagram insertions", flush=True)
 
         page.get_by_label("Draft instructions").fill("Explain the purpose of a sensor in simple words.")
         page.get_by_role("button", name="Generate draft").click()
@@ -144,6 +165,8 @@ with sync_playwright() as p:
         assert exported["appearance"]["customizable"] is False
         new_plates = exported["lecture"]["sections"][0]["blocks"]
         assert sum(b["type"] == "image" and b.get("src", "").startswith("data:image/jpeg") for b in new_plates) == 8
+        sensor_plates = exported["lecture"]["sections"][1]["blocks"]
+        assert sum(b["type"] == "image" and b.get("src", "").startswith("data:image/jpeg") for b in sensor_plates) == 8
         blocks = exported["lecture"]["sections"][2]["blocks"]
         assert any(b.get("content") == "Synthetic acceptance text" for b in blocks)
         assert any(b.get("caption") == "Acceptance sensor caption" for b in blocks)
@@ -158,6 +181,8 @@ with sync_playwright() as p:
         expect(selected.get_by_label("Lecture heading").last).to_have_value("Acceptance heading")
         expect(selected.locator(".media-image-wrap img")).to_have_count(3)
         page.get_by_label("Jump to section").select_option(index=0)
+        expect(selected.locator(".media-image-wrap img")).to_have_count(8)
+        page.get_by_label("Jump to section").select_option(index=1)
         expect(selected.locator(".media-image-wrap img")).to_have_count(8)
         assert not errors, errors
         print("PASS reload/persistence; no uncaught page errors", flush=True)

@@ -14,14 +14,18 @@ describe('static robotics teaching plates', () => {
       expect(decodeURIComponent(platePreview(plate).split(',')[1])).toBe(plate.svg)
     }
   })
-  it('has ten distinct plates in all five categories and filters by keyword and category', () => {
-    expect(roboticsPlates).toHaveLength(10)
+  it('has eighteen distinct plates in all five categories and filters by keyword and category', () => {
+    expect(roboticsPlates).toHaveLength(18)
     expect(new Set(roboticsPlates.map(plate => plate.category))).toEqual(new Set(plateCategories))
     expect(findPlates('Actuators', '').map(plate => plate.id)).toEqual(['cb-plate-dc-motor', 'cb-plate-servo', 'cb-plate-stepper'])
     expect(findPlates('All', '  GEAR ratio ')).toHaveLength(1)
     expect(findPlates('All', 'GPIO')[0]?.id).toBe('cb-plate-controller')
     expect(findPlates('Sensors', 'servo')).toHaveLength(0)
-    expect(findPlates('All', '')).toHaveLength(10)
+    expect(findPlates('Sensors', '')).toHaveLength(9)
+    expect(findPlates('Sensors', 'gyroscope').map(plate => plate.id)).toEqual(['cb-plate-imu'])
+    expect(findPlates('Sensors', 'ultrasound').map(plate => plate.id)).toEqual(['cb-plate-ultrasonic'])
+    expect(findPlates('Sensors', 'quadrature').map(plate => plate.id)).toEqual(['cb-plate-rotary-encoder'])
+    expect(findPlates('All', '')).toHaveLength(18)
     expect(findPlates('All', 'DC motor').map(plate => plate.id)).toEqual(['cb-plate-dc-motor'])
     expect(findPlates('All', 'ADC').map(plate => plate.id)).toEqual(['cb-plate-controller'])
     for (const plate of roboticsPlates) expect(findPlates('All', plate.title).map(item => item.id)).toEqual([plate.id])

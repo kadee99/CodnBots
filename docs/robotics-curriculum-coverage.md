@@ -1,7 +1,7 @@
 # Robotics curriculum and component coverage — proposed baseline
 Owner: @kadee99. Status: proposed coverage target, not an approved organization syllabus. Issue #2 (teaching visuals), #5 (future workspace integration).
 
-The Studio is a teacher-controlled authoring tool. Do not prepopulate a mandatory curriculum, imply live simulation, or invent hardware specifications. Current seed: two sample robotics lectures; current insertable concept plates: ten, across five categories (see coverage below). The organization must confirm supported grades, its actual hardware kit/BOM, block language and platform export contract.
+The Studio is a teacher-controlled authoring tool. Do not prepopulate a mandatory curriculum, imply live simulation, or invent hardware specifications. Current seed: two sample robotics lectures; current insertable concept plates: eighteen, across five categories (see coverage below). The organization must confirm supported grades, its actual hardware kit/BOM, block language and platform export contract.
 
 | ID | Module | Component/concept inventory (proposed) | Practice/assessment | Visual status |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ The Studio is a teacher-controlled authoring tool. Do not prepopulate a mandator
 | R05 | Electronics | breadboards, wires, resistors, LEDs, capacitors, diodes, transistors, motor drivers, regulators | identify parts and troubleshoot approved circuits | Partial: LED/resistor and controller interface plates |
 | R06 | Controllers | microcontroller, processor, memory, GPIO, digital and analog I/O, ADC, PWM | input/output mini-project | Partial: controller signal-flow plate |
 | R07 | Actuation | DC motor, servo, stepper, linear actuator, buzzer, motor driver | compare actuator behavior | Partial: DC motor, position servo, stepper plates |
-| R08 | Sensing | touch, ultrasonic, infrared, reflectance, light/color, temperature, encoder, gyro, accelerometer, IMU, camera | calibrate and compare readings | Partial: conceptual proximity region only |
+| R08 | Sensing | touch, ultrasonic, infrared, reflectance, light/color, temperature, encoder, gyro, accelerometer, IMU, camera | calibrate and compare readings | Partial: nine concept plates covering proximity, ultrasonic ranging, IR reflectance, touch, light/color, rotary encoder, six-axis IMU, temperature and camera vision. Actual kit models, practical lessons and hardware validation pending. |
 | R09 | Programming | events, sequence, wait, loops, conditionals, comparisons, Boolean logic, variables, functions, lists, debugging | trace and improve block program | Planned |
 | R10 | Robot motion | drivetrain, steering, differential drive, speed, distance, turning, torque, traction | straight/turn motion experiment | Partial: differential drive concept only |
 | R11 | Autonomy/control | sensor thresholds, feedback, obstacle avoidance, line following, odometry, introductory PID | test against varied conditions | Planned |
@@ -29,4 +29,6 @@ For each actual supported component, record unique kit ID/name, grade/prerequisi
 - Arduino Education courses: electronics, robotics, programming and IoT (https://www.arduino.cc/education/courses).
 - CSTA PK–12 standards: algorithms, programming, data, computing systems, responsible use (https://csteachers.org/pk12standards/about/).
 
-These are references for breadth, not adopted standards or claims of formal alignment. Next: extend electronics, sensors, programming and remaining mechanical components, alongside owner-confirmed requirements for the real kit and workspace. Visuals are generic concepts, not reviewed hardware specifications or completed lessons.
+These are references for breadth, not adopted standards or claims of formal alignment. Next: extend electronics, programming, autonomy and remaining mechanical components, alongside owner-confirmed requirements for the real kit and workspace. Visuals are generic concepts, not reviewed hardware specifications or completed lessons.
+
+Sensor concept review references: [LEGO Education robot trainer](https://education.lego.com/en-us/lessons/ev3-robot-trainer/), [Pololu reflectance application note](https://www.pololu.com/docs/0J13/1), [Pololu encoder library guide](https://www.pololu.com/docs/0j20/all), [Arduino motion module](https://docs.arduino.cc/tutorials/modulino-movement/how-movement/). These inform generic concepts only; no specific kit pinout or specification is adopted.
