@@ -10,6 +10,8 @@
 
 ## What is done
 
+- Component reference expansion: ten original insertable plates across structures/mechanisms, actuators, electronics/control, sensors and motion. Adds category/keyword filtering and updated coverage matrix, with no new export block kinds or simulator claims. Eight new generic diagrams: chassis, gears, belt drive, DC motor, position servo, stepper, LED/resistor circuit, microcontroller I/O. Unit test and full browser insert/export/reload regression added; CI pending.
+
 - Draft target safety follow-up: retain the original grade/subject/lecture/section IDs while the generation request is in flight; disable insertion/refinement if selection differs, explain where the draft belongs, and allow insertion after returning. Added a real-demo request interception regression to browser acceptance. `npm ci` passed (0 vulnerabilities reported), `npm run lint` passed (0 warnings/errors), `npm test` passed (23/23 across 4 files), `npm run build` passed. [Quality gate 47630376394](https://github.com/kadee99/CondBots/actions/runs/47630376394). `python tests/browser_acceptance.py` passed all nine logged scenarios, including in-flight draft target isolation with real demo API, [browser run 47630376414](https://github.com/kadee99/CondBots/actions/runs/47630376414), at `3f4f7c36`. Live provider, real hardware, full keyboard/contrast and reorder audit remain outstanding.
 
 - Added a subject-aware, original SVG field sketch of a proximity-sensor rover to the desktop Robotics lecture view; it is hidden below 1200px to protect editing space.

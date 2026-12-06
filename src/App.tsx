@@ -37,7 +37,7 @@ import {
   type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
-import { roboticsPlates, platePreview, type RoboticsPlate } from './robotics-plates'
+import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCategory, type RoboticsPlate } from './robotics-plates'
 import { loadWorkspace, saveWorkspace } from './storage'
 import './fieldbook.css'
 
@@ -165,6 +165,9 @@ function App() {
   const [formDetail, setFormDetail] = useState('')
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
   const [assetQuery, setAssetQuery] = useState('')
+  const [plateCategory, setPlateCategory] = useState<PlateCategory | 'All'>('All')
+  const [plateQuery, setPlateQuery] = useState('')
+  const visiblePlates = findPlates(plateCategory, plateQuery)
   const [plateBusy, setPlateBusy] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -502,6 +505,8 @@ function App() {
 
   function openAssetLibrary() {
     setAssetQuery('')
+    setPlateQuery('')
+    setPlateCategory('All')
     setAssetPickerOpen(true)
   }
 
@@ -1267,13 +1272,21 @@ function App() {
               </button>
             </div>
             {notice && <p className="asset-feedback" role="status">{notice}</p>}
-            <div className="asset-library-heading"><h3>Robotics teaching plates</h3><span>{roboticsPlates.length}</span></div>
-            <p className="plate-description">Original, static concept diagrams. Add one to your lesson and edit its caption.</p>
+            <div className="asset-library-heading"><h3>Robotics component reference</h3><span>{visiblePlates.length} / {roboticsPlates.length}</span></div>
+            <p className="plate-description">Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.</p>
+            <div className="plate-filters">
+              <label className="asset-search">Search robotics diagrams<input type="search" value={plateQuery} onChange={(event) => setPlateQuery(event.target.value)} placeholder="e.g. servo, gear or sensor" /></label>
+              <label className="asset-search">Category<select value={plateCategory} onChange={(event) => setPlateCategory(event.target.value as PlateCategory | 'All')}>
+                <option value="All">All categories</option>
+                {plateCategories.map(category => <option key={category}>{category}</option>)}
+              </select></label>
+            </div>
+            {visiblePlates.length === 0 && <p className="asset-empty" role="status">No matching robotics diagrams. Try another term or category.</p>}
             <div className="plate-grid">
-              {roboticsPlates.map((plate) => (
+              {visiblePlates.map((plate) => (
                 <button className="plate-card" key={plate.id} type="button" disabled={!activeSection || plateBusy} onClick={() => void insertPlate(plate)}>
                   <img src={platePreview(plate)} alt={plate.alt} />
-                  <span><strong>{plate.title}</strong><span className="plate-insert">{plateBusy ? 'Preparing…' : 'Insert diagram'} <Plus size={13} /></span></span>
+                  <span><small className="plate-category">{plate.category}</small><strong>{plate.title}</strong><span className="plate-insert">{plateBusy ? 'Preparing…' : 'Insert diagram'} <Plus size={13} /></span></span>
                 </button>
               ))}
             </div>

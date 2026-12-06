@@ -79,7 +79,37 @@ with sync_playwright() as p:
         page.locator(".asset-card").click()
         expect(page.get_by_role("dialog")).to_have_count(0)
         expect(selected.locator(".media-image-wrap img")).to_have_count(3)
-        print("PASS both plates, rasterization, caption edit, search and reuse", flush=True)
+        print("PASS original plates, rasterization, caption edit, search and reuse", flush=True)
+
+        # Exercise the expanded library in a separate lecture section to preserve earlier assertions.
+        page.get_by_label("Jump to section").select_option(index=0)
+        selected.get_by_role("button", name="Visual", exact=True).click()
+        expect(page.locator(".plate-card")).to_have_count(10)
+        page.get_by_label("Category", exact=True).select_option("Actuators")
+        expect(page.locator(".plate-card")).to_have_count(3)
+        page.get_by_label("Search robotics diagrams").fill("servo")
+        expect(page.locator(".plate-card")).to_have_count(1)
+        page.get_by_label("Search robotics diagrams").fill("no such part")
+        expect(page.locator(".plate-card")).to_have_count(0)
+        expect(page.get_by_text("No matching robotics diagrams.", exact=False)).to_be_visible()
+        page.get_by_label("Search robotics diagrams").fill("")
+        page.get_by_label("Category", exact=True).select_option("All")
+        page.screenshot(path=str(OUT / "component-reference.png"))
+        expect(page.locator(".plate-card img")).to_have_count(10)
+        for img in page.locator(".plate-card img").all():
+            expect(img).to_be_visible()
+            assert img.evaluate("(img) => img.complete && img.naturalWidth > 0")
+        page.get_by_role("button", name="Close asset library").click()
+        for number, title in enumerate(["Chassis and structural parts", "Gears and gear ratios", "Pulleys and belts", "DC motor", "Position servo", "Stepper motor", "LED and current-limiting resistor", "Microcontroller and input/output"], start=1):
+            selected.get_by_role("button", name="Visual", exact=True).click()
+            page.get_by_label("Search robotics diagrams").fill(title)
+            expect(page.locator(".plate-card")).to_have_count(1)
+            page.locator(".plate-card").click()
+            expect(page.get_by_role("dialog")).to_have_count(0, timeout=10000)
+            expect(selected.locator(".media-image-wrap img")).to_have_count(number)
+            assert selected.locator(".media-image-wrap img").last.evaluate("(img) => img.complete && img.naturalWidth > 0")
+        page.get_by_label("Jump to section").select_option(index=2)
+        print("PASS category and keyword filters, empty results and all eight new component diagram insertions", flush=True)
 
         page.get_by_label("Draft instructions").fill("Explain the purpose of a sensor in simple words.")
         page.get_by_role("button", name="Generate draft").click()
@@ -112,6 +142,8 @@ with sync_playwright() as p:
         download = event.value
         exported = json.loads(Path(download.path()).read_text())
         assert exported["appearance"]["customizable"] is False
+        new_plates = exported["lecture"]["sections"][0]["blocks"]
+        assert sum(b["type"] == "image" and b.get("src", "").startswith("data:image/jpeg") for b in new_plates) == 8
         blocks = exported["lecture"]["sections"][2]["blocks"]
         assert any(b.get("content") == "Synthetic acceptance text" for b in blocks)
         assert any(b.get("caption") == "Acceptance sensor caption" for b in blocks)
@@ -125,6 +157,8 @@ with sync_playwright() as p:
         selected = page.locator(".lecture-section.selected-section")
         expect(selected.get_by_label("Lecture heading").last).to_have_value("Acceptance heading")
         expect(selected.locator(".media-image-wrap img")).to_have_count(3)
+        page.get_by_label("Jump to section").select_option(index=0)
+        expect(selected.locator(".media-image-wrap img")).to_have_count(8)
         assert not errors, errors
         print("PASS reload/persistence; no uncaught page errors", flush=True)
 

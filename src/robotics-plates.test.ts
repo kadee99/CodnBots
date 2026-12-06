@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { platePreview, roboticsPlates } from './robotics-plates'
+import { findPlates, plateCategories, platePreview, roboticsPlates } from './robotics-plates'
 import { createLectureExport, createSkeleton } from './domain'
 import { starterWorkspace } from './seed'
 
@@ -13,6 +13,15 @@ describe('static robotics teaching plates', () => {
       expect(plate.svg).not.toMatch(/<script|<foreignObject|\son\w+=/i)
       expect(decodeURIComponent(platePreview(plate).split(',')[1])).toBe(plate.svg)
     }
+  })
+  it('has ten distinct plates in all five categories and filters by keyword and category', () => {
+    expect(roboticsPlates).toHaveLength(10)
+    expect(new Set(roboticsPlates.map(plate => plate.category))).toEqual(new Set(plateCategories))
+    expect(findPlates('Actuators', '').map(plate => plate.id)).toEqual(['cb-plate-dc-motor', 'cb-plate-servo', 'cb-plate-stepper'])
+    expect(findPlates('All', '  GEAR ratio ')).toHaveLength(1)
+    expect(findPlates('All', 'GPIO')[0]?.id).toBe('cb-plate-controller')
+    expect(findPlates('Sensors', 'servo')).toHaveLength(0)
+    expect(findPlates('All', '')).toHaveLength(10)
   })
   it('preserves a rasterized plate caption and image data in the existing export shape', () => {
     const grade = starterWorkspace.grades[0]
