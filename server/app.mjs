@@ -1,7 +1,9 @@
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
-import { AiProviderError, createAiProvider, getAiProviderMode } from './ai-provider.mjs'
+import { AiProviderError, createAiProvider, createAiProviderStatus, getAiProviderMode } from './ai-provider.mjs'
+
+import { createGenerationLimiter } from './generation-limits.mjs'
 
 const DEFAULT_MAX_REQUEST_BYTES = 1_000_000
 
@@ -13,10 +15,11 @@ export class ApiRequestError extends Error {
   }
 }
 
-const sendJson = (response, status, payload) => {
+const sendJson = (response, status, payload, headers = {}) => {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...headers,
   })
   response.end(JSON.stringify(payload))
 }
@@ -94,8 +97,10 @@ function serveStatic(request, response, outputDirectory) {
 export function createAppServer({
   generateDraft = createAiProvider(),
   aiMode = getAiProviderMode(),
+  getAiStatus = createAiProviderStatus(),
   outputDirectory = resolve('dist'),
   maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES,
+  generationLimiter = createGenerationLimiter(),
 } = {}) {
   return createServer(async (request, response) => {
     let pathname
@@ -115,6 +120,19 @@ export function createAppServer({
       return
     }
 
+    if (pathname === '/api/ai/status') {
+      if (request.method !== 'GET') {
+        sendJson(response, 405, { error: 'Method not allowed.' })
+        return
+      }
+      try {
+        sendJson(response, 200, await getAiStatus())
+      } catch {
+        sendJson(response, 200, { mode: aiMode, status: 'unavailable' })
+      }
+      return
+    }
+
     if (pathname === '/api/generate') {
       if (request.method !== 'POST') {
         sendJson(response, 405, { error: 'Method not allowed.' })
@@ -122,8 +140,19 @@ export function createAppServer({
       }
       try {
         const payload = await readJson(request, maxRequestBytes)
-        const result = await generateDraft(payload)
-        sendJson(response, 200, result)
+        const permit = generationLimiter.acquire()
+        if (!permit.allowed) {
+          sendJson(response, 429, { error: 'The drafting service is busy. Please try again shortly.' }, {
+            'Retry-After': String(permit.retryAfter),
+          })
+          return
+        }
+        try {
+          const result = await generateDraft(payload)
+          sendJson(response, 200, result)
+        } finally {
+          permit.release()
+        }
       } catch (error) {
         if (error instanceof AiProviderError || error instanceof ApiRequestError) {
           sendJson(response, error.statusCode, { error: error.message })

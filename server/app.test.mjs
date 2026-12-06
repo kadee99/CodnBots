@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAppServer } from './app.mjs'
-import { createAiProvider } from './ai-provider.mjs'
+import { createAiProvider, createAiProviderStatus } from './ai-provider.mjs'
 
 const request = {
   prompt: 'Explain what a distance sensor does',
@@ -47,6 +47,40 @@ describe('CodnBots API routes', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(await response.json()).toEqual({ mode: 'demo' })
+  })
+
+  it('probes a local provider on demand and recovers without restarting CodnBots', async () => {
+    let online = false
+    let providerCalls = 0
+    const mockLocalModel = createServer((requestMessage, response) => {
+      providerCalls += 1
+      expect(requestMessage.url).toBe('/v1/models')
+      expect(requestMessage.headers.authorization).toBeUndefined()
+      response.writeHead(online ? 200 : 503, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ data: online ? [{ id: 'local-model' }] : [] }))
+    })
+    const providerUrl = await listen(mockLocalModel)
+    const getAiStatus = createAiProviderStatus({
+      apiKey: '',
+      baseUrl: `${providerUrl}/v1`,
+      model: 'local-model',
+      timeoutMs: 1_000,
+    })
+    const appUrl = await listen(createAppServer({ aiMode: 'ai', getAiStatus }))
+
+    expect(await (await fetch(`${appUrl}/api/health`)).json()).toEqual({ mode: 'ai' })
+    expect(providerCalls).toBe(0)
+    const offline = await fetch(`${appUrl}/api/ai/status`)
+    expect(offline.status).toBe(200)
+    expect(offline.headers.get('cache-control')).toBe('no-store')
+    expect(await offline.json()).toEqual({ mode: 'ai', status: 'unavailable' })
+
+    online = true
+    const available = await fetch(`${appUrl}/api/ai/status`)
+    expect(await available.json()).toEqual({ mode: 'ai', status: 'model-listed' })
+    expect(providerCalls).toBe(2)
+    expect((await fetch(`${appUrl}/api/ai/status`, { method: 'POST' })).status).toBe(405)
+    expect(providerCalls).toBe(2)
   })
 
   it('returns a generated draft through the HTTP API', async () => {

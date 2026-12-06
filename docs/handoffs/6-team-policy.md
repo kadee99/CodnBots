@@ -24,10 +24,10 @@
 - Preserve the team ownership map and all current main changes.
 
 ## Open questions or blockers
-- Independent documentation review remains outstanding.
+- Lead authorized merge following automated review. The earlier merge attempt was rejected because the required check was expected against the updated main; synchronized with the backend merges for a fresh gate.
 
 ## Next concrete step
-1. Review and merge via PR #4 when approved and green.
+1. Merge via PR #4 after its updated required quality gate passes.
 
 ## How the next contributor can continue
 - Inspect the narrow diff against current main and verify Hassan's handle; no runtime setup beyond standard quality gate.
