@@ -71,6 +71,58 @@ export function getAiProviderMode({
   return apiKey || isLoopbackUrl(url) ? 'ai' : 'demo'
 }
 
+// A model-list probe is deliberately separate from generation and server health.
+// It makes no inference request and never returns credentials or provider bodies.
+export function createAiProviderStatus({
+  apiKey = process.env.AI_API_KEY,
+  baseUrl = process.env.AI_BASE_URL,
+  model = process.env.AI_MODEL || DEFAULT_MODEL,
+  fetchImpl = fetch,
+  timeoutMs = 3_000,
+} = {}) {
+  const providerUrl = getProviderUrl(baseUrl)
+  const mode = getAiProviderMode({ apiKey, baseUrl: providerUrl.toString() })
+  const endpoint = `${providerUrl.toString().replace(/\/+$/, '')}/models`
+
+  return async function getStatus() {
+    if (mode === 'demo') return { mode, status: 'not-configured' }
+
+    try {
+      const response = await fetchImpl(endpoint, {
+        method: 'GET',
+        headers: {
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+          Accept: 'application/json',
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      if (response.status === 401 || response.status === 403) {
+        return { mode, status: 'unauthorized' }
+      }
+      if (response.status === 404 || response.status === 405) {
+        return { mode, status: 'unverified' }
+      }
+      if (!response.ok) return { mode, status: 'unavailable' }
+      let result
+      try {
+        result = await response.json()
+      } catch {
+        return { mode, status: 'unverified' }
+      }
+      if (!Array.isArray(result?.data) || !result.data.every((item) => typeof item?.id === 'string')) {
+        return { mode, status: 'unverified' }
+      }
+      return {
+        mode,
+        status: result.data.some((item) => item.id === model) ? 'model-listed' : 'model-not-listed',
+      }
+    } catch {
+      return { mode, status: 'unavailable' }
+    }
+  }
+}
+
 export function createAiProvider({
   apiKey = process.env.AI_API_KEY,
   baseUrl = process.env.AI_BASE_URL,
