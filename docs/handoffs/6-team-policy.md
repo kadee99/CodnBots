@@ -3,7 +3,7 @@
 ## Owner and status
 - **Owner / GitHub handle:** @kadee99
 - **Branch:** `docs/update-main-policy`
-- **Status:** Ready for independent documentation review; CI pending.
+- **Status:** Ready for independent documentation review; CI passed.
 - **Related issue / requirement:** #6, PR #4.
 - **Last updated:** 2026-12-06
 
@@ -16,14 +16,15 @@
 - Current active ruleset 27810176 requires PR review for ordinary merges and allows the project lead a PR-only bypass; current README records lead-authored PR merge policy. Independent review is preferred here; no settings change is required.
 
 ## Checks run
-- Inspected current main README, work plan, PR #4 diff and active ruleset. CI pending.
+- At `e16fb028`, `npm ci` passed (0 vulnerabilities reported), `npm run lint` passed (0 warnings/errors), `npm test` passed (21/21 across 3 files), and `npm run build` passed. [CI run 47647178798](https://github.com/kadee99/CondBots/actions/runs/47647178798).
+- Inspected current main README, work plan, PR #4 diff and active ruleset. CI passed.
 
 ## Decisions and context
 - Do not replace current policy with the outdated November 19 wording.
 - Preserve the team ownership map and all current main changes.
 
 ## Open questions or blockers
-- Independent documentation review and latest CI remain outstanding.
+- Independent documentation review remains outstanding.
 
 ## Next concrete step
 1. Review and merge via PR #4 when approved and green.
