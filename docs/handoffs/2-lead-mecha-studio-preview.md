@@ -43,6 +43,8 @@
 
 ## Checks run
 
+Browser acceptance attempt: local Chromium navigation to the built V4 artifact returned ERR_BLOCKED_BY_ADMINISTRATOR. Added an isolated Playwright CI teacher journey (no production dependencies or provider secrets) and a proposed [robotics component coverage matrix](../robotics-curriculum-coverage.md). CI execution pending; do not claim browser success until logs confirm it.
+
 Content insertion refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (23/23 across 4 files, including 2 plate tests); `npm run build` passed. [CI run 47629422007](https://github.com/kadee99/CondBots/actions/runs/47629422007) at `1a87f708`. Browser verification of insert, caption editing, reload and export remains required. Static plate tests cover IDs, safe authored markup, preview encoding and unchanged export shape, not actual browser rasterization.
 
 Creation/media refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47574180659](https://github.com/kadee99/CondBots/actions/runs/47574180659) at `89c74876`. No fresh browser interaction verification; prior environment denied local navigation. Browser validation of keyboard focus, file-picker cancellation, successful upload/capture, search, insert, and narrow screens still required.
@@ -66,6 +68,8 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 - **Manual or browser checks:** At 1440px the Robotics rover art is visible; at 1024px and 390px it is hidden. No horizontal overflow at any of the three widths. Switching to Creative coding removes the rover art.
 
 ## Decisions and context
+
+- Lead requested automated testing before further development and comprehensive robotics coverage. The proposed matrix distinguishes actual implemented plates from planned components and requires organization kit/grade verification.
 
 - Delivery clarification (Dec 6, lead): deliver a full working application with configuration, setup instructions and deployment-ready build to the receiving organization; they handle public hosting, domains and launch. Landing/entry, authentication and persistence remain future application scope under issue #5, not marketing/SEO work. Platform workspace and final export/auth contracts still need confirmation.
 

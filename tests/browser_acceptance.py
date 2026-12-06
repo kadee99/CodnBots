@@ -1,0 +1,132 @@
+"""Synthetic teacher journey against the real built Studio and demo API."""
+import json
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+URL = os.environ.get("STUDIO_URL", "http://127.0.0.1:8787")
+OUT = Path("browser-results")
+OUT.mkdir(exist_ok=True)
+
+def viewport_check(page, width):
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"Horizontal overflow at {width}px"
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    desktop = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        response = page.goto(URL)
+        assert response and response.ok
+        expect(page.locator("h1")).to_contain_text("How sensors")
+        expect(page.locator(".ai-mode")).to_contain_text("Demo mode")
+        viewport_check(page, 1440)
+        page.screenshot(path=str(OUT / "desktop.png"))
+        print("PASS desktop initial render and demo provider", flush=True)
+
+        page.get_by_role("button", name="Add grade", exact=True).click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        page.get_by_label("Grade name").fill("Discard this grade")
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        page.get_by_role("button", name="Add grade", exact=True).click()
+        expect(page.get_by_label("Grade name")).to_have_value("")
+        page.get_by_label("Grade name").fill("Acceptance grade")
+        page.get_by_role("dialog").get_by_role("button", name="Add grade", exact=True).click()
+        page.locator(".empty-canvas").get_by_role("button", name="Add subject").click()
+        page.get_by_label("Subject name").fill("Robotics acceptance")
+        page.get_by_role("dialog").get_by_role("button", name="Add subject", exact=True).click()
+        page.locator(".empty-canvas").get_by_role("button", name="Create lecture").click()
+        page.get_by_label("Lecture topic").fill("Acceptance robot lesson")
+        page.get_by_role("dialog").get_by_role("button", name="Create lecture", exact=True).click()
+        expect(page.locator("h1")).to_have_text("Acceptance robot lesson")
+        print("PASS creation hierarchy and Escape/reset", flush=True)
+
+        page.get_by_label("Jump to section").select_option(index=2)
+        selected = page.locator(".lecture-section.selected-section")
+        expect(selected.locator(".section-title-input")).to_have_value("Build it together")
+        page.get_by_role("button", name="Previous section", exact=True).click()
+        expect(selected.locator(".section-title-input")).to_have_value("Let’s explore")
+        page.get_by_role("button", name="Next section", exact=True).click()
+        expect(selected.locator(".section-title-input")).to_have_value("Build it together")
+        selected.get_by_role("button", name="Text", exact=True).click()
+        selected.get_by_label("Lecture text").last.fill("Synthetic acceptance text")
+        selected.get_by_role("button", name="Heading", exact=True).click()
+        selected.get_by_label("Lecture heading").last.fill("Acceptance heading")
+        selected.locator(".layout-blocks summary").click()
+        selected.get_by_role("button", name="Divider", exact=True).click()
+        expect(selected.locator(".divider-block")).to_have_count(1)
+        print("PASS section navigation and block creation/editing", flush=True)
+
+        selected.get_by_role("button", name="Visual", exact=True).click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        expect(page.locator(".asset-destination")).to_contain_text("Build it together")
+        page.screenshot(path=str(OUT / "media-library.png"))
+        page.locator(".plate-card").filter(has_text="Proximity sensing").click()
+        expect(page.get_by_role("dialog")).to_have_count(0, timeout=10000)
+        expect(selected.locator(".media-image-wrap img")).to_have_count(1)
+        assert selected.locator(".media-image-wrap img").first.evaluate("(img) => img.complete && img.naturalWidth > 0")
+        selected.get_by_label("Image caption").fill("Acceptance sensor caption")
+        selected.get_by_role("button", name="Visual", exact=True).click()
+        page.locator(".plate-card").filter(has_text="Differential drive").click()
+        expect(page.get_by_role("dialog")).to_have_count(0, timeout=10000)
+        expect(selected.locator(".media-image-wrap img")).to_have_count(2)
+        selected.get_by_role("button", name="Visual", exact=True).click()
+        page.get_by_label("Find a saved visual").fill("proximity")
+        expect(page.locator(".asset-card")).to_have_count(1)
+        page.locator(".asset-card").click()
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        expect(selected.locator(".media-image-wrap img")).to_have_count(3)
+        print("PASS both plates, rasterization, caption edit, search and reuse", flush=True)
+
+        page.get_by_label("Draft instructions").fill("Explain the purpose of a sensor in simple words.")
+        page.get_by_role("button", name="Generate draft").click()
+        expect(page.get_by_role("button", name="Insert into canvas")).to_be_visible(timeout=15000)
+        expect(page.locator(".demo-caption").last).to_contain_text("Demo")
+        before = selected.locator(".text-block-editor").count()
+        page.get_by_role("button", name="Insert into canvas").click()
+        expect(selected.locator(".text-block-editor")).to_have_count(before + 1)
+        expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
+        with page.expect_download() as event:
+            page.get_by_role("button", name="Export lecture").click()
+        download = event.value
+        exported = json.loads(Path(download.path()).read_text())
+        assert exported["appearance"]["customizable"] is False
+        blocks = exported["lecture"]["sections"][2]["blocks"]
+        assert any(b.get("content") == "Synthetic acceptance text" for b in blocks)
+        assert any(b.get("caption") == "Acceptance sensor caption" for b in blocks)
+        assert sum(b["type"] == "image" and b.get("src", "").startswith("data:image/jpeg") for b in blocks) == 3
+        print("PASS demo draft insertion and exported embedded media", flush=True)
+
+        page.reload()
+        page.get_by_role("button", name="Acceptance grade").click()
+        expect(page.locator("h1")).to_have_text("Acceptance robot lesson")
+        page.get_by_label("Jump to section").select_option(index=2)
+        selected = page.locator(".lecture-section.selected-section")
+        expect(selected.get_by_label("Lecture heading").last).to_have_value("Acceptance heading")
+        expect(selected.locator(".media-image-wrap img")).to_have_count(3)
+        assert not errors, errors
+        print("PASS reload/persistence; no uncaught page errors", flush=True)
+
+        for width, height in [(1024, 768), (390, 844)]:
+            context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=False)
+            tab = context.new_page()
+            tab.goto(URL)
+            expect(tab.locator("h1")).to_contain_text("How sensors")
+            viewport_check(tab, width)
+            tab.get_by_role("button", name="Drafts", exact=True).click()
+            expect(tab.get_by_role("complementary", name="Drafting desk")).to_be_visible()
+            viewport_check(tab, width)
+            tab.get_by_role("button", name="Close AI panel").click()
+            tab.get_by_label("Jump to section").select_option(index=1)
+            expect(tab.locator(".selected-section .section-title-input")).to_have_value("Let’s explore")
+            tab.screenshot(path=str(OUT / f"viewport-{width}.png"))
+            print(f"PASS {width}px viewport, drafting toggle and section selection", flush=True)
+            context.close()
+    except Exception:
+        page.screenshot(path=str(OUT / "failure.png"))
+        raise
+    finally:
+        browser.close()

@@ -1,0 +1,50 @@
+name: Studio browser acceptance
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build
+      - name: Install browser test tooling
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Run browser teacher journey with demo provider
+        env:
+          AI_API_KEY: ''
+          AI_BASE_URL: https://api.openai.com/v1
+          AI_MODEL: gpt-4.1-mini
+          PORT: '8787'
+        run: |
+          node server/index.mjs > studio-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/api/health; then break; fi
+            sleep 1
+          done
+          python tests/browser_acceptance.py
+      - name: Upload synthetic test screenshots and server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-browser-evidence
+          path: |
+            browser-results/
+            studio-server.log
+          retention-days: 7
