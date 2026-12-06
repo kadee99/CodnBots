@@ -88,6 +88,24 @@ with sync_playwright() as p:
         before = selected.locator(".text-block-editor").count()
         page.get_by_role("button", name="Insert into canvas").click()
         expect(selected.locator(".text-block-editor")).to_have_count(before + 1)
+        # Hold a second real demo API request while the teacher changes sections.
+        pending = []
+        def hold_generation(route):
+            pending.append(route)
+        page.route("**/api/generate", hold_generation)
+        page.get_by_label("Draft instructions").fill("Describe a different sensor example.")
+        with page.expect_request("**/api/generate"):
+            page.get_by_role("button", name="Generate draft").click()
+        page.get_by_label("Jump to section").select_option(index=1)
+        assert len(pending) == 1
+        pending[0].fulfill(response=pending[0].fetch())
+        page.unroute("**/api/generate", hold_generation)
+        expect(page.get_by_role("button", name="Insert into canvas")).to_be_disabled(timeout=15000)
+        expect(page.locator(".draft-target-note")).to_contain_text("Build it together")
+        page.get_by_label("Jump to section").select_option(index=2)
+        expect(page.get_by_role("button", name="Insert into canvas")).to_be_enabled()
+        page.get_by_role("button", name="Insert into canvas").click()
+        print("PASS in-flight draft remains bound to its original section", flush=True)
         expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
         with page.expect_download() as event:
             page.get_by_role("button", name="Export lecture").click()

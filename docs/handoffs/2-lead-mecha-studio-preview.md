@@ -10,6 +10,8 @@
 
 ## What is done
 
+- Draft target safety follow-up: retain the original grade/subject/lecture/section IDs while the generation request is in flight; disable insertion/refinement if selection differs, explain where the draft belongs, and allow insertion after returning. Added a real-demo request interception regression to browser acceptance. New CI pending.
+
 - Added a subject-aware, original SVG field sketch of a proximity-sensor rover to the desktop Robotics lecture view; it is hidden below 1200px to protect editing space.
 - Shifted the palette to graphite, warm earth, warm paper, and safety-orange signals. These are the intended 30-30-30-10 design roles, not a measured per-pixel ratio.
 - Replaced the previous slash mark with a draft robot-head SVG mark and removed generic AI-style copy/icons. The mark is a proposal, not a final brand identity.
@@ -43,7 +45,7 @@
 
 ## Checks run
 
-Browser acceptance attempt: local Chromium navigation to the built V4 artifact returned ERR_BLOCKED_BY_ADMINISTRATOR. Added an isolated Playwright CI teacher journey (no production dependencies or provider secrets) and a proposed [robotics component coverage matrix](../robotics-curriculum-coverage.md). CI execution pending; do not claim browser success until logs confirm it.
+Browser acceptance attempt: local Chromium navigation to the built V4 artifact returned ERR_BLOCKED_BY_ADMINISTRATOR. Added an isolated Playwright CI teacher journey (no production dependencies or provider secrets) and a proposed [robotics component coverage matrix](../robotics-curriculum-coverage.md). First CI job failed during browser install on unsupported ubuntu-latest (Ubuntu 26.04); pinned the runner to Ubuntu 24.04. [Browser acceptance run 47630102598](https://github.com/kadee99/CondBots/actions/runs/47630102598) at `4ff1a716` passed all eight logged scenarios: initial render, hierarchy creation/cancel, section/block editing, both plate rasterizations and reuse, demo drafting/export, persistence and 1024/390px viewport checks. Desktop 1440 and narrower widths had no horizontal overflow in tested states. Screenshots of desktop, mobile and asset library inspected. [Quality gate run 47630102610](https://github.com/kadee99/CondBots/actions/runs/47630102610): npm ci (0 vulnerabilities), lint (0 warnings/errors), 23/23 tests, build all passed. No live AI, real hardware integration or comprehensive keyboard/contrast/reorder audit claimed.
 
 Content insertion refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (23/23 across 4 files, including 2 plate tests); `npm run build` passed. [CI run 47629422007](https://github.com/kadee99/CondBots/actions/runs/47629422007) at `1a87f708`. Browser verification of insert, caption editing, reload and export remains required. Static plate tests cover IDs, safe authored markup, preview encoding and unchanged export shape, not actual browser rasterization.
 
@@ -84,7 +86,7 @@ Latest assistant CSS increment: `npm ci` passed (0 vulnerabilities reported); `n
 
 ## Next concrete step
 
-1. Verify direct block insertion and both teaching plates, then verify creation and media dialogs, then verify the sticky toolbar and section navigation, including long titles and short viewports, and review FIELD STUDIO at 1440px, 1024px and 390px (including long context titles, long draft text, short viewport and prompt/insert controls). Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
+1. Verify the new draft-target regression, then extend the robotics teaching library module by module against the coverage matrix; add reorder, keyboard/contrast and short-viewport checks. Confirm the real kit inventory before claiming completeness. Compare independent versions with Shahmeer and select changes only after coordination. Keep this PR unmerged.
 
 ## How the next contributor can continue
 

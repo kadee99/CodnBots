@@ -311,3 +311,5 @@
   .add-block-row { gap: 4px 10px; margin-left: 0; }
   .add-block-row .add-block-button,.layout-blocks summary,.layout-block-options button { min-height: 44px; }
 }
+
+.draft-target-note { flex: 0 0 100%; margin: 0 0 5px; padding: 10px; border-left: 2px solid var(--signal-light); background: #42483d; color: var(--paper); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }

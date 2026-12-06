@@ -43,7 +43,8 @@ import './fieldbook.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
-type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean }
+type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean; sectionTitle?: string }
+type DraftTarget = { gradeId: string; subjectId: string; lectureId: string; sectionId: string; sectionTitle: string; lectureTitle: string }
 
 function initializeWorkspace() {
   try {
@@ -176,6 +177,7 @@ function App() {
   const [prompt, setPrompt] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [draft, setDraft] = useState('')
+  const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null)
   const [draggedBlockId, setDraggedBlockId] = useState('')
   const [dragOverBlockId, setDragOverBlockId] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -191,6 +193,10 @@ function App() {
   const activeSection =
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
+
+  const draftMatchesSection = !!draftTarget && draftTarget.gradeId === activeGrade?.id &&
+    draftTarget.subjectId === activeSubject?.id && draftTarget.lectureId === activeLecture?.id &&
+    draftTarget.sectionId === activeSection?.id
 
   const lectureContext = useMemo(() => {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) return ''
@@ -265,7 +271,6 @@ function App() {
   function chooseLecture(lecture: Lecture) {
     setActiveLectureId(lecture.id)
     setActiveSectionId(lecture.sections[0]?.id ?? '')
-    setDraft('')
   }
 
   function updateActiveLecture(update: (lecture: Lecture) => Lecture) {
@@ -610,10 +615,15 @@ function App() {
     }
     if (!prompt.trim() || isGenerating) return
     const request = prompt.trim()
+    const target: DraftTarget = {
+      gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id,
+      sectionId: activeSection.id, sectionTitle: activeSection.title, lectureTitle: activeLecture.title,
+    }
     setPrompt('')
     setDraft('')
+    setDraftTarget(target)
     setIsGenerating(true)
-    setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request }])
+    setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request, sectionTitle: target.sectionTitle }])
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -636,6 +646,7 @@ function App() {
           role: 'assistant',
           content: result.content!,
           isDemo: result.mode !== 'ai',
+          sectionTitle: target.sectionTitle,
         },
       ])
     } catch (error) {
@@ -648,9 +659,10 @@ function App() {
   }
 
   function insertDraft() {
-    if (!draft.trim()) return
+    if (!draft.trim() || !draftMatchesSection) return
     addBlock('text', draft.trim())
     setDraft('')
+    setDraftTarget(null)
     setNotice('Draft inserted. It is now yours to edit.')
   }
 
@@ -1157,7 +1169,7 @@ function App() {
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
                   <div className="chat-bubble">
-                    <span className="chat-role">{message.role === 'assistant' ? 'Drafting desk' : 'Your request'}</span>
+                    <span className="chat-role">{message.role === 'assistant' ? 'Drafting desk' : 'Your request'}{message.sectionTitle ? ` · ${message.sectionTitle}` : ''}</span>
                     <p>{message.content}</p>
                     {message.isDemo && <span className="demo-caption">Demo · no live model</span>}
                   </div>
@@ -1171,8 +1183,11 @@ function App() {
             </div>
             {draft && (
               <div className="draft-actions">
-                <button type="button" className="insert-draft-button" onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
-                <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
+                {draftTarget && !draftMatchesSection && (
+                  <p className="draft-target-note" role="status">This draft belongs to “{draftTarget.sectionTitle}” in “{draftTarget.lectureTitle}”. Return to that section to insert it.</p>
+                )}
+                <button type="button" className="insert-draft-button" disabled={!draftMatchesSection} onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
+                <button type="button" className="regenerate-button" disabled={isGenerating || !draftMatchesSection} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
