@@ -45,6 +45,7 @@ describe('generation limits', () => {
       .mockResolvedValue({ content: 'Draft', mode: 'demo' })
     const server = createAppServer({
       generateDraft,
+      getAiStatus: async () => ({ mode: 'demo', status: 'not-configured' }),
       generationLimiter: createGenerationLimiter({ maxRequests: 2, maxConcurrent: 1 }),
     })
     await new Promise((resolve, reject) => {
@@ -64,6 +65,8 @@ describe('generation limits', () => {
       const busy = await post()
       expect(busy.status).toBe(429)
       expect(busy.headers.get('retry-after')).toBe('1')
+      expect(generateDraft).toHaveBeenCalledTimes(1)
+      expect(await (await fetch(`${url}/api/ai/status`)).json()).toEqual({ mode: 'demo', status: 'not-configured' })
       expect(generateDraft).toHaveBeenCalledTimes(1)
       finishFirst(new Error('test provider failed'))
       expect((await first).status).toBe(500)

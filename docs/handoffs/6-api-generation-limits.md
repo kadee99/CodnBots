@@ -4,9 +4,9 @@
 
 - **Owner / GitHub handle:** @kadee99
 - **Branch:** `lead/api-generation-limits`
-- **Status:** Draft PR #19 — implementation checks passed
+- **Status:** Draft PR #19 — combined backend candidate; integration CI pending
 - **Related issue / requirement:** [Lead checklist #6](https://github.com/kadee99/CondBots/issues/6)
-- **Last updated (date/time):** 2026-12-05
+- **Last updated (date/time):** 2026-12-06
 
 ## What is done
 
@@ -23,6 +23,8 @@
 
 ## Checks run
 
+- Combined backend integration: CI pending. Previous standalone results below.
+
 - **Commands / tests:** GitHub Actions ran `npm ci`, `npm run lint`, `npm test`, `npm run build`.
 - **Results:** `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (27/27 across 4 files); `npm run build` passed. [CI run 47556473683](https://github.com/kadee99/CondBots/actions/runs/47556473683) at `87b57b50`.
 - **Manual or browser checks:** Not run; backend-only and no real model required.
@@ -31,7 +33,7 @@
 
 - Defaults are conservative demo choices, adjustable through the injectable limiter constructor; no provider keys or credentials needed.
 - Shared global limit avoids trusting spoofable forwarded IP headers and bounds single-process resource use, but users share one budget.
-- This PR starts from main independently of draft PR #18. Integrate both via reviewed PRs; recheck after merging either one.
+- Integrated the exact readiness branch head `6421e030` into this branch using a two-parent commit. Both routes are retained, with a regression checking readiness while a generation permit is occupied. Keep PR #19 draft until #18 is merged and the resulting diff against main is reviewed; do not merge the combined branch ahead of #18.
 
 ## Open questions or blockers
 
@@ -40,7 +42,7 @@
 
 ## Next concrete step
 
-1. Review the draft and verify the integration with PR #18 after explicit merge authorization. Add identity-based quotas and edge request controls before public deployment.
+1. Verify combined CI; obtain independent review and merge #18 first, then review the remaining limits diff and merge #19 through the normal PR process. Add identity-based quotas and edge request controls before public deployment.
 
 ## How the next contributor can continue
 

@@ -1,7 +1,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
-import { AiProviderError, createAiProvider, getAiProviderMode } from './ai-provider.mjs'
+import { AiProviderError, createAiProvider, createAiProviderStatus, getAiProviderMode } from './ai-provider.mjs'
 
 import { createGenerationLimiter } from './generation-limits.mjs'
 
@@ -97,6 +97,7 @@ function serveStatic(request, response, outputDirectory) {
 export function createAppServer({
   generateDraft = createAiProvider(),
   aiMode = getAiProviderMode(),
+  getAiStatus = createAiProviderStatus(),
   outputDirectory = resolve('dist'),
   maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES,
   generationLimiter = createGenerationLimiter(),
@@ -116,6 +117,19 @@ export function createAppServer({
         return
       }
       sendJson(response, 200, { mode: aiMode })
+      return
+    }
+
+    if (pathname === '/api/ai/status') {
+      if (request.method !== 'GET') {
+        sendJson(response, 405, { error: 'Method not allowed.' })
+        return
+      }
+      try {
+        sendJson(response, 200, await getAiStatus())
+      } catch {
+        sendJson(response, 200, { mode: aiMode, status: 'unavailable' })
+      }
       return
     }
 
