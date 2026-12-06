@@ -43,7 +43,7 @@
 
 ## Checks run
 
-Content insertion refinement: CI pending. Browser verification of insert, caption editing, reload and export remains required. Static plate tests cover IDs, safe authored markup, preview encoding and unchanged export shape, not actual browser rasterization.
+Content insertion refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (23/23 across 4 files, including 2 plate tests); `npm run build` passed. [CI run 47629422007](https://github.com/kadee99/CondBots/actions/runs/47629422007) at `1a87f708`. Browser verification of insert, caption editing, reload and export remains required. Static plate tests cover IDs, safe authored markup, preview encoding and unchanged export shape, not actual browser rasterization.
 
 Creation/media refinement: `npm ci` passed (0 vulnerabilities reported); `npm run lint` passed (0 warnings, 0 errors); `npm test` passed (21/21 across 3 files); `npm run build` passed. [CI run 47574180659](https://github.com/kadee99/CondBots/actions/runs/47574180659) at `89c74876`. No fresh browser interaction verification; prior environment denied local navigation. Browser validation of keyboard focus, file-picker cancellation, successful upload/capture, search, insert, and narrow screens still required.
 
