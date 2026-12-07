@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { ArrowRight, BookOpen, Layers3, Search, FileImage, Download } from 'lucide-react'
 import { loadWorkspace } from './storage'
-import { createWorkspaceBackup } from './workspace-backup'
+import { createWorkspaceBackup, inspectWorkspaceBackup, MAX_BACKUP_PREVIEW_BYTES, type BackupPreview } from './workspace-backup'
 import { filterLectures, lectureHref, summarizeWorkspace } from './workspace-overview'
 import './welcome.css'
 import './workspace-dashboard.css'
@@ -24,8 +24,45 @@ export function WorkspaceDashboard() {
   const [query, setQuery] = useState('')
   const [grade, setGrade] = useState('')
   const [backupNotice, setBackupNotice] = useState('')
+  const [inspection, setInspection] = useState<BackupPreview | null>(null)
+  const [inspectionError, setInspectionError] = useState('')
+  const [inspecting, setInspecting] = useState(false)
+  const inspectionRequest = useRef(0)
   const overview = loaded.overview
   const matches = overview ? filterLectures(overview.entries, query, grade) : []
+  async function inspectFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    const request = ++inspectionRequest.current
+    setInspection(null)
+    setInspectionError('')
+    setInspecting(false)
+    if (!file) return
+    if (file.size > MAX_BACKUP_PREVIEW_BYTES) {
+      setInspectionError('Choose a backup smaller than 24 MiB.')
+      return
+    }
+    setInspecting(true)
+    try {
+      const text = await file.text()
+      let current: unknown = null
+      try { current = loadWorkspace() } catch { /* Overlap is unknown. */ }
+      const result = inspectWorkspaceBackup(text, current)
+      if (request === inspectionRequest.current) setInspection(result)
+    } catch (error) {
+      if (request === inspectionRequest.current) setInspectionError(error instanceof Error ? error.message : 'The file could not be read.')
+    } finally {
+      if (request === inspectionRequest.current) setInspecting(false)
+    }
+  }
+
+  function clearInspection() {
+    inspectionRequest.current++
+    setInspection(null)
+    setInspectionError('')
+    setInspecting(false)
+  }
+
   function downloadBackup() {
     try {
       const file = createWorkspaceBackup(localStorage)
@@ -95,6 +132,20 @@ export function WorkspaceDashboard() {
           <div><p className="welcome-kicker">02 / PORTABLE DATA</p><h2 id="workspace-backup-title">Keep a local copy.</h2><p>{loaded.error ? 'Preserve the exact stored text without attempting to repair it.' : 'Download all saved grades, subjects, lectures and embedded visuals in one versioned JSON file.'} This file may contain private lesson content. Keep it secure. No upload or restore is performed.</p></div>
           <button type="button" className="workspace-backup-button" onClick={downloadBackup}>{loaded.error ? 'Download raw saved data' : 'Download workspace backup'} <Download size={18} aria-hidden="true"/></button>
           {backupNotice && <p className="workspace-backup-notice" role="status">{backupNotice}</p>}
+        </section>
+        <section className="workspace-backup" aria-labelledby="backup-preview-title">
+          <div><p className="welcome-kicker">03 / BACKUP INSPECTION</p><h2 id="backup-preview-title">Inspect a backup.</h2><p>Choose a previously downloaded workspace JSON (up to 24 MiB). The file is read only in this browser; no content is restored, rendered or uploaded. This checks structure, not authenticity or production import compatibility.</p></div>
+          <label className="workspace-inspect-file">Choose backup file<input type="file" accept=".json,application/json" aria-label="Choose backup file" onChange={inspectFile}/></label>
+          {inspecting && <p className="workspace-backup-notice" role="status">Reading backup…</p>}
+          {inspectionError && <p className="workspace-backup-notice workspace-inspection-error" role="alert">{inspectionError} Current workspace unchanged.</p>}
+          {inspection && <div className="workspace-inspection" aria-label="Backup preview">
+            <h3 role="status">Backup structure readable</h3>
+            <p>{inspection.source === 'starter-sample' ? 'Starter sample' : 'Browser-local backup'} · {formatDate(inspection.exportedAt)}</p>
+            <dl>{([['Grades', inspection.grades], ['Subjects', inspection.subjects], ['Lectures', inspection.lectures], ['Sections', inspection.sections], ['Blocks', inspection.blocks], ['Saved visuals', inspection.visuals]] as const).map(([name, count]) => <div key={name}><dt>{name}</dt><dd>{count}</dd></div>)}</dl>
+            <p>{inspection.overlappingLectures === null ? 'Current workspace overlap could not be determined.' : inspection.overlappingLectures + ' lecture IDs overlap with the current hierarchy. No data will be overwritten.'}</p>
+            {inspection.externalOrUnsupportedVisuals > 0 && <p role="status">Review required: {inspection.externalOrUnsupportedVisuals} visual references are missing or outside the supported inline image format. No images were loaded.</p>}
+            <button type="button" className="workspace-backup-button" onClick={clearInspection}>Clear preview</button>
+          </div>}
         </section>
         <aside className="welcome-boundary" aria-label="Local storage limitations"><strong>Local preview</strong><p>This index reads browser-local curriculum data. Sample lectures appear in a new browser; no account, shared storage or production permissions are connected.</p></aside>
       </main>

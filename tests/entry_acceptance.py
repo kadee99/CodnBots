@@ -85,6 +85,26 @@ with sync_playwright() as p:
         assert backup["format"] == "codnbots-workspace-backup" and backup["schemaVersion"] == "1.0"
         assert backup["source"] == "browser-local" and backup["workspace"] == json.loads(before)
         assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == before
+        file_input = page.get_by_label("Choose backup file")
+        file_input.set_input_files({"name": "backup.json", "mimeType": "application/json", "buffer": json.dumps(backup).encode()})
+        preview = page.get_by_label("Backup preview")
+        expect(preview).to_be_visible()
+        expect(preview).to_contain_text("Backup structure readable")
+        expect(preview).to_contain_text("2 lecture IDs overlap")
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == before
+        page.screenshot(path=str(OUT / "backup-preview-desktop.png"), full_page=True)
+        page.set_viewport_size({"width": 320, "height": 720})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Backup preview overflow at 320px"
+        page.screenshot(path=str(OUT / "backup-preview-mobile.png"), full_page=True)
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.get_by_role("button", name="Clear preview").click()
+        expect(preview).to_have_count(0)
+        backup["schemaVersion"] = "2.0"
+        file_input.set_input_files({"name": "future.json", "mimeType": "application/json", "buffer": json.dumps(backup).encode()})
+        expect(page.get_by_role("alert")).to_contain_text("version is not supported")
+        expect(preview).to_have_count(0)
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == before
+        print("PASS read-only backup inspection, overlap, mobile layout, clear and unsupported version rejection", flush=True)
         page.locator(".workspace-lecture-list a").first.click()
         expect(page.get_by_label("Lecture text").first).to_have_value("Dashboard acceptance: locally edited lesson.")
         page.goto(URL + "/?grade=grade-8&subject=robotics&lecture=missing")
