@@ -3,7 +3,7 @@
 ## Owner and status
 - **Owner / GitHub handle:** @kadee99
 - **Branch:** `lead/application-entry-preview`
-- **Status:** Draft preview; CI pending; final visual approval pending.
+- **Status:** Draft preview; implementation CI and browser acceptance passed; final visual approval pending.
 - **Related issue / requirement:** #20, parent #5.
 - **Last updated:** 2026-12-07
 
@@ -19,7 +19,7 @@
 - Not complete: production landing/auth, shared accounts, cloud persistence and platform import. Demo data is browser-local. No marketing, hosting or domain task.
 
 ## Checks run
-- CI pending: npm ci, npm run lint, npm test, npm run build, python tests/entry_acceptance.py.
+- At `3f35ef85`, `npm ci` passed (0 vulnerabilities reported), `npm run lint` passed (0 warnings/errors), `npm test` passed (46/46 across 6 files), `npm run build` passed. [Quality gate 47864988798](https://github.com/kadee99/CondBots/actions/runs/47864988798). `python tests/entry_acceptance.py` passed all four viewport journeys (1440/1024/390/320px), including skip-link focus, keyboard navigation into the real Studio, reload/back, demo API health/readiness and no horizontal overflow. [Browser run 47864988556](https://github.com/kadee99/CondBots/actions/runs/47864988556). Initial Chromium download retry recovered; final job successful. Inspected captured desktop and 390px screenshots; diagram labels are small on mobile, but decorative illustration has an accessible description. No comprehensive accessibility audit, live AI, or authentication test claimed.
 - Browser acceptance targets 1440, 1024, 390 and 320px, keyboard navigation, reload/back, Studio and demo health/readiness.
 
 ## Decisions and context
@@ -33,7 +33,7 @@
 - Owner: project lead and receiving organization's product owner.
 
 ## Next concrete step
-1. Verify browser acceptance and inspect the entry screenshots.
+1. Browser acceptance passed and desktop/mobile screenshots inspected; proceed to visual review.
 2. Review with the lead; integrate the entry route with the final chosen Studio frontend only after its own approval.
 3. Resolve #5 account/authorization/storage decisions before creating real account infrastructure.
 
