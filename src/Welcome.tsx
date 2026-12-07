@@ -18,27 +18,27 @@ function WorkshopDrawing() {
         <path d="M122 435L540 435M122 429V441M540 429V441"/>
       </g>
       <g stroke="#292d26" strokeWidth="2.4" strokeLinejoin="round">
-        <path d="M156 338L342 253L509 337L326 423Z" fill="#b6beb0"/>
+        <g className="assembly-layer assembly-chassis"><path d="M156 338L342 253L509 337L326 423Z" fill="#b6beb0"/>
         <path d="M156 338V355L326 441V423Z" fill="#7f897a"/>
         <path d="M326 423L509 337V354L326 441Z" fill="#5b6858"/>
         <path d="M178 329L342 255L486 329L325 404Z" fill="url(#entry-hatch)" opacity=".34"/>
-        <path d="M229 224L343 173L435 220L321 272Z" fill="#70816c"/>
+        </g><g className="assembly-layer assembly-controller"><path d="M229 224L343 173L435 220L321 272Z" fill="#70816c"/>
         <path d="M229 224V241L321 289V272Z" fill="#515f50"/>
         <path d="M321 272L435 220V237L321 289Z" fill="#465444"/>
         <path d="M284 217L330 196L376 219L330 240Z" fill="#292d26"/>
         <path d="M277 224L287 229M290 230L300 235M303 236L313 241M343 241L353 236M356 235L366 230M369 229L379 224" stroke="#e6c17c" strokeWidth="3"/>
-        <path d="M262 132L335 99L402 132L330 166Z" fill="#b23a21"/>
+        </g><g className="assembly-layer assembly-sensor"><path d="M262 132L335 99L402 132L330 166Z" fill="#b23a21"/>
         <path d="M262 132V149L330 183V166Z" fill="#8e2d1c"/>
         <path d="M330 166L402 132V149L330 183Z" fill="#67291d"/>
         <ellipse cx="294" cy="139" rx="13" ry="9" fill="#e8e7da"/>
         <ellipse cx="334" cy="120" rx="13" ry="9" fill="#e8e7da"/>
-        <path d="M128 366L229 412M435 412L535 367" strokeWidth="9" stroke="#b23a21"/>
+        </g><g className="assembly-layer assembly-drive"><path d="M128 366L229 412M435 412L535 367" strokeWidth="9" stroke="#b23a21"/>
         <ellipse cx="112" cy="359" rx="33" ry="62" fill="#292d26"/>
         <ellipse cx="112" cy="359" rx="18" ry="34" fill="#b6beb0"/>
         <ellipse cx="551" cy="359" rx="33" ry="62" fill="#292d26"/>
         <ellipse cx="551" cy="359" rx="18" ry="34" fill="#b6beb0"/>
         <circle cx="112" cy="359" r="8" fill="#b23a21"/>
-        <circle cx="551" cy="359" r="8" fill="#b23a21"/>
+        <circle cx="551" cy="359" r="8" fill="#b23a21"/></g>
       </g>
       <g fill="none" stroke="#b23a21" strokeWidth="1.6">
         <path d="M399 123H491V97H568"/>
@@ -59,7 +59,7 @@ function WorkshopDrawing() {
 
 export function Welcome() {
   return (
-    <div className="welcome-page">
+    <div className="welcome-page welcome-cinematic">
       <a className="welcome-skip" href="#entry-main">Skip to content</a>
       <header className="welcome-header">
         <a className="welcome-wordmark" href="/welcome" aria-label="CodnBots welcome">
@@ -75,10 +75,11 @@ export function Welcome() {
         <section className="welcome-hero">
           <div className="welcome-hero-copy">
             <p className="welcome-kicker"><span/> EDUCATOR WORKSPACE / LOCAL PREVIEW</p>
-            <h1>Make the next<br className="welcome-desktop-break"/> lesson <em>work.</em></h1>
+            <h1><span className="welcome-line"><span>Make the next</span></span><br className="welcome-desktop-break"/> <span className="welcome-line"><span>lesson <em>work.</em></span></span></h1>
             <p className="welcome-lede">A place to build clear, hands-on robotics and coding lessons. Organize your curriculum, draft one section at a time, and keep the teaching decisions in your hands.</p>
             <a className="welcome-primary" href="/studio">Open local Studio <ArrowRight size={22} aria-hidden="true"/></a>
             <a className="welcome-overview-link" href="/workspace">Browse workspace <ArrowRight size={16} aria-hidden="true"/></a>
+            <a className="welcome-overview-link" href="/block-lab">Try block coding <ArrowRight size={16} aria-hidden="true"/></a>
             <p className="welcome-local-note">Local demo · No account required. Saved lectures stay in this browser. A configured AI provider receives drafting context; otherwise drafts use demo mode.</p>
           </div>
           <figure className="welcome-figure">
@@ -87,6 +88,8 @@ export function Welcome() {
             <figcaption><span>FROM COMPONENT TO CONCEPT.</span><span>CODNBOTS / LEARNING BY MAKING</span></figcaption>
           </figure>
         </section>
+        <div className="welcome-motion-band" aria-hidden="true"><span>BUILD / TEST / TEACH</span><span>01 — ROBOT SYSTEMS</span><span>BUILD / TEST / TEACH</span></div>
+        <section className="welcome-lab-chapter"><div className="welcome-chapter-copy"><p className="welcome-kicker">02 / THE EXPERIMENT</p><h2>From blocks<br/> to <em>motion.</em></h2><p>Write a sequence. Repeat a movement. Let a sensor decide what happens next. Watch the robot follow your instructions.</p><a className="welcome-primary" href="/block-lab">Enter Block Lab <ArrowRight size={20}/></a></div><div className="welcome-chapter-art" aria-hidden="true"><div className="welcome-track"><div className="welcome-track-robot">▲</div></div><div className="welcome-chapter-blocks"><span>REPEAT 4</span><span>MOVE 1 CELL</span><span>TURN RIGHT 90°</span></div></div></section>
         <section id="entry-workflow" className="welcome-workflow" aria-labelledby="workflow-title">
           <div className="welcome-section-heading">
             <div><p className="welcome-kicker">THE TEACHING WORKFLOW</p><h2 id="workflow-title">From idea to lesson.</h2></div>

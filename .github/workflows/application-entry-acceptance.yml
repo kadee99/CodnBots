@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'src/Welcome.tsx'
+      - 'src/RobotLab.tsx'
+      - 'src/robot-lab.css'
+      - 'src/robot-program*'
       - 'src/WorkspaceDashboard.tsx'
       - 'src/workspace-dashboard.css'
       - 'src/workspace-overview*'

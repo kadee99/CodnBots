@@ -128,6 +128,7 @@ export function WorkspaceDashboard() {
             </div>}
           </section>
         </> : <section className="workspace-error" role="alert"><h2>Workspace unavailable.</h2><p>Saved data could not be read safely. This dashboard has not changed it. Do not reset browser storage; preserve a copy and resolve recovery before opening the editor.</p><a href="/welcome">Return to welcome <ArrowRight size={17} aria-hidden="true"/></a></section>}
+        <section className="workspace-backup" aria-labelledby="lab-link-title"><div><p className="welcome-kicker">ROBOTICS / EXPERIMENT 01</p><h2 id="lab-link-title">Build a robot program.</h2><p>Arrange command blocks and test their behavior in the virtual grid.</p></div><a className="welcome-primary" href="/block-lab">Open Block Lab <ArrowRight size={18}/></a></section>
         <section className="workspace-backup" aria-labelledby="workspace-backup-title">
           <div><p className="welcome-kicker">02 / PORTABLE DATA</p><h2 id="workspace-backup-title">Keep a local copy.</h2><p>{loaded.error ? 'Preserve the exact stored text without attempting to repair it.' : 'Download all saved grades, subjects, lectures and embedded visuals in one versioned JSON file.'} This file may contain private lesson content. Keep it secure. No upload or restore is performed.</p></div>
           <button type="button" className="workspace-backup-button" onClick={downloadBackup}>{loaded.error ? 'Download raw saved data' : 'Download workspace backup'} <Download size={18} aria-hidden="true"/></button>

@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, Download, Play, Square, RotateCcw } from 'lucide-react'
+import { commands, exampleProgram, simulate, START, OBSTACLES, GRID_SIZE, type RobotBlock, type Command, type Frame } from './robot-program'
+import './robot-lab.css'
+
+export function RobotLab() {
+  const [blocks, setBlocks] = useState<RobotBlock[]>(exampleProgram)
+  const [frames, setFrames] = useState<Frame[]>([])
+  const [cursor, setCursor] = useState(0)
+  const [running, setRunning] = useState(false)
+  const [error, setError] = useState('')
+  const [dragged, setDragged] = useState('')
+  const robot = cursor > 0 ? frames[cursor - 1] ?? START : START
+  const active = cursor > 0 ? frames[cursor - 1]?.blockId : ''
+  useEffect(() => {
+    if (!running) return
+    if (cursor >= frames.length) return
+    const timer = window.setTimeout(() => {
+      setCursor(cursor + 1)
+      if (cursor + 1 >= frames.length) setRunning(false)
+    }, 320)
+    return () => window.clearTimeout(timer)
+  }, [running, cursor, frames.length])
+  function clearTrace() { setRunning(false); setFrames([]); setCursor(0); setError('') }
+  function edit(next: RobotBlock[]) { clearTrace(); setBlocks(next) }
+  function add(kind: Command) {
+    if (blocks.length >= 100) return
+    edit([...blocks, { id: crypto.randomUUID(), kind, amount: commands.find(c => c.kind === kind)!.amount }])
+  }
+  function move(index: number, destination: number) {
+    if (destination < 0 || destination >= blocks.length || destination === index) return
+    const next = [...blocks]
+    const [item] = next.splice(index, 1)
+    next.splice(destination, 0, item)
+    edit(next)
+  }
+  function run(step = false) {
+    try {
+      const next = simulate(blocks)
+      setError(''); setFrames(next)
+      if (step) { setRunning(false); setCursor(Math.min(cursor + 1, next.length)) }
+      else { setCursor(0); setRunning(next.length > 0) }
+    } catch (cause) { clearTrace(); setError(cause instanceof Error ? cause.message : 'Program invalid.') }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'codnbots-grid-program', schemaVersion: '1.0', blocks }, null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a'); a.href = url; a.download = 'robot-program.json'; a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  let depth = 0
+  return <div className="robot-lab">
+    <header className="lab-top"><a href="/workspace"><ArrowLeft size={17}/> Workspace</a><strong>CODNBOTS <span>/ BLOCK LAB</span></strong><a href="/studio">Lecture Studio <ArrowRight size={17}/></a></header>
+    <main className="lab-main">
+      <div className="lab-title"><div><p>EXPERIMENT 01 / GRID ROBOTICS</p><h1>Make it move<span>.</span></h1><p>Build a program with blocks, then run it in a safe virtual grid.</p></div><span className="lab-local">LOCAL SIMULATION · NO HARDWARE</span></div>
+      <div className="lab-columns">
+        <section className="lab-palette" aria-label="Block palette"><h2>01 / Commands</h2><p>Choose a block to add it. Close every Repeat or If with End group.</p>
+          {commands.map(c => <button key={c.kind} type="button" className={'lab-block lab-' + c.category.toLowerCase()} disabled={running || blocks.length >= 100} onClick={() => add(c.kind)}><span>{c.label}</span><b>+</b></button>)}
+          <button className="lab-secondary" disabled={running} onClick={() => edit(exampleProgram())}>Load square example</button>
+          <button className="lab-secondary" disabled={running} onClick={() => edit([])}>Clear program</button>
+        </section>
+        <section className="lab-program" aria-label="Program blocks"><div className="lab-heading"><h2>02 / Program</h2><span>{blocks.length} blocks</span></div>
+          <p>Drag to reorder, or use the arrow buttons. Move and Repeat accept values 1–9.</p>
+          {blocks.length === 0 && <p className="lab-empty">Add a command to begin.</p>}
+          <ol className="lab-stack">{blocks.map((block, index) => {
+            if (block.kind === 'end') depth = Math.max(0, depth - 1)
+            const inset = Math.min(depth, 4)
+            if (block.kind === 'repeat' || block.kind === 'if-clear') depth++
+            const command = commands.find(c => c.kind === block.kind)!
+            return <li key={block.id} style={{ marginLeft: inset * 12 }} className={'lab-block lab-' + command.category.toLowerCase() + (active === block.id ? ' lab-active' : '')}
+              draggable={!running} onDragStart={event => { setDragged(block.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', block.id) }} onDragEnd={() => setDragged('')} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!running && dragged) move(blocks.findIndex(b => b.id === dragged), index); setDragged('') }}>
+              <span className="lab-block-label">{command.label}</span>
+              {(block.kind === 'move' || block.kind === 'repeat') && <input aria-label={'Value for block ' + (index + 1)} type="number" min={1} max={9} value={block.amount} disabled={running} onChange={event => edit(blocks.map(b => b.id === block.id ? { ...b, amount: Math.max(1, Math.min(9, Math.trunc(Number(event.target.value) || 1))) } : b))}/>}
+              <div className="lab-order"><button type="button" aria-label={'Move block ' + (index + 1) + ' up'} disabled={running || index === 0} onClick={() => move(index, index - 1)}>↑</button><button type="button" aria-label={'Move block ' + (index + 1) + ' down'} disabled={running || index === blocks.length - 1} onClick={() => move(index, index + 1)}>↓</button><button type="button" aria-label={'Remove block ' + (index + 1)} disabled={running} onClick={() => edit(blocks.filter(b => b.id !== block.id))}>×</button></div>
+            </li>
+          })}</ol>
+          <button className="lab-secondary" onClick={download}><Download size={15}/> Download program JSON</button>
+          <p>Programs are temporary until downloaded. No code is sent to a server.</p>
+        </section>
+        <section className="lab-simulator" aria-label="Robot simulator"><div className="lab-heading"><h2>03 / Test arena</h2><span>7 × 7 CELLS</span></div>
+          <svg viewBox="0 0 350 350" role="img" aria-label={'Robot at column ' + (robot.x + 1) + ', row ' + (robot.y + 1) + ', heading ' + ['north','east','south','west'][robot.heading]} className="lab-arena">
+            <rect width="350" height="350" fill="#e8e7da"/>
+            {Array.from({length: GRID_SIZE + 1}, (_, i) => <path key={i} d={'M' + i*50 + ' 0V350 M0 ' + i*50 + 'H350'} stroke="#b8bbae" strokeWidth="1"/>)}
+            {OBSTACLES.map(([x,y]) => <g key={x+','+y}><rect x={x*50+3} y={y*50+3} width="44" height="44" fill="#292d26"/><path d={'M'+(x*50+10)+' '+(y*50+10)+'l30 30m0 -30l-30 30'} stroke="#a7aa9b" strokeWidth="2"/></g>)}
+            <polyline points={[START, ...frames.slice(0,cursor)].map(s => (s.x*50+25)+','+(s.y*50+25)).join(' ')} fill="none" stroke="#a83520" strokeWidth="3" strokeDasharray="5 4"/>
+            <g transform={'translate('+(robot.x*50+25)+' '+(robot.y*50+25)+') rotate('+robot.heading*90+')'}><rect x="-18" y="-20" width="36" height="40" rx="5" fill="#52685a" stroke="#292d26" strokeWidth="2"/><rect x="-22" y="-14" width="6" height="27" rx="2" fill="#292d26"/><rect x="16" y="-14" width="6" height="27" rx="2" fill="#292d26"/><path d="M-10 -7L0 -17L10 -7Z" fill="#f7f4eb"/><circle cy="9" r="5" fill="#e6b36b"/></g>
+          </svg>
+          <div className="lab-controls"><button className="lab-run" disabled={running || !blocks.length} onClick={() => run()}><Play size={17}/> Run</button><button disabled={running || !blocks.length || (frames.length > 0 && cursor >= frames.length)} onClick={() => run(true)}>Step</button><button disabled={!running} onClick={() => setRunning(false)}><Square size={14}/> Stop</button><button onClick={clearTrace}><RotateCcw size={16}/> Reset</button></div>
+          {error && <p role="alert" className="lab-error">{error}</p>}
+          <p role="status" className="lab-status">{running ? 'Running · ' : ''}{cursor > 0 && cursor === frames.length ? 'Complete · ' : ''}{robot.message}</p>
+          <p className="lab-position">Step {cursor} / {frames.length} · Cell ({robot.x+1}, {robot.y+1})</p>
+          <p>Dark cells are obstacles. This is an idealized simulator, not a physical robot controller.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+}

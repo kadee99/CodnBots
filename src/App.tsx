@@ -838,6 +838,7 @@ function App() {
               <span className="toolbar-section-count">{activeLecture ? `${activeLecture.sections.length} sections` : 'No lecture selected'}</span>
             </div>
             <div className="toolbar-actions">
+              <button className="toolbar-action" type="button" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/block-lab')}><span>Block Lab</span></button>
               <button
                 className="toolbar-action"
                 type="button"
