@@ -86,7 +86,7 @@ with sync_playwright() as p:
         # Exercise the expanded library in a separate lecture section to preserve earlier assertions.
         page.get_by_label("Jump to section").select_option(index=0)
         selected.get_by_role("button", name="Visual", exact=True).click()
-        expect(page.locator(".plate-card")).to_have_count(26)
+        expect(page.locator(".plate-card")).to_have_count(35)
         page.get_by_label("Category", exact=True).select_option("Actuators")
         expect(page.locator(".plate-card")).to_have_count(3)
         page.get_by_label("Search robotics diagrams").fill("servo")
@@ -97,7 +97,7 @@ with sync_playwright() as p:
         page.get_by_label("Search robotics diagrams").fill("")
         page.get_by_label("Category", exact=True).select_option("All")
         page.screenshot(path=str(OUT / "component-reference.png"))
-        expect(page.locator(".plate-card img")).to_have_count(26)
+        expect(page.locator(".plate-card img")).to_have_count(35)
         for img in page.locator(".plate-card img").all():
             expect(img).to_be_visible()
             assert img.evaluate("(img) => img.complete && img.naturalWidth > 0")
@@ -226,6 +226,46 @@ with sync_playwright() as p:
             print("PASS eight electronics diagrams, alias filter, JPEG export and reload", flush=True)
         finally:
             electronics.close()
+
+        # Programming concept plates are ordinary embedded teaching images, not executable code.
+        programming = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        try:
+            tab = programming.new_page()
+            tab.on("pageerror", lambda error: errors.append(str(error)))
+            tab.goto(URL)
+            tab.get_by_label("Jump to section").select_option(index=0)
+            target = tab.locator(".lecture-section.selected-section")
+            initial_images = target.locator(".media-image-wrap img").count()
+            target.get_by_role("button", name="Visual", exact=True).click()
+            tab.get_by_label("Category", exact=True).select_option("Programming & autonomy")
+            expect(tab.locator(".plate-card")).to_have_count(9)
+            tab.get_by_label("Search robotics diagrams").fill("truth table")
+            expect(tab.locator(".plate-card")).to_have_count(1)
+            expect(tab.locator(".plate-card")).to_contain_text("Boolean operators and comparisons")
+            tab.get_by_label("Search robotics diagrams").fill("")
+            tab.screenshot(path=str(OUT / "programming-reference.png"))
+            tab.get_by_role("button", name="Close asset library").click()
+            for number, title in enumerate(["Events and command sequences","Counted and conditional loops","If and else decisions","Variables and arithmetic","Functions and reusable commands","Boolean operators and comparisons","Obstacle response algorithm","Debugging with a trace table","Lists and recorded readings"], start=1):
+                target.get_by_role("button", name="Visual", exact=True).click()
+                tab.get_by_label("Search robotics diagrams").fill(title)
+                expect(tab.locator(".plate-card")).to_have_count(1)
+                tab.locator(".plate-card").click()
+                expect(tab.get_by_role("dialog")).to_have_count(0, timeout=10000)
+                expect(target.locator(".media-image-wrap img")).to_have_count(initial_images + number)
+                assert target.locator(".media-image-wrap img").last.evaluate("(img) => img.complete && img.naturalWidth > 0")
+            expect(tab.locator(".save-indicator")).to_have_class("save-indicator saved")
+            with tab.expect_download() as event:
+                tab.get_by_role("button", name="Export lecture").click()
+            exported_programming = json.loads(Path(event.value.path()).read_text())
+            blocks = exported_programming["lecture"]["sections"][0]["blocks"]
+            assert all(block["type"] == "image" and block["src"].startswith("data:image/jpeg") and block["caption"] for block in blocks[-9:])
+            tab.reload()
+            tab.get_by_label("Jump to section").select_option(index=0)
+            expect(target.locator(".media-image-wrap img")).to_have_count(initial_images + 9)
+            assert not errors, errors
+            print("PASS nine programming diagrams, alias filter, JPEG export and reload", flush=True)
+        finally:
+            programming.close()
 
         for width, height in [(1024, 768), (390, 844)]:
             context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=False)
