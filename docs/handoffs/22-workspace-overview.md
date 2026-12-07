@@ -3,7 +3,7 @@
 ## Owner and status
 - Owner: @kadee99
 - Branch: `lead/application-entry-preview`; draft PR #21.
-- Status: implementation preview; tests pending.
+- Status: implementation preview; tests passed; final visual approval pending.
 - Related: #22, #20, parent #5.
 - Last updated: 2026-12-07.
 
@@ -19,7 +19,7 @@
 - No shared persistence, account roles, migration, production auth, complete storage recovery, platform import or final visual approval.
 
 ## Checks run
-- At `92a20e45`, [quality gate 47867637431](https://github.com/kadee99/CondBots/actions/runs/47867637431) passed npm ci (0 reported vulnerabilities), npm run lint (0 warnings/errors), npm test (56/56 across 7 files), npm run build. [Browser run 47867637399](https://github.com/kadee99/CondBots/actions/runs/47867637399) failed to locate the exact accessible Grade label. Added explicit aria-label, preserved the exact browser assertion and added mobile-visible workspace entry. Retest pending.
+- At `92a20e45`, [quality gate 47867637431](https://github.com/kadee99/CondBots/actions/runs/47867637431) passed npm ci (0 reported vulnerabilities), npm run lint (0 warnings/errors), npm test (56/56 across 7 files), npm run build. [Browser run 47867637399](https://github.com/kadee99/CondBots/actions/runs/47867637399) failed to locate the exact accessible Grade label. Added explicit aria-label, preserved the exact browser assertion and added mobile-visible workspace entry. At `41d5969f`, `npm ci` passed (0 reported vulnerabilities), `npm run lint` passed (0 warnings/errors), `npm test` passed (62/62 across 8 files), `npm run build` passed in [quality gate 47880635984](https://github.com/kadee99/CondBots/actions/runs/47880635984). [Browser acceptance 47880636044](https://github.com/kadee99/CondBots/actions/runs/47880636044) passed all ten logged checks: entry and dashboard journeys at 1440/1024/390/320px, exact lecture link and return, actual saved edit and reopen, unsent-prompt navigation guard, versioned backup matching saved workspace, stale-link fallback, empty workspace and exact unreadable-text download without storage writes. No live AI, account or shared persistence test. Screenshot artifacts captured; not visually inspected in this increment.
 
 ## Decisions and context
 - Read-only overview uses current seed for fresh browsers and saved local data otherwise. No fabricated analytics or progress metrics.
@@ -31,7 +31,7 @@
 - Comprehensive accessibility, browser-unload safety, storage-capacity testing and final frontend approval remain pending.
 
 ## Next concrete step
-1. Verify new CI and inspect desktop/mobile dashboard.
+1. Implementation CI and browser tests passed; inspect captured desktop/mobile dashboard during final visual review.
 2. Resolve actual account/platform boundaries under #5 before building real sign-in and persistence.
 
 ## How the next contributor can continue

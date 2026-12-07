@@ -3,7 +3,7 @@
 ## Owner and status
 - Owner: @kadee99
 - Branch: `lead/application-entry-preview`; draft PR #21.
-- Status: implementation preview; CI pending.
+- Status: implementation preview; CI passed.
 - Related: #23, #22, #5.
 - Last updated: 2026-12-07.
 
@@ -17,7 +17,7 @@
 - /workspace provides download. No import, restore, cloud migration, account system, encryption at rest, or platform-approved export format. Backup may contain private data.
 
 ## Checks run
-- Pending: npm ci, npm run lint, npm test, npm run build and python tests/entry_acceptance.py.
+- At `41d5969f`, `npm ci` passed (0 reported vulnerabilities), `npm run lint` passed (0 warnings/errors), `npm test` passed (62/62 across 8 files), `npm run build` passed in [quality gate 47880635984](https://github.com/kadee99/CondBots/actions/runs/47880635984). [Browser acceptance 47880636044](https://github.com/kadee99/CondBots/actions/runs/47880636044) passed all ten logged checks: entry and dashboard journeys at 1440/1024/390/320px, exact lecture link and return, actual saved edit and reopen, unsent-prompt navigation guard, versioned backup matching saved workspace, stale-link fallback, empty workspace and exact unreadable-text download without storage writes. No live AI, account or shared persistence test. Screenshot artifacts captured; not visually inspected in this increment.
 - Previous dashboard browser failed on accessible Grade label. Corrected label; same assertion retained.
 
 ## Decisions and context
@@ -30,7 +30,7 @@
 - No restore or cloud import until validation, preview, consent and conflict handling are defined.
 
 ## Next concrete step
-1. Verify browser acceptance and quality gate.
+1. Quality gate and browser acceptance passed; retain evidence for review.
 2. Define migration validation and organization account contracts before shared persistence.
 
 ## How the next contributor can continue
