@@ -38,8 +38,61 @@ with sync_playwright() as p:
             assert page.request.get(URL + "/api/ai/status").json() == {"mode": "demo", "status": "not-configured"}
             page.go_back()
             expect(page.get_by_role("heading", level=1)).to_contain_text("lesson")
+            page.goto(URL + "/workspace")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Your workspace.")
+            expect(page.get_by_role("heading", name="Lecture index")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"Dashboard overflow at {width}px"
+            expect(page.locator(".workspace-lecture-list li")).to_have_count(2)
+            page.screenshot(path=str(OUT / f"workspace-{width}.png"), full_page=True)
+            page.get_by_role("searchbox", name="Search lectures").fill("motors")
+            expect(page.locator(".workspace-lecture-list li")).to_have_count(1)
+            page.get_by_label("Grade", exact=True).select_option("grade-8")
+            expect(page.get_by_text("No matching lectures.")).to_be_visible()
+            page.get_by_role("button", name="Clear filters").click()
+            expect(page.locator(".workspace-lecture-list li")).to_have_count(2)
+            motor_link = page.locator(".workspace-lecture-list a").filter(has_text="Motors, motion")
+            motor_link.focus()
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Motors, motion & the first robot")
+            expect(page.get_by_role("button", name="Workspace dashboard")).to_be_enabled()
+            page.get_by_role("button", name="Workspace dashboard").click()
+            expect(page.get_by_role("heading", level=1)).to_have_text("Your workspace.")
             assert not errors, errors
+            print(f"PASS entry, workspace, filters, exact lecture link and return navigation at {width}px", flush=True)
             print(f"PASS entry, keyboard, Studio, reload/back and API checks at {width}px", flush=True)
             context.close()
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        page.goto(URL + "/workspace")
+        page.locator(".workspace-lecture-list a").filter(has_text="Motors, motion").click()
+        # The original editor writes updatedAt when content changes. Observe a real edit and saved state.
+        text = page.get_by_label("Lecture text").first
+        text.fill("Dashboard acceptance: locally edited lesson.")
+        expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
+        page.get_by_role("button", name="Workspace dashboard").click()
+        expect(page.locator(".workspace-lecture-list li").first).to_contain_text("Motors, motion")
+        page.locator(".workspace-lecture-list a").first.click()
+        expect(page.get_by_label("Lecture text").first).to_have_value("Dashboard acceptance: locally edited lesson.")
+        page.goto(URL + "/?grade=grade-8&subject=robotics&lecture=missing")
+        expect(page.get_by_text("That lecture is no longer available.", exact=False)).to_be_visible()
+        expect(page.get_by_role("heading", level=1)).to_contain_text("How sensors")
+        print("PASS actual saved edit, recent ordering, reopen and stale-link fallback", flush=True)
+        context.close()
+
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(URL + "/workspace")
+        empty = '{"grades":[],"mediaAssets":[]}'
+        page.evaluate("(value) => localStorage.setItem('codnbots-workspace-v1', value)", empty)
+        page.reload()
+        expect(page.get_by_text("No lectures yet.")).to_be_visible()
+        malformed = '{"grades":[null],"mediaAssets":[]}'
+        page.evaluate("(value) => localStorage.setItem('codnbots-workspace-v1', value)", malformed)
+        page.reload()
+        expect(page.get_by_role("alert")).to_contain_text("Workspace unavailable.")
+        assert page.locator(".workspace-lecture-list a").count() == 0
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == malformed
+        print("PASS empty and malformed storage without dashboard writes", flush=True)
+        context.close()
     finally:
         browser.close()

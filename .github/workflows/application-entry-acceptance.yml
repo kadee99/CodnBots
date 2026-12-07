@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'src/Welcome.tsx'
+      - 'src/WorkspaceDashboard.tsx'
+      - 'src/workspace-dashboard.css'
+      - 'src/workspace-overview*'
+      - 'src/App.tsx'
       - 'src/welcome.css'
       - 'src/entry-route*'
       - 'src/main.tsx'

@@ -67,7 +67,7 @@ export function Welcome() {
           <span>CODNBOTS <small>FIELD STUDIO</small></span>
         </a>
         <nav aria-label="Application entry">
-          <a href="#entry-workflow">How it works</a>
+          <a href="/workspace">Workspace</a>
           <a className="welcome-nav-open" href="/">Open Studio <ArrowRight size={17} aria-hidden="true"/></a>
         </nav>
       </header>
@@ -89,7 +89,7 @@ export function Welcome() {
         <section id="entry-workflow" className="welcome-workflow" aria-labelledby="workflow-title">
           <div className="welcome-section-heading">
             <div><p className="welcome-kicker">THE TEACHING WORKFLOW</p><h2 id="workflow-title">From idea to lesson.</h2></div>
-            <a href="/">Enter workspace <ArrowRight size={18} aria-hidden="true"/></a>
+            <a href="/workspace">Enter workspace <ArrowRight size={18} aria-hidden="true"/></a>
           </div>
           <div className="welcome-steps">
             <article><div className="welcome-step-meta"><span>01 / ORGANIZE</span><Layers3 size={24} aria-hidden="true"/></div><h3>Build the curriculum.</h3><p>Arrange grades, subjects and lectures. Start a structured lesson from a topic.</p></article>

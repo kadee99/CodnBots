@@ -3,3 +3,7 @@
 export function isWelcomePath(pathname: string): boolean {
   return pathname === '/welcome' || pathname === '/welcome/'
 }
+
+export function isWorkspacePath(pathname: string): boolean {
+  return pathname === '/workspace' || pathname === '/workspace/'
+}

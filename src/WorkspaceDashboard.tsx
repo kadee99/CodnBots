@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { ArrowRight, BookOpen, Layers3, Search, FileImage } from 'lucide-react'
+import { loadWorkspace } from './storage'
+import { filterLectures, lectureHref, summarizeWorkspace } from './workspace-overview'
+import './welcome.css'
+import './workspace-dashboard.css'
+
+function readOverview() {
+  try {
+    return { overview: summarizeWorkspace(loadWorkspace()), error: false }
+  } catch {
+    return { overview: null, error: true }
+  }
+}
+
+function formatDate(value: string) {
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(date) : 'Date unavailable'
+}
+
+export function WorkspaceDashboard() {
+  const [loaded] = useState(readOverview)
+  const [query, setQuery] = useState('')
+  const [grade, setGrade] = useState('')
+  const overview = loaded.overview
+  const matches = overview ? filterLectures(overview.entries, query, grade) : []
+  return (
+    <div className="welcome-page workspace-dashboard">
+      <a className="welcome-skip" href="#workspace-main">Skip to content</a>
+      <header className="welcome-header">
+        <a className="welcome-wordmark" href="/welcome" aria-label="CodnBots welcome">
+          <span className="welcome-mark" aria-hidden="true"><span/><span/><span/></span>
+          <span>CODNBOTS <small>FIELD STUDIO</small></span>
+        </a>
+        <nav aria-label="Application navigation">
+          <a href="/workspace" aria-current="page">Workspace</a>
+          {!loaded.error && <a className="welcome-nav-open" href="/">Open Studio <ArrowRight size={17} aria-hidden="true"/></a>}
+        </nav>
+      </header>
+      <main id="workspace-main" tabIndex={-1}>
+        <section className="workspace-intro">
+          <div><p className="welcome-kicker"><span/> LOCAL WORKSPACE / CURRICULUM INDEX</p><h1>Your workspace<span>.</span></h1><p>Find a lecture, continue a lesson, or open Studio to organize your curriculum.</p></div>
+          {!loaded.error && <a className="welcome-primary" href="/">Open Studio <ArrowRight size={20} aria-hidden="true"/></a>}
+        </section>
+        {overview ? <>
+          <dl className="workspace-stats" aria-label="Workspace totals">
+            <div><dt>Grades <Layers3 size={18} aria-hidden="true"/></dt><dd>{overview.grades.length}</dd></div>
+            <div><dt>Subjects <BookOpen size={18} aria-hidden="true"/></dt><dd>{overview.subjectCount}</dd></div>
+            <div><dt>Lectures <BookOpen size={18} aria-hidden="true"/></dt><dd>{overview.entries.length}</dd></div>
+            <div><dt>Saved visuals <FileImage size={18} aria-hidden="true"/></dt><dd>{overview.mediaCount}</dd></div>
+          </dl>
+          <section className="workspace-index" aria-labelledby="lecture-index-title">
+            <div className="workspace-index-head"><div><p className="welcome-kicker">01 / CURRICULUM</p><h2 id="lecture-index-title">Lecture index</h2></div><p role="status">{matches.length} of {overview.entries.length} lectures · Recent first</p></div>
+            <div className="workspace-filters">
+              <label>Search lectures<span className="workspace-search"><Search size={17} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Title, subject or grade"/></span></label>
+              <label>Grade<select value={grade} onChange={event => setGrade(event.target.value)}><option value="">All grades</option>{overview.grades.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
+            </div>
+            {matches.length ? <ul className="workspace-lecture-list">
+              {matches.map((entry, index) => <li key={lectureHref(entry)}><a href={lectureHref(entry)}>
+                <span className="workspace-lecture-no">{String(index + 1).padStart(2, '0')}</span>
+                <span className="workspace-lecture-copy"><small>{entry.gradeName} / {entry.subjectName}</small><strong>{entry.title || 'Untitled lecture'}</strong></span>
+                <span className="workspace-lecture-meta"><span>{entry.sectionCount} {entry.sectionCount === 1 ? 'section' : 'sections'}</span><span>{formatDate(entry.updatedAt)}</span></span>
+                <ArrowRight size={21} aria-hidden="true"/>
+              </a></li>)}
+            </ul> : <div className="workspace-empty">
+              <h3>{overview.entries.length ? 'No matching lectures.' : 'No lectures yet.'}</h3>
+              <p>{overview.entries.length ? 'Try another search or grade.' : 'Open Studio to create your first grade, subject and lecture.'}</p>
+              {overview.entries.length ? <button type="button" onClick={() => { setQuery(''); setGrade('') }}>Clear filters</button> : <a href="/">Open Studio <ArrowRight size={17} aria-hidden="true"/></a>}
+            </div>}
+          </section>
+        </> : <section className="workspace-error" role="alert"><h2>Workspace unavailable.</h2><p>Saved data could not be read safely. This dashboard has not changed it. Do not reset browser storage; preserve a copy and resolve recovery before opening the editor.</p><a href="/welcome">Return to welcome <ArrowRight size={17} aria-hidden="true"/></a></section>}
+        <aside className="welcome-boundary" aria-label="Local storage limitations"><strong>Local preview</strong><p>This index reads browser-local curriculum data. Sample lectures appear in a new browser; no account, shared storage or production permissions are connected.</p></aside>
+      </main>
+      <footer className="welcome-footer"><span>CODNBOTS / FIELD STUDIO</span><span>CURRICULUM INDEX · LOCAL PREVIEW</span></footer>
+    </div>
+  )
+}

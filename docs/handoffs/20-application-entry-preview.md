@@ -8,10 +8,11 @@
 - **Last updated:** 2026-12-07
 
 ## What is done
+- #22: local workspace overview at `/workspace`, counts and recent-first lecture index from actual local storage, grade/search filtering, empty/error states, hierarchy-validated lecture links, and Studio return button disabled while saving or drafting. Existing default editor route remains unchanged. Dashboard itself never writes storage. New unit/browser checks pending. This is not a production workspace or auth implementation.
 - Original Field Studio-inspired application entry at `/welcome`, linked to the actual Studio at `/`.
 - Accessible semantic header, skip link, explicit demo limitations, responsive layout and original static vector concept illustration.
 - Preserves the main editor and existing backend; no account forms, fake sign-in, new service, or external dependency.
-- Separate branch from main `232759b9`, independent of #17 and teammate frontend; no change to root editor route or PR #17 code.
+- Separate branch from main `232759b9`, independent of #17 and teammate frontend; default root editor behavior retained; narrow initial-selection and return-button integration only. No PR #17 code changes.
 
 ## Exact current state
 - Files: `src/main.tsx`, `src/entry-route.ts`, `src/entry-route.test.ts`, `src/Welcome.tsx`, `src/welcome.css`, `tests/entry_acceptance.py`, `.github/workflows/application-entry-acceptance.yml`, this handoff.
@@ -34,7 +35,7 @@
 
 ## Next concrete step
 1. Browser acceptance passed and desktop/mobile screenshots inspected; proceed to visual review.
-2. Review with the lead; integrate the entry route with the final chosen Studio frontend only after its own approval.
+2. Verify dashboard tests and review with the lead; integrate the entry route with the final chosen Studio frontend only after its own approval.
 3. Resolve #5 account/authorization/storage decisions before creating real account infrastructure.
 
 ## How the next contributor can continue
