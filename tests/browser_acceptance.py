@@ -18,7 +18,7 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
-        response = page.goto(URL)
+        response = page.goto(URL + '/studio')
         assert response and response.ok
         expect(page.locator("h1")).to_contain_text("How sensors")
         expect(page.locator(".ai-mode")).to_contain_text("Demo mode")
@@ -192,7 +192,7 @@ with sync_playwright() as p:
         try:
             tab = electronics.new_page()
             tab.on("pageerror", lambda error: errors.append(str(error)))
-            tab.goto(URL)
+            tab.goto(URL + '/studio')
             tab.get_by_label("Jump to section").select_option(index=0)
             target = tab.locator(".lecture-section.selected-section")
             initial_images = target.locator(".media-image-wrap img").count()
@@ -232,7 +232,7 @@ with sync_playwright() as p:
         try:
             tab = programming.new_page()
             tab.on("pageerror", lambda error: errors.append(str(error)))
-            tab.goto(URL)
+            tab.goto(URL + '/studio')
             tab.get_by_label("Jump to section").select_option(index=0)
             target = tab.locator(".lecture-section.selected-section")
             initial_images = target.locator(".media-image-wrap img").count()
@@ -270,7 +270,7 @@ with sync_playwright() as p:
         for width, height in [(1024, 768), (390, 844)]:
             context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=False)
             tab = context.new_page()
-            tab.goto(URL)
+            tab.goto(URL + '/studio')
             expect(tab.locator("h1")).to_contain_text("How sensors")
             viewport_check(tab, width)
             tab.get_by_role("button", name="Drafts", exact=True).click()

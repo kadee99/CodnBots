@@ -320,3 +320,8 @@
 .plate-filters select { min-width: 0; width: 100%; padding: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 14px Arial,sans-serif; }
 .plate-category { font: 10px var(--mono); color: var(--muted); }
 @media (max-width: 480px) { .plate-filters { grid-template-columns: minmax(0,1fr); gap: 0; } .plate-filters select { font-size: 16px; } }
+
+.studio-workspace-return { display:inline-flex;gap:5px;align-items:center;justify-content:center;min-height:40px;padding:6px 8px;border:1px solid var(--desk-rule);background:transparent;color:var(--paper);font:11px var(--mono);white-space:nowrap; }
+.studio-workspace-return:hover:not(:disabled) { border-color:var(--signal-light);color:var(--signal-light); }
+@media(max-width:760px) { .studio-workspace-return { min-height:44px;min-width:44px;padding:5px; } .studio-workspace-return span { display:none; } .topbar-actions { gap:5px; } }
+@media(max-width:390px) { .topbar .brand-lockup { gap:4px; } .topbar .brand-name { font-size:17px; } .topbar .save-indicator { font-size:0; } }
