@@ -1,31 +1,24 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
   ArrowUp,
   BookOpen,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
-  Clock3,
   Code2,
   Download,
   FileImage,
   FilePlus2,
   GripVertical,
   ImagePlus,
-  Layers3,
-  Lightbulb,
   LoaderCircle,
   MoreHorizontal,
   PanelRightClose,
   Plus,
   RefreshCw,
   Send,
-  Sparkles,
-  WandSparkles,
   X,
 } from 'lucide-react'
 import {
@@ -44,19 +37,14 @@ import {
   type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
+import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCategory, type RoboticsPlate } from './robotics-plates'
 import { loadWorkspace, saveWorkspace } from './storage'
-import './App.css'
+import './fieldbook.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
-type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean }
-
-const blockKinds: { type: BlockKind; label: string; icon: typeof FilePlus2 }[] = [
-  { type: 'text', label: 'Text', icon: FilePlus2 },
-  { type: 'heading', label: 'Heading', icon: BookOpen },
-  { type: 'divider', label: 'Divider', icon: MoreHorizontal },
-  { type: 'spacer', label: 'Spacer', icon: ArrowDown },
-]
+type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean; sectionTitle?: string }
+type DraftTarget = { gradeId: string; subjectId: string; lectureId: string; sectionId: string; sectionTitle: string; lectureTitle: string }
 
 function initializeWorkspace() {
   try {
@@ -133,6 +121,28 @@ function resizeImage(file: File): Promise<string> {
   })
 }
 
+function ModalSurface({ labelId, onDismiss, children }: { labelId: string; onDismiss: () => void; children: ReactNode }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const element = dialogRef.current
+    if (!element) return
+    element.showModal()
+    element.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
+    return () => { if (element.open) element.close() }
+  }, [])
+  return (
+    <dialog
+      ref={dialogRef}
+      className="studio-dialog"
+      aria-labelledby={labelId}
+      onCancel={(event) => { event.preventDefault(); onDismiss() }}
+      onClick={(event) => { if (event.target === event.currentTarget) onDismiss() }}
+    >
+      {children}
+    </dialog>
+  )
+}
+
 function App() {
   const [initial] = useState(initializeWorkspace)
   const [workspace, setWorkspace] = useState(initial.workspace)
@@ -149,23 +159,28 @@ function App() {
   const [saveState, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
   const [notice, setNotice] = useState(initial.error)
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
-  const [assistantOpen, setAssistantOpen] = useState(true)
-  const [showAddMenu, setShowAddMenu] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
   const [dialog, setDialog] = useState<DialogKind>(null)
   const [formName, setFormName] = useState('')
   const [formDetail, setFormDetail] = useState('')
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
+  const [assetQuery, setAssetQuery] = useState('')
+  const [plateCategory, setPlateCategory] = useState<PlateCategory | 'All'>('All')
+  const [plateQuery, setPlateQuery] = useState('')
+  const visiblePlates = findPlates(plateCategory, plateQuery)
+  const [plateBusy, setPlateBusy] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: createId(),
       role: 'assistant',
       content:
-        'I’m ready when you are. Pick a section, tell me what learners should understand, and I’ll draft just that part.',
+        'Select a section, describe what your learners should understand, and ask for a draft you can edit.',
     },
   ])
   const [prompt, setPrompt] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [draft, setDraft] = useState('')
+  const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null)
   const [draggedBlockId, setDraggedBlockId] = useState('')
   const [dragOverBlockId, setDragOverBlockId] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -181,6 +196,10 @@ function App() {
   const activeSection =
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
+
+  const draftMatchesSection = !!draftTarget && draftTarget.gradeId === activeGrade?.id &&
+    draftTarget.subjectId === activeSubject?.id && draftTarget.lectureId === activeLecture?.id &&
+    draftTarget.sectionId === activeSection?.id
 
   const lectureContext = useMemo(() => {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) return ''
@@ -255,7 +274,6 @@ function App() {
   function chooseLecture(lecture: Lecture) {
     setActiveLectureId(lecture.id)
     setActiveSectionId(lecture.sections[0]?.id ?? '')
-    setDraft('')
   }
 
   function updateActiveLecture(update: (lecture: Lecture) => Lecture) {
@@ -286,7 +304,6 @@ function App() {
         section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
       ),
     }))
-    setShowAddMenu(false)
   }
 
   function updateBlock(blockId: string, patch: Partial<ContentBlock>) {
@@ -363,6 +380,12 @@ function App() {
     setActiveSectionId(section.id)
   }
 
+  function dismissCreate() {
+    setDialog(null)
+    setFormName('')
+    setFormDetail('')
+  }
+
   function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const name = formName.trim()
@@ -432,13 +455,11 @@ function App() {
         ...previous,
       ])
     }
-    setDialog(null)
-    setFormName('')
-    setFormDetail('')
+    dismissCreate()
     setNotice('Your new curriculum item is ready.')
   }
 
-  async function addMedia(file: File, kind: 'image' | 'snippet') {
+  async function addMedia(file: File, kind: 'image' | 'snippet', caption = '') {
     if (!activeSection) {
       setNotice('Create or select a lecture section before adding media.')
       return
@@ -450,7 +471,7 @@ function App() {
         id: createId(),
         type: kind,
         content: '',
-        caption: kind === 'snippet' ? 'Workspace snapshot — add a build-stage note.' : '',
+        caption: caption || (kind === 'snippet' ? 'Workspace snapshot — add a build-stage note.' : ''),
         src,
       }
       setSaveState('saving')
@@ -465,10 +486,28 @@ function App() {
           section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
         ),
       }))
+      setAssetPickerOpen(false)
       setNotice(kind === 'snippet' ? 'Workspace snapshot added to the canvas.' : 'Image added to the canvas.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The selected media could not be added.')
     }
+  }
+
+  async function insertPlate(plate: RoboticsPlate) {
+    if (plateBusy || !activeSection) return
+    setPlateBusy(true)
+    try {
+      await addMedia(new File([plate.svg], `${plate.id}.svg`, { type: 'image/svg+xml' }), 'image', plate.caption)
+    } finally {
+      setPlateBusy(false)
+    }
+  }
+
+  function openAssetLibrary() {
+    setAssetQuery('')
+    setPlateQuery('')
+    setPlateCategory('All')
+    setAssetPickerOpen(true)
   }
 
   function handleMediaInput(event: ChangeEvent<HTMLInputElement>, kind: 'image' | 'snippet') {
@@ -478,6 +517,10 @@ function App() {
   }
 
   async function captureWorkspace() {
+    if (!activeSection) {
+      setNotice('Create or select a lecture section before adding a snapshot.')
+      return
+    }
     const capture = navigator.mediaDevices?.getDisplayMedia
     if (!capture) {
       snippetInputRef.current?.click()
@@ -520,6 +563,7 @@ function App() {
           section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
         ),
       }))
+      setAssetPickerOpen(false)
       setNotice('A static snapshot of your selected workspace has been added.')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
@@ -576,10 +620,15 @@ function App() {
     }
     if (!prompt.trim() || isGenerating) return
     const request = prompt.trim()
+    const target: DraftTarget = {
+      gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id,
+      sectionId: activeSection.id, sectionTitle: activeSection.title, lectureTitle: activeLecture.title,
+    }
     setPrompt('')
     setDraft('')
+    setDraftTarget(target)
     setIsGenerating(true)
-    setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request }])
+    setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request, sectionTitle: target.sectionTitle }])
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
@@ -602,6 +651,7 @@ function App() {
           role: 'assistant',
           content: result.content!,
           isDemo: result.mode !== 'ai',
+          sectionTitle: target.sectionTitle,
         },
       ])
     } catch (error) {
@@ -614,9 +664,10 @@ function App() {
   }
 
   function insertDraft() {
-    if (!draft.trim()) return
+    if (!draft.trim() || !draftMatchesSection) return
     addBlock('text', draft.trim())
     setDraft('')
+    setDraftTarget(null)
     setNotice('Draft inserted. It is now yours to edit.')
   }
 
@@ -633,15 +684,24 @@ function App() {
   const selectedSectionIndex = activeLecture?.sections.findIndex(
     (section) => section.id === activeSection?.id,
   ) ?? -1
+  const showRoboticsIllustration = activeSubject?.name.toLowerCase().includes('robot') ?? false
+
+  function navigateToSection(sectionId: string) {
+    if (!activeLecture?.sections.some((section) => section.id === sectionId)) return
+    setActiveSectionId(sectionId)
+    document.getElementById(`lecture-section-${sectionId}`)?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
         <div className="brand-lockup">
-          <div className="brand-mark"><span /></div>
-          <span className="brand-name">codnbots<span>.</span></span>
-          <span className="brand-divider" />
-          <span className="product-name">Studio</span>
+          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M15 7H8L4 11v10l4 4h7v-4H10l-2-2v-6l2-2h5z" fill="currentColor" stroke="none" />
+            <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
+          </svg>
+          <span className="brand-name">CodnBots</span>
+          <span className="product-name">FIELD STUDIO</span>
         </div>
         <div className="topbar-center">
           <span className="crumb-muted">Workspace</span>
@@ -655,23 +715,21 @@ function App() {
             {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
             {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
           </span>
-          <button className="avatar-button" type="button" title="Project lead: kadee99">K</button>
+          <span className="local-workspace-mark">LOCAL WORKSPACE</span>
         </div>
       </header>
 
       <div className="studio-layout">
         <aside className="sidebar">
           <div className="workspace-switcher">
-            <div className="workspace-avatar"><Layers3 size={16} /></div>
             <div className="workspace-copy">
-              <span className="workspace-eyebrow">YOUR WORKSPACE</span>
-              <strong>CodnBots Academy</strong>
+              <strong>Curriculum<span>.</span></strong>
+              <span className="workspace-eyebrow">{workspace.grades.length} {workspace.grades.length === 1 ? 'grade' : 'grades'}</span>
             </div>
-            <ChevronDown size={15} className="switcher-chevron" />
           </div>
 
           <div className="sidebar-label-row">
-            <span className="sidebar-label">CURRICULUM</span>
+            <span className="sidebar-label">Grades</span>
             <button
               className="icon-button subtle-button"
               type="button"
@@ -679,7 +737,7 @@ function App() {
               title="Add grade"
               onClick={() => setDialog('grade')}
             >
-              <Plus size={15} />
+              <Plus size={15} /> <span>Add</span>
             </button>
           </div>
 
@@ -691,7 +749,7 @@ function App() {
                   className={`grade-row ${grade.id === activeGrade?.id ? 'active' : ''}`}
                   onClick={() => chooseGrade(grade)}
                 >
-                  <span className="grade-dot" />
+                  <span className="index-marker" aria-hidden="true">{String(workspace.grades.indexOf(grade) + 1).padStart(2, '0')}</span>
                   <span>{grade.name}</span>
                   <ChevronDown size={14} />
                 </button>
@@ -705,7 +763,7 @@ function App() {
                             className="subject-select"
                             onClick={() => chooseSubject(subject)}
                           >
-                            <span className="subject-glyph"><BookOpen size={13} /></span>
+                            <span className="subject-index" aria-hidden="true">{String(grade.subjects.indexOf(subject) + 1).padStart(2, '0')}</span>
                             <span>{subject.name}</span>
                           </button>
                           <button
@@ -730,9 +788,8 @@ function App() {
                                 key={lecture.id}
                                 onClick={() => chooseLecture(lecture)}
                               >
-                                <span className="lecture-line" />
+                                <span className="lecture-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                                 <span>{lecture.title}</span>
-                                {index === subject.lectures.length - 1 && <span className="latest-dot" />}
                               </button>
                             ))}
                             {!subject.lectures.length && (
@@ -749,52 +806,92 @@ function App() {
                       </div>
                     ))}
                     <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                      <Plus size={14} /> Add a subject
+                      <Plus size={14} /> {grade.subjects.length ? 'Add a subject' : 'Add the first subject'}
                     </button>
-                    {!grade.subjects.length && (
-                      <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                        <Plus size={14} /> Add the first subject
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
             ))}
           </div>
 
+          {activeLecture && (
+            <nav className="lecture-outline" aria-label="Lecture sections">
+              <h2>In this lecture <span>{String(activeLecture.sections.length).padStart(2, '0')}</span></h2>
+              {activeLecture.sections.map((section, index) => (
+                <button
+                  className={section.id === activeSection?.id ? 'outline-link active' : 'outline-link'}
+                  key={section.id}
+                  type="button"
+                  aria-current={section.id === activeSection?.id ? 'location' : undefined}
+                  onClick={() => navigateToSection(section.id)}
+                >
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <span>{section.title || 'Untitled section'}</span>
+                </button>
+              ))}
+            </nav>
+          )}
           <div className="sidebar-spacer" />
-          <div className="sidebar-progress">
-            <div className="progress-icon"><Sparkles size={15} /></div>
-            <div>
-              <strong>Thoughtful by design</strong>
-              <span>Every lesson, one idea at a time.</span>
-            </div>
-          </div>
-          <div className="sidebar-footer">
-            <span className="status-pulse" />
-            <span>Private workspace</span>
-            <CircleHelp size={15} />
-          </div>
+          <div className="sidebar-footer"><span>Workspace stored in this browser.</span></div>
         </aside>
 
         <main className="main-workspace">
           <div className="canvas-toolbar">
             <div className="toolbar-leading">
-              <span className="canvas-kicker"><span className="kicker-square" /> LECTURE EDITOR</span>
-              <span className="toolbar-separator" />
-              <span className="canvas-format"><span className="format-dot" /> CodnBots standard</span>
+              <span className="canvas-kicker">Lecture editor</span>
+              <span className="toolbar-section-count">{activeLecture ? `${activeLecture.sections.length} sections` : 'No lecture selected'}</span>
             </div>
             <div className="toolbar-actions">
-              <button className="toolbar-action" type="button" onClick={() => setAssetPickerOpen(true)}>
+              <button
+                className="toolbar-action"
+                type="button"
+                aria-label="Open asset library"
+                title="Asset library"
+                disabled={!activeSection}
+                onClick={openAssetLibrary}
+              >
                 <ImagePlus size={15} /> Asset library
               </button>
-              <button className="toolbar-action" type="button" onClick={captureWorkspace}>
+              <button
+                className="toolbar-action"
+                type="button"
+                aria-label="Capture workspace"
+                title="Capture workspace"
+                disabled={!activeSection}
+                onClick={captureWorkspace}
+              >
                 <Code2 size={15} /> Capture workspace
+              </button>
+              <button className="toolbar-action assistant-toggle" type="button" aria-expanded={assistantOpen} aria-controls="drafting-desk" onClick={() => setAssistantOpen((open) => !open)}>
+                <BookOpen size={15} /> <span>Drafts</span>
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
                 <Download size={15} /> Export lecture
               </button>
             </div>
+            {activeLecture && activeLecture.sections.length > 0 && (
+              <nav className="section-navigator" aria-label="Navigate lecture sections">
+                <span className="section-navigator-label">Section</span>
+                <button className="icon-button" type="button" aria-label="Previous section" title="Previous section" disabled={selectedSectionIndex <= 0} onClick={() => {
+                  const previous = activeLecture.sections[selectedSectionIndex - 1]
+                  if (previous) navigateToSection(previous.id)
+                }}><ChevronLeft size={16} /></button>
+                <select
+                  aria-label="Jump to section"
+                  value={activeSection?.id ?? ''}
+                  onChange={(event) => navigateToSection(event.target.value)}
+                >
+                  {activeLecture.sections.map((section, index) => (
+                    <option key={section.id} value={section.id}>{String(index + 1).padStart(2, '0')} — {section.title || 'Untitled section'}</option>
+                  ))}
+                </select>
+                <button className="icon-button" type="button" aria-label="Next section" title="Next section" disabled={selectedSectionIndex < 0 || selectedSectionIndex >= activeLecture.sections.length - 1} onClick={() => {
+                  const next = activeLecture.sections[selectedSectionIndex + 1]
+                  if (next) navigateToSection(next.id)
+                }}><ChevronRight size={16} /></button>
+                <span className="section-navigator-count" aria-live="polite">{selectedSectionIndex + 1} / {activeLecture.sections.length}</span>
+              </nav>
+            )}
           </div>
 
           {notice && (
@@ -806,28 +903,92 @@ function App() {
 
           <div className="canvas-scroll">
             <div className="canvas-inner">
-              <div className="lecture-heading">
-                <div className="lecture-heading-overline">
-                  <span className="grade-pill">{activeGrade?.name ?? 'Choose a grade'}</span>
-                  <span className="overline-divider">/</span>
-                  <span>{activeSubject?.name ?? 'Choose a subject'}</span>
-                  <span className="overline-divider">/</span>
-                  <span className="lecture-time"><Clock3 size={13} /> 8 min read</span>
+              <div className={`lecture-heading ${showRoboticsIllustration ? 'has-field-study' : ''}`}>
+                <div className="lecture-intro">
+                  <div className="lecture-heading-overline">
+                    <span className="grade-pill">{activeGrade?.name ?? 'Choose a grade'}</span>
+                    <span className="overline-divider">/</span>
+                    <span>{activeSubject?.name ?? 'Choose a subject'}</span>
+                    <span className="overline-divider">/</span>
+                    <span className="lecture-time">Lecture</span>
+                  </div>
+                  <h1>{activeLecture?.title ?? 'Create a lecture'}</h1>
+                  {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} sections · {currentBlockCount} blocks</p>}
                 </div>
-                <h1>{activeLecture?.title ?? 'Your next great lesson starts here.'}</h1>
-                <p className="lecture-subtitle">
-                  A living lesson canvas. Shape the story, invite a little AI, keep every decision yours.
-                </p>
+                {showRoboticsIllustration && (
+                  <figure className="field-study">
+                    <svg viewBox="0 0 420 300" role="img" aria-labelledby="field-study-title">
+                      <title id="field-study-title">Original exploded axonometric concept of a wheeled educational robot, with chassis, controller and sensor</title>
+                      <defs>
+                        <pattern id="drawing-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#aba79b" /></pattern>
+                        <pattern id="drawing-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v5" stroke="#9e9a8d" strokeWidth=".8" /></pattern>
+                      </defs>
+                      <rect width="420" height="300" fill="var(--drawing)" />
+                      <rect x="16" y="16" width="388" height="268" fill="url(#drawing-dots)" />
+                      <g fill="none" stroke="#9e9a8d" strokeWidth=".8">
+                        <path d="M20 35V20h15m350 0h15v15M20 265v15h15m350 0h15v-15" />
+                        <path d="M68 240 205 160l150 85M205 160V28" strokeDasharray="5 5" />
+                        <path d="M86 252 195 289m-103-41-9 10m106 27 9 6M317 253l64-39m-58 44-9-8m63-31 7-8" />
+                      </g>
+                      <g stroke="#242622" strokeWidth="1.6" strokeLinejoin="round">
+                        <ellipse cx="215" cy="244" rx="119" ry="32" fill="#d7d2c5" stroke="none" opacity=".75" />
+                        <path d="m108 187 101-57 116 66-101 59z" fill="#b5b6aa" />
+                        <path d="m108 187 116 68v12l-116-68z" fill="#8b8f83" />
+                        <path d="m224 255 101-59v12l-101 59z" fill="#666e61" />
+                        <path d="m132 184 77-43 91 52-77 45z" fill="url(#drawing-hatch)" />
+                        <g fill="#242622">
+                          <path d="M92 198c-12 7-10 27 1 35l9 6 14-9v-30l-10-7z" />
+                          <path d="M169 241c-12 7-10 27 1 35l9 6 14-9v-30l-10-7z" />
+                          <path d="M294 216c-12 7-10 27 1 35l9 6 14-9v-30l-10-7z" />
+                          <path d="M335 189c-10 6-8 23 1 30l8 5 12-8v-26l-9-5z" />
+                        </g>
+                        <g fill="#e9e6db">
+                          <ellipse cx="104" cy="217" rx="10" ry="17" transform="rotate(-28 104 217)" />
+                          <ellipse cx="181" cy="260" rx="10" ry="17" transform="rotate(-28 181 260)" />
+                          <ellipse cx="306" cy="235" rx="10" ry="17" transform="rotate(-28 306 235)" />
+                          <ellipse cx="345" cy="203" rx="8" ry="14" transform="rotate(-28 345 203)" />
+                        </g>
+                        <g stroke="#54594d" strokeWidth=".9"><path d="m98 208 12 18m-16-10 20 3m61 32 12 18m-16-10 20 3m109-33 12 18m-16-10 20 3" /></g>
+                        <g stroke="#747a6b" strokeDasharray="3 5" fill="none">
+                          <path d="M120 174v-55M210 122V68M311 183v-55M224 236v-55" />
+                        </g>
+                        <path d="m120 119 89-51 102 60-89 51z" fill="#f7f4eb" />
+                        <path d="m120 119 102 60v10l-102-60z" fill="#bfc1b4" />
+                        <path d="m222 179 89-51v10l-89 51z" fill="#90998a" />
+                        <path d="m146 119 62-35 76 44-62 35z" fill="#d3d8cd" />
+                        <path d="m174 119 35-20 45 26-35 20z" fill="#2b342c" />
+                        <path d="m187 119 22-12 30 18-21 12z" fill="#9da795" />
+                        <g stroke="#f7f4eb" strokeWidth="1"><path d="m177 118 9 5m-4-8 9 5m-4-8 9 5m21 22 9-5m-4 8 9-5m-4 8 9-5" /></g>
+                        <g fill="#e24727">
+                          <path d="m274 129 20-11 8 5-20 12z" />
+                          <path d="m285 134 17-10v8l-17 10z" />
+                          <path d="m146 113 9-5 8 5-9 5z" />
+                        </g>
+                        <path d="m244 83 29-17 36 21-29 17z" fill="#dedfd2" />
+                        <path d="m244 83 36 21v13l-36-21z" fill="#a4a99a" />
+                        <path d="m280 104 29-17v13l-29 17z" fill="#434c40" />
+                        <g fill="#f2d4a0"><ellipse cx="289" cy="102" rx="4" ry="5" transform="rotate(25 289 102)" /><ellipse cx="300" cy="96" rx="4" ry="5" transform="rotate(25 300 96)" /></g>
+                        <path d="M271 112v26M304 101v26" fill="none" stroke="#747a6b" strokeDasharray="3 4" />
+                      </g>
+                      <g fill="none" stroke="#b23a21" strokeWidth="1.2"><path d="M302 86h56V58M177 115H65V91M307 233h51v29" /><circle cx="302" cy="86" r="2.5" fill="#b23a21" /><circle cx="177" cy="115" r="2.5" fill="#b23a21" /><circle cx="307" cy="233" r="2.5" fill="#b23a21" /></g>
+                      <g fill="#373a31" fontFamily="ui-monospace, monospace" fontSize="9" fontWeight="600">
+                        <text x="24" y="36">ASSEMBLY / EXPLODED</text>
+                        <text x="24" y="87">02 / CONTROL</text>
+                        <text x="324" y="51">01 / SENSOR</text>
+                        <text x="321" y="274">03 / DRIVE</text>
+                        <text x="24" y="273">NTS</text>
+                      </g>
+                    </svg>
+                    <figcaption>
+                      <span>PLATE A / ROVER ASSEMBLY</span>
+                      <strong>Concept illustration · not to scale</strong>
+                    </figcaption>
+                  </figure>
+                )}
                 <div className="lecture-meta">
-                  <div className="author-avatar">K</div>
-                  <span>Drafted by <strong>kadee99</strong></span>
-                  <span className="meta-dot">·</span>
-                  <span>Updated just now</span>
+                  <span className="document-label">Teaching notes</span>
                   <span className="meta-spacer" />
-                  <span className="block-count"><Layers3 size={13} /> {currentBlockCount} blocks</span>
-                  <button className="icon-button more-lecture" type="button" aria-label="Lecture options">
-                    <MoreHorizontal size={17} />
-                  </button>
+                  <span className="block-count">{activeLecture?.sections.length ?? 0} sections / {currentBlockCount} blocks</span>
                 </div>
               </div>
 
@@ -837,6 +998,7 @@ function App() {
                     <section
                       className={`lecture-section ${section.id === activeSection?.id ? 'selected-section' : ''}`}
                       key={section.id}
+                      id={`lecture-section-${section.id}`}
                       onClick={() => setActiveSectionId(section.id)}
                     >
                       <div className="section-heading">
@@ -929,7 +1091,7 @@ function App() {
                               </div>
                             )}
                             {block.type === 'divider' && <div className="divider-block"><span>SECTION BREAK</span></div>}
-                            {block.type === 'spacer' && <div className="spacer-block"><span>Breathing room</span></div>}
+                            {block.type === 'spacer' && <div className="spacer-block"><span>Space</span></div>}
                             {section.id === activeSection?.id && (
                               <button className="delete-block" type="button" aria-label="Remove block" onClick={() => deleteBlock(block.id)}>
                                 <X size={14} />
@@ -938,24 +1100,18 @@ function App() {
                           </div>
                         ))}
                         {section.id === activeSection?.id && (
-                          <div className="add-block-row">
-                            <div className="add-menu-wrap">
-                              <button className="add-block-button" type="button" onClick={() => setShowAddMenu((value) => !value)}>
-                                <Plus size={15} /> Add a block <ChevronDown size={13} />
-                              </button>
-                              {showAddMenu && (
-                                <div className="add-block-menu">
-                                  {blockKinds.map(({ type, label, icon: Icon }) => (
-                                    <button type="button" key={type} onClick={() => addBlock(type)}>
-                                      <Icon size={15} /> {label}
-                                    </button>
-                                  ))}
-                                  <button type="button" onClick={() => imageInputRef.current?.click()}><ImagePlus size={15} /> Image</button>
-                                  <button type="button" onClick={captureWorkspace}><Code2 size={15} /> Workspace snippet</button>
-                                </div>
-                              )}
-                            </div>
-                            <span className="add-block-hint">Make this lesson yours</span>
+                          <div className="add-block-row" aria-label="Add content to this section">
+                            <span className="block-insert-label">Add content</span>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('text')}><FilePlus2 size={16} /> Text</button>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('heading')}><BookOpen size={16} /> Heading</button>
+                            <button className="add-block-button" type="button" onClick={openAssetLibrary}><ImagePlus size={16} /> Visual</button>
+                            <details className="layout-blocks">
+                              <summary>Layout</summary>
+                              <div className="layout-block-options">
+                                <button type="button" onClick={() => addBlock('divider')}><MoreHorizontal size={15} /> Divider</button>
+                                <button type="button" onClick={() => addBlock('spacer')}><ArrowDown size={15} /> Space</button>
+                              </div>
+                            </details>
                           </div>
                         )}
                       </div>
@@ -964,11 +1120,10 @@ function App() {
                 </div>
               ) : (
                 <div className="empty-canvas">
-                  <div className="empty-canvas-icon"><BookOpen size={24} /></div>
-                  <h2>This subject is ready for its first lecture.</h2>
-                  <p>Start with a topic. CodnBots will make a clean skeleton—no lesson content is written for you.</p>
-                  <button className="export-button" type="button" onClick={() => setDialog('lecture')}>
-                    <Plus size={15} /> Create a lecture
+                  <h2>{!activeGrade ? 'Start your curriculum' : !activeSubject ? 'Add a subject' : 'No lectures yet'}</h2>
+                  <p>{!activeGrade ? 'Create a grade to organize teaching material.' : !activeSubject ? 'Choose a subject name to start organizing lectures.' : 'Create a lecture from a topic to start editing its sections.'}</p>
+                  <button className="export-button" type="button" onClick={() => setDialog(!activeGrade ? 'grade' : !activeSubject ? 'subject' : 'lecture')}>
+                    <Plus size={15} /> {!activeGrade ? 'Add grade' : !activeSubject ? 'Add subject' : 'Create lecture'}
                   </button>
                 </div>
               )}
@@ -980,79 +1135,74 @@ function App() {
               )}
               <div className="canvas-endnote">
                 <span className="endnote-line" />
-                <span>That’s the canvas so far</span>
+                <span>END OF LECTURE</span>
                 <span className="endnote-line" />
               </div>
               <footer className="canvas-footer">
-                <span>CODNBOTS STANDARD · VERSION 1.0</span>
-                <span>Thoughtfully made for curious minds <span className="footer-spark">✳</span></span>
+                <span>CODNBOTS / FIELD STUDIO</span>
+                <span>END OF WORKING COPY</span>
               </footer>
             </div>
           </div>
         </main>
 
         {assistantOpen ? (
-          <aside className="assistant-panel">
+          <aside id="drafting-desk" className="assistant-panel" aria-label="Drafting desk">
             <div className="assistant-header">
               <div className="assistant-title-wrap">
-                <div className="assistant-logo"><Sparkles size={16} /></div>
-                <div><strong>CodnBots AI</strong><span>Your thoughtful co-writer</span></div>
+                <div><span>SECTION WORKBENCH</span><strong>Drafting<br />desk.</strong></div>
               </div>
               <button className="icon-button" type="button" aria-label="Close AI panel" onClick={() => setAssistantOpen(false)}>
                 <PanelRightClose size={17} />
               </button>
             </div>
-            <div className="assistant-context">
-              <div className="context-header"><span>CONTEXT CHAIN</span><span className="context-active"><span /> ACTIVE</span></div>
-              <div className="context-chain">
-                <div className="context-node"><span className="context-node-icon grade-node"><Layers3 size={13} /></span><span><strong>{activeGrade?.name ?? 'No grade'}</strong><small>{activeGrade?.ageRange ?? 'Choose a grade'}</small></span><CheckCircle2 size={14} /></div>
-                <div className="context-connector" />
-                <div className="context-node"><span className="context-node-icon subject-node"><BookOpen size={13} /></span><span><strong>{activeSubject?.name ?? 'No subject'}</strong><small>Subject scope loaded</small></span><CheckCircle2 size={14} /></div>
-                <div className="context-connector" />
-                <div className="context-node"><span className="context-node-icon history-node"><Clock3 size={13} /></span><span><strong>Previous lectures</strong><small>{activeSubject ? `${getPreviousLectures(activeSubject, activeLecture?.id ?? '').length} lessons remembered` : 'None loaded'}</small></span><CheckCircle2 size={14} /></div>
-                <div className="context-connector" />
-                <div className="context-node"><span className="context-node-icon current-node"><Lightbulb size={13} /></span><span><strong>Current section</strong><small>{activeSection?.title ?? 'Select a section'}</small></span><CheckCircle2 size={14} /></div>
-              </div>
-              <div className="context-note"><Lightbulb size={13} /><span>Ideas stay connected to what your class already knows.</span></div>
-            </div>
+            <details className="assistant-context context-inspector">
+              <summary>Curriculum context</summary>
+              <dl className="context-register">
+                <dt>Grade</dt><dd>{activeGrade?.name ?? 'Not selected'}{activeGrade?.ageRange ? ` · ${activeGrade.ageRange}` : ''}</dd>
+                <dt>Subject</dt><dd>{activeSubject?.name ?? 'Not selected'}</dd>
+                <dt>Earlier lectures</dt><dd>{activeSubject ? getPreviousLectures(activeSubject, activeLecture?.id ?? '').length : 0}</dd>
+                <dt>Section</dt><dd>{activeSection?.title ?? 'Not selected'}</dd>
+              </dl>
+            </details>
             <div className="assistant-focus">
-              <div className="focus-label"><span className="focus-dot" /> WRITING FOR</div>
+              <div className="focus-label">Draft for</div>
               <strong>{activeSection?.title ?? 'Choose a section'}</strong>
               <span>{activeLecture?.title ?? 'Create a lecture to begin'}</span>
             </div>
             <div className="chat-log" aria-live="polite">
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
-                  {message.role === 'assistant' && <div className="chat-avatar"><Sparkles size={12} /></div>}
                   <div className="chat-bubble">
-                    {message.role === 'assistant' && <span className="chat-role">CODNBOTS</span>}
+                    <span className="chat-role">{message.role === 'assistant' ? 'Drafting desk' : 'Your request'}{message.sectionTitle ? ` · ${message.sectionTitle}` : ''}</span>
                     <p>{message.content}</p>
-                    {message.isDemo && <span className="demo-caption">Demo draft · add a provider key for live AI</span>}
-                    {message.role === 'user' && <span className="chat-role you-role">YOU</span>}
+                    {message.isDemo && <span className="demo-caption">Demo · no live model</span>}
                   </div>
                 </div>
               ))}
               {isGenerating && (
                 <div className="chat-message assistant">
-                  <div className="chat-avatar"><Sparkles size={12} /></div>
-                  <div className="chat-bubble thinking"><span className="thinking-dots"><i /><i /><i /></span> Thinking through the context…</div>
+                  <div className="chat-bubble thinking"><LoaderCircle size={14} className="spin" /> Generating draft…</div>
                 </div>
               )}
             </div>
             {draft && (
               <div className="draft-actions">
-                <button type="button" className="insert-draft-button" onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
-                <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
+                {draftTarget && !draftMatchesSection && (
+                  <p className="draft-target-note" role="status">This draft belongs to “{draftTarget.sectionTitle}” in “{draftTarget.lectureTitle}”. Return to that section to insert it.</p>
+                )}
+                <button type="button" className="insert-draft-button" disabled={!draftMatchesSection} onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
+                <button type="button" className="regenerate-button" disabled={isGenerating || !draftMatchesSection} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
             )}
             <div className="prompt-area">
               <form className="prompt-form" onSubmit={requestDraft}>
-                <label className="sr-only" htmlFor="ai-prompt">Ask CodnBots for a section draft</label>
+                <label className="prompt-label" htmlFor="ai-prompt">Draft instructions</label>
                 <textarea
                   id="ai-prompt"
-                  placeholder="Ask for an analogy, explanation, activity…"
+                  placeholder="Describe what this section should explain."
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   rows={3}
@@ -1062,86 +1212,110 @@ function App() {
                     <span /> {apiMode === 'ai' ? 'Live AI' : apiMode === 'offline' ? 'Offline' : 'Demo mode'}
                   </span>
                   <button className="send-prompt" type="submit" disabled={!prompt.trim() || isGenerating || !activeSection} aria-label="Generate draft">
-                    {isGenerating ? <LoaderCircle size={15} className="spin" /> : <Send size={15} />}
+                    {isGenerating ? <LoaderCircle size={15} className="spin" /> : <>Draft <Send size={14} /></>}
                   </button>
                 </div>
               </form>
-              <p className="ai-disclaimer"><WandSparkles size={12} /> AI drafts are a starting point. You’re always the author.</p>
+              <p className="ai-disclaimer">Review drafts before inserting.</p>
             </div>
           </aside>
-        ) : (
-          <button className="open-assistant-tab" type="button" onClick={() => setAssistantOpen(true)}>
-            <Sparkles size={16} /> Open AI
-          </button>
-        )}
+        ) : null}
       </div>
 
+      {!assetPickerOpen && <>
       <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
       <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
+      </>}
 
       {dialog && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null) }}>
+        <ModalSurface labelId="create-title" onDismiss={dismissCreate}>
           <form className="modal-card" onSubmit={submitCreate}>
-            <button className="modal-close icon-button" type="button" aria-label="Close" onClick={() => setDialog(null)}><X size={17} /></button>
-            <div className="modal-icon">{dialog === 'lecture' ? <BookOpen size={18} /> : <Layers3 size={18} />}</div>
-            <span className="modal-eyebrow">CURRICULUM BUILDER</span>
-            <h2>{dialog === 'lecture' ? 'Start with a topic.' : dialog === 'subject' ? 'Add a subject.' : 'Add a grade.'}</h2>
-            <p>
-              {dialog === 'lecture'
-                ? 'We’ll create a useful, empty structure. The ideas inside stay yours.'
-                : dialog === 'subject'
-                  ? `This subject will live inside ${activeGrade?.name ?? 'your curriculum'}.`
-                  : 'Give this grade a name and a helpful age range.'}
-            </p>
+            <button className="modal-close icon-button" type="button" aria-label="Close" onClick={dismissCreate}><X size={17} /></button>
+            <span className="modal-eyebrow">{dialog === 'grade' ? 'Curriculum' : dialog === 'subject' ? activeGrade?.name : `${activeGrade?.name ?? 'Grade'} / ${activeSubject?.name ?? 'Subject'}`}</span>
+            <h2 id="create-title">{dialog === 'lecture' ? 'New lecture' : dialog === 'subject' ? 'New subject' : 'New grade'}</h2>
+            <p>{dialog === 'lecture' ? 'Enter a topic. We’ll create an editable lesson outline without generating its content.' : dialog === 'subject' ? 'Organize lectures under a subject.' : 'Organize subjects by learner grade.'}</p>
             <label className="modal-field">
               <span>{dialog === 'lecture' ? 'Lecture topic' : dialog === 'subject' ? 'Subject name' : 'Grade name'}</span>
-              <input autoFocus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? 'e.g. Build a robot that senses its world' : dialog === 'subject' ? 'e.g. Robotics' : 'e.g. Grade 9'} required />
+              <input data-initial-focus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? 'e.g. Build a robot that senses its world' : dialog === 'subject' ? 'e.g. Robotics' : 'e.g. Grade 9'} required />
             </label>
             {dialog !== 'lecture' && (
               <label className="modal-field">
-                <span>{dialog === 'grade' ? 'Age range' : 'What will learners explore?'}</span>
+                <span>{dialog === 'grade' ? 'Age range' : 'Subject description'} <small>(optional)</small></span>
                 <input value={formDetail} onChange={(event) => setFormDetail(event.target.value)} placeholder={dialog === 'grade' ? 'e.g. 14–15 years' : 'A short subject description'} />
               </label>
             )}
             <div className="modal-actions">
-              <button type="button" className="cancel-button" onClick={() => setDialog(null)}>Not now</button>
-              <button type="submit" className="export-button"><Plus size={15} /> {dialog === 'lecture' ? 'Create skeleton' : 'Add to curriculum'}</button>
+              <button type="button" className="cancel-button" onClick={dismissCreate}>Cancel</button>
+              <button type="submit" className="export-button" disabled={!formName.trim()}>{dialog === 'lecture' ? 'Create lecture' : dialog === 'subject' ? 'Add subject' : 'Add grade'}</button>
             </div>
           </form>
-        </div>
+        </ModalSurface>
       )}
 
       {assetPickerOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetPickerOpen(false) }}>
+        <ModalSurface labelId="assets-title" onDismiss={() => setAssetPickerOpen(false)}>
           <div className="asset-modal">
             <div className="asset-modal-header">
-              <div><span className="modal-eyebrow">YOUR MEDIA</span><h2>Asset library</h2><p>Reuse visuals from this workspace, or add a new one.</p></div>
+              <div><span className="modal-eyebrow">Lecture media</span><h2 id="assets-title">Asset library</h2><p>Insert an image or a static workspace capture into your lecture.</p></div>
               <button className="icon-button" type="button" aria-label="Close asset library" onClick={() => setAssetPickerOpen(false)}><X size={18} /></button>
             </div>
-            <button className="asset-upload-button" type="button" onClick={() => imageInputRef.current?.click()}><ImagePlus size={16} /> Upload an image</button>
-            {workspace.mediaAssets.length ? (
-              <div className="asset-grid">
-                {workspace.mediaAssets.map((asset) => (
-                  <button className="asset-card" type="button" key={asset.id} onClick={() => insertAsset(asset)}>
-                    <img src={asset.src} alt="" />
-                    <span>{asset.name}</span>
-                    <small>{asset.kind === 'snippet' ? 'Workspace snapshot' : 'Image'}</small>
-                  </button>
-                ))}
-              </div>
+            <div className="asset-destination"><span>Insert into</span><strong>{activeSection?.title ?? 'No section selected'}</strong></div>
+            <div className="asset-source-list">
+              <button type="button" className="asset-source" disabled={!activeSection} onClick={() => imageInputRef.current?.click()}>
+                <ImagePlus size={22} /><span><strong>Upload image</strong><small>Photos, diagrams or illustrations</small></span><ChevronRight size={16} />
+              </button>
+              <button type="button" className="asset-source" disabled={!activeSection} onClick={captureWorkspace}>
+                <Code2 size={22} /><span><strong>Capture workspace</strong><small>Take a static image of an open robotics or coding workspace</small></span><ChevronRight size={16} />
+              </button>
+              <button type="button" className="asset-source" disabled={!activeSection} onClick={() => snippetInputRef.current?.click()}>
+                <FileImage size={22} /><span><strong>Upload workspace screenshot</strong><small>Use an existing screenshot as a build-stage illustration</small></span><ChevronRight size={16} />
+              </button>
+            </div>
+            {notice && <p className="asset-feedback" role="status">{notice}</p>}
+            <div className="asset-library-heading"><h3>Robotics component reference</h3><span>{visiblePlates.length} / {roboticsPlates.length}</span></div>
+            <p className="plate-description">Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.</p>
+            <div className="plate-filters">
+              <label className="asset-search">Search robotics diagrams<input type="search" value={plateQuery} onChange={(event) => setPlateQuery(event.target.value)} placeholder="e.g. servo, gear or sensor" /></label>
+              <label className="asset-search">Category<select aria-label="Category" value={plateCategory} onChange={(event) => setPlateCategory(event.target.value as PlateCategory | 'All')}>
+                <option value="All">All categories</option>
+                {plateCategories.map(category => <option key={category}>{category}</option>)}
+              </select></label>
+            </div>
+            {visiblePlates.length === 0 && <p className="asset-empty" role="status">No matching robotics diagrams. Try another term or category.</p>}
+            <div className="plate-grid">
+              {visiblePlates.map((plate) => (
+                <button className="plate-card" key={plate.id} type="button" disabled={!activeSection || plateBusy} onClick={() => void insertPlate(plate)}>
+                  <img src={platePreview(plate)} alt={plate.alt} />
+                  <span><small className="plate-category">{plate.category}</small><strong>{plate.title}</strong><span className="plate-insert">{plateBusy ? 'Preparing…' : 'Insert diagram'} <Plus size={13} /></span></span>
+                </button>
+              ))}
+            </div>
+            <div className="asset-library-heading"><h3>Saved visuals</h3><span>{workspace.mediaAssets.length}</span></div>
+            {workspace.mediaAssets.length > 0 ? (
+              <>
+                <label className="asset-search">Find a saved visual<input type="search" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} placeholder="Search by filename or type" /></label>
+                <div className="asset-grid">
+                  {workspace.mediaAssets.filter((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())).map((asset) => (
+                    <button className="asset-card" type="button" key={asset.id} disabled={!activeSection} onClick={() => insertAsset(asset)}>
+                      <img src={asset.src} alt="" />
+                      <span>{asset.name}</span>
+                      <small>{asset.kind === 'snippet' ? 'Workspace snapshot' : 'Image'}</small>
+                      <span className="asset-insert-label">Insert <Plus size={12} /></span>
+                    </button>
+                  ))}
+                </div>
+                {!workspace.mediaAssets.some((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())) && <p className="asset-empty">No matching visuals. Try another search.</p>}
+              </>
             ) : (
-              <div className="asset-empty"><FileImage size={22} /><strong>Your library is waiting.</strong><span>Uploaded images and workspace captures will be ready to reuse here.</span></div>
+              <p className="asset-empty">No saved visuals yet. Add an image or capture a workspace to start your library.</p>
             )}
+            <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
+            <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
           </div>
-        </div>
+        </ModalSurface>
       )}
 
-      <div className="section-location" aria-live="polite">
-        <button type="button" aria-label="Previous section" disabled={selectedSectionIndex <= 0} onClick={() => activeLecture?.sections[selectedSectionIndex - 1] && setActiveSectionId(activeLecture.sections[selectedSectionIndex - 1].id)}><ChevronLeft size={14} /></button>
-        <span>{selectedSectionIndex >= 0 ? `${selectedSectionIndex + 1} / ${activeLecture?.sections.length ?? 0}` : '—'}</span>
-        <button type="button" aria-label="Next section" disabled={!activeLecture || selectedSectionIndex >= activeLecture.sections.length - 1} onClick={() => activeLecture?.sections[selectedSectionIndex + 1] && setActiveSectionId(activeLecture.sections[selectedSectionIndex + 1].id)}><ChevronRight size={14} /></button>
-      </div>
-    </div>
+     </div>
   )
 }
 
