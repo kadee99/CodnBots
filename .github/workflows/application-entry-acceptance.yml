@@ -7,6 +7,8 @@ on:
       - 'src/WorkspaceDashboard.tsx'
       - 'src/workspace-dashboard.css'
       - 'src/workspace-overview*'
+      - 'src/workspace-backup*'
+      - 'src/storage.ts'
       - 'src/App.tsx'
       - 'src/welcome.css'
       - 'src/entry-route*'

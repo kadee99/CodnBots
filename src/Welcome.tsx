@@ -78,6 +78,7 @@ export function Welcome() {
             <h1>Make the next<br className="welcome-desktop-break"/> lesson <em>work.</em></h1>
             <p className="welcome-lede">A place to build clear, hands-on robotics and coding lessons. Organize your curriculum, draft one section at a time, and keep the teaching decisions in your hands.</p>
             <a className="welcome-primary" href="/">Open local Studio <ArrowRight size={22} aria-hidden="true"/></a>
+            <a className="welcome-overview-link" href="/workspace">Browse workspace <ArrowRight size={16} aria-hidden="true"/></a>
             <p className="welcome-local-note">Local demo · No account required. Saved lectures stay in this browser. A configured AI provider receives drafting context; otherwise drafts use demo mode.</p>
           </div>
           <figure className="welcome-figure">

@@ -19,7 +19,7 @@
 - No shared persistence, account roles, migration, production auth, complete storage recovery, platform import or final visual approval.
 
 ## Checks run
-- Pending: npm ci, npm run lint, npm test, npm run build and python tests/entry_acceptance.py.
+- At `92a20e45`, [quality gate 47867637431](https://github.com/kadee99/CondBots/actions/runs/47867637431) passed npm ci (0 reported vulnerabilities), npm run lint (0 warnings/errors), npm test (56/56 across 7 files), npm run build. [Browser run 47867637399](https://github.com/kadee99/CondBots/actions/runs/47867637399) failed to locate the exact accessible Grade label. Added explicit aria-label, preserved the exact browser assertion and added mobile-visible workspace entry. Retest pending.
 
 ## Decisions and context
 - Read-only overview uses current seed for fresh browsers and saved local data otherwise. No fabricated analytics or progress metrics.

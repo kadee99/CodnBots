@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowRight, BookOpen, Layers3, Search, FileImage } from 'lucide-react'
+import { ArrowRight, BookOpen, Layers3, Search, FileImage, Download } from 'lucide-react'
 import { loadWorkspace } from './storage'
+import { createWorkspaceBackup } from './workspace-backup'
 import { filterLectures, lectureHref, summarizeWorkspace } from './workspace-overview'
 import './welcome.css'
 import './workspace-dashboard.css'
@@ -22,8 +23,29 @@ export function WorkspaceDashboard() {
   const [loaded] = useState(readOverview)
   const [query, setQuery] = useState('')
   const [grade, setGrade] = useState('')
+  const [backupNotice, setBackupNotice] = useState('')
   const overview = loaded.overview
   const matches = overview ? filterLectures(overview.entries, query, grade) : []
+  function downloadBackup() {
+    try {
+      const file = createWorkspaceBackup(localStorage)
+      const url = URL.createObjectURL(new Blob([file.content], { type: file.mimeType }))
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = file.filename
+      document.body.append(anchor)
+      try {
+        anchor.click()
+        setBackupNotice(file.raw ? 'Raw data download requested. Keep this file private; it is not a validated backup.' : 'Backup download requested. Keep this file private.')
+      } finally {
+        anchor.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+    } catch {
+      setBackupNotice('Could not prepare a backup. Your browser storage has not been changed.')
+    }
+  }
+
   return (
     <div className="welcome-page workspace-dashboard">
       <a className="welcome-skip" href="#workspace-main">Skip to content</a>
@@ -53,7 +75,7 @@ export function WorkspaceDashboard() {
             <div className="workspace-index-head"><div><p className="welcome-kicker">01 / CURRICULUM</p><h2 id="lecture-index-title">Lecture index</h2></div><p role="status">{matches.length} of {overview.entries.length} lectures · Recent first</p></div>
             <div className="workspace-filters">
               <label>Search lectures<span className="workspace-search"><Search size={17} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Title, subject or grade"/></span></label>
-              <label>Grade<select value={grade} onChange={event => setGrade(event.target.value)}><option value="">All grades</option>{overview.grades.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
+              <label>Grade<select aria-label="Grade" value={grade} onChange={event => setGrade(event.target.value)}><option value="">All grades</option>{overview.grades.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
             </div>
             {matches.length ? <ul className="workspace-lecture-list">
               {matches.map((entry, index) => <li key={lectureHref(entry)}><a href={lectureHref(entry)}>
@@ -69,6 +91,11 @@ export function WorkspaceDashboard() {
             </div>}
           </section>
         </> : <section className="workspace-error" role="alert"><h2>Workspace unavailable.</h2><p>Saved data could not be read safely. This dashboard has not changed it. Do not reset browser storage; preserve a copy and resolve recovery before opening the editor.</p><a href="/welcome">Return to welcome <ArrowRight size={17} aria-hidden="true"/></a></section>}
+        <section className="workspace-backup" aria-labelledby="workspace-backup-title">
+          <div><p className="welcome-kicker">02 / PORTABLE DATA</p><h2 id="workspace-backup-title">Keep a local copy.</h2><p>{loaded.error ? 'Preserve the exact stored text without attempting to repair it.' : 'Download all saved grades, subjects, lectures and embedded visuals in one versioned JSON file.'} This file may contain private lesson content. Keep it secure. No upload or restore is performed.</p></div>
+          <button type="button" className="workspace-backup-button" onClick={downloadBackup}>{loaded.error ? 'Download raw saved data' : 'Download workspace backup'} <Download size={18} aria-hidden="true"/></button>
+          {backupNotice && <p className="workspace-backup-notice" role="status">{backupNotice}</p>}
+        </section>
         <aside className="welcome-boundary" aria-label="Local storage limitations"><strong>Local preview</strong><p>This index reads browser-local curriculum data. Sample lectures appear in a new browser; no account, shared storage or production permissions are connected.</p></aside>
       </main>
       <footer className="welcome-footer"><span>CODNBOTS / FIELD STUDIO</span><span>CURRICULUM INDEX · LOCAL PREVIEW</span></footer>

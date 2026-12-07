@@ -1,5 +1,6 @@
 """Check the optional entry page and the real Studio on the compiled app."""
 import os
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -38,7 +39,7 @@ with sync_playwright() as p:
             assert page.request.get(URL + "/api/ai/status").json() == {"mode": "demo", "status": "not-configured"}
             page.go_back()
             expect(page.get_by_role("heading", level=1)).to_contain_text("lesson")
-            page.goto(URL + "/workspace")
+            page.get_by_role("link", name="Browse workspace", exact=True).click()
             expect(page.get_by_role("heading", level=1)).to_have_text("Your workspace.")
             expect(page.get_by_role("heading", name="Lecture index")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"Dashboard overflow at {width}px"
@@ -61,16 +62,29 @@ with sync_playwright() as p:
             print(f"PASS entry, workspace, filters, exact lecture link and return navigation at {width}px", flush=True)
             print(f"PASS entry, keyboard, Studio, reload/back and API checks at {width}px", flush=True)
             context.close()
-        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         page = context.new_page()
         page.goto(URL + "/workspace")
         page.locator(".workspace-lecture-list a").filter(has_text="Motors, motion").click()
+        prompt = page.get_by_label("Ask CodnBots for a section draft")
+        prompt.fill("Unsent acceptance prompt")
+        expect(page.get_by_role("button", name="Workspace dashboard")).to_be_disabled()
+        prompt.fill("")
+        expect(page.get_by_role("button", name="Workspace dashboard")).to_be_enabled()
         # The original editor writes updatedAt when content changes. Observe a real edit and saved state.
         text = page.get_by_label("Lecture text").first
         text.fill("Dashboard acceptance: locally edited lesson.")
         expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
         page.get_by_role("button", name="Workspace dashboard").click()
         expect(page.locator(".workspace-lecture-list li").first).to_contain_text("Motors, motion")
+        before = page.evaluate("localStorage.getItem('codnbots-workspace-v1')")
+        with page.expect_download() as event:
+            page.get_by_role("button", name="Download workspace backup").click()
+        backup = json.loads(Path(event.value.path()).read_text())
+        assert event.value.suggested_filename == "codnbots-workspace-backup.json"
+        assert backup["format"] == "codnbots-workspace-backup" and backup["schemaVersion"] == "1.0"
+        assert backup["source"] == "browser-local" and backup["workspace"] == json.loads(before)
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == before
         page.locator(".workspace-lecture-list a").first.click()
         expect(page.get_by_label("Lecture text").first).to_have_value("Dashboard acceptance: locally edited lesson.")
         page.goto(URL + "/?grade=grade-8&subject=robotics&lecture=missing")
@@ -79,7 +93,7 @@ with sync_playwright() as p:
         print("PASS actual saved edit, recent ordering, reopen and stale-link fallback", flush=True)
         context.close()
 
-        context = browser.new_context()
+        context = browser.new_context(accept_downloads=True)
         page = context.new_page()
         page.goto(URL + "/workspace")
         empty = '{"grades":[],"mediaAssets":[]}'
@@ -91,8 +105,12 @@ with sync_playwright() as p:
         page.reload()
         expect(page.get_by_role("alert")).to_contain_text("Workspace unavailable.")
         assert page.locator(".workspace-lecture-list a").count() == 0
+        with page.expect_download() as event:
+            page.get_by_role("button", name="Download raw saved data").click()
+        assert event.value.suggested_filename == "codnbots-workspace-unreadable.txt"
+        assert Path(event.value.path()).read_text() == malformed
         assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == malformed
-        print("PASS empty and malformed storage without dashboard writes", flush=True)
+        print("PASS empty and malformed storage, exact raw backup without dashboard writes", flush=True)
         context.close()
     finally:
         browser.close()

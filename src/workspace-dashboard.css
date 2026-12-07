@@ -38,3 +38,13 @@
 .workspace-dashboard .welcome-boundary { margin:0 0 35px; }
 @media(max-width:720px) { .workspace-intro { align-items:start;flex-direction:column;padding-top:34px; } .workspace-intro .welcome-primary { width:auto; } .workspace-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .workspace-stats div:nth-child(3) { border-left:0;padding-left:0; } .workspace-stats div:nth-child(n+3) { border-top:1px solid var(--entry-line); } .workspace-index-head { align-items:start;flex-direction:column;gap:8px; } .workspace-lecture-list a { grid-template-columns:24px minmax(0,1fr) 20px;gap:10px; } .workspace-lecture-meta { grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;text-align:left;gap:12px; } .workspace-lecture-list a>svg { grid-column:3;grid-row:1; } }
 @media(max-width:480px) { .workspace-filters { grid-template-columns:1fr; } .workspace-intro h1 { font-size:48px; } .workspace-stats dd { font-size:38px; } .workspace-lecture-copy strong { font-size:17px; } }
+
+.workspace-backup { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 28px;border-top:1px solid var(--entry-line);padding:25px 0 30px; }
+.workspace-backup .welcome-kicker { margin-bottom:8px; }
+.workspace-backup h2 { font-size:27px;letter-spacing:-.045em;margin:0 0 12px; }
+.workspace-backup p:not(.welcome-kicker) { max-width:700px;margin:0;color:var(--entry-muted);font-size:14px;line-height:1.6; }
+.workspace-backup-button { min-height:48px;display:inline-flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid var(--entry-ink);background:var(--entry-paper);padding:12px 16px;font-weight:700;color:var(--entry-ink);cursor:pointer; }
+.workspace-backup-button:hover { background:#e8e7da; }
+.workspace-backup-button:focus-visible { outline:3px solid var(--entry-signal);outline-offset:3px; }
+.workspace-backup .workspace-backup-notice { grid-column:1/-1; }
+@media(max-width:720px) { .workspace-backup { grid-template-columns:minmax(0,1fr); } .workspace-backup-button { justify-self:start;max-width:100%; } }
