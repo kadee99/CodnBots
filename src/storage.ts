@@ -1,7 +1,7 @@
 import type { WorkspaceState } from './domain'
 import { starterWorkspace } from './seed'
 
-const STORAGE_KEY = 'codnbots-workspace-v1'
+export const STORAGE_KEY = 'codnbots-workspace-v1'
 
 export function loadWorkspace(): WorkspaceState {
   const raw = localStorage.getItem(STORAGE_KEY)

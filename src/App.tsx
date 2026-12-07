@@ -45,6 +45,7 @@ import {
 } from './domain'
 import { starterWorkspace } from './seed'
 import { loadWorkspace, saveWorkspace } from './storage'
+import { resolveStudioSelection } from './workspace-overview'
 import './App.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
@@ -136,18 +137,13 @@ function resizeImage(file: File): Promise<string> {
 function App() {
   const [initial] = useState(initializeWorkspace)
   const [workspace, setWorkspace] = useState(initial.workspace)
-  const [activeGradeId, setActiveGradeId] = useState(initial.workspace.grades[0]?.id ?? '')
-  const [activeSubjectId, setActiveSubjectId] = useState(
-    initial.workspace.grades[0]?.subjects[0]?.id ?? '',
-  )
-  const [activeLectureId, setActiveLectureId] = useState(
-    initial.workspace.grades[0]?.subjects[0]?.lectures.at(-1)?.id ?? '',
-  )
-  const [activeSectionId, setActiveSectionId] = useState(
-    initial.workspace.grades[0]?.subjects[0]?.lectures.at(-1)?.sections[0]?.id ?? '',
-  )
+  const [selection] = useState(() => resolveStudioSelection(initial.workspace, window.location.search))
+  const [activeGradeId, setActiveGradeId] = useState(selection.gradeId)
+  const [activeSubjectId, setActiveSubjectId] = useState(selection.subjectId)
+  const [activeLectureId, setActiveLectureId] = useState(selection.lectureId)
+  const [activeSectionId, setActiveSectionId] = useState(selection.sectionId)
   const [saveState, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
-  const [notice, setNotice] = useState(initial.error)
+  const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(true)
   const [showAddMenu, setShowAddMenu] = useState(false)
@@ -198,14 +194,14 @@ function App() {
       try {
         saveWorkspace(workspace)
         setSaveState('saved')
-        if (!initial.error) setNotice('')
+        if (!initial.error && !selection.unavailable) setNotice('')
       } catch {
         setSaveState('error')
         setNotice('Autosave is unavailable. Export a copy of your lecture before leaving.')
       }
     }, 350)
     return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error])
+  }, [workspace, initial.error, selection.unavailable])
 
   useEffect(() => {
     let active = true
@@ -655,7 +651,7 @@ function App() {
             {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
             {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
           </span>
-          <button className="avatar-button" type="button" title="Project lead: kadee99">K</button>
+          <button className="avatar-button" type="button" aria-label="Workspace dashboard" title={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() ? 'Finish saving or insert your draft before returning' : 'Workspace dashboard'} disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim()} onClick={() => window.location.assign('/workspace')}><Layers3 size={16} aria-hidden="true" /></button>
         </div>
       </header>
 
