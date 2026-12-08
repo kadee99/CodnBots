@@ -330,3 +330,9 @@
 .program-snapshot-preview p { font-size:12px;line-height:1.5;margin:0;color:var(--muted); }
 .program-snapshot-preview img { width:100%;height:auto;display:block;border:1px solid var(--rule); }
 .program-snapshot-preview .export-button { justify-self:start; }
+
+.studio-quick-create,.studio-lab-launch{font-size:12px!important;white-space:nowrap}
+.studio-quick-create{border-color:var(--rule)}
+.create-guide{border-left:3px solid var(--signal);padding:8px 12px;background:var(--rail)}
+.studio-recovery{max-width:720px;margin:48px auto;padding:24px;background:var(--paper);line-height:1.6}
+.studio-recovery a{color:var(--signal);font-weight:700}

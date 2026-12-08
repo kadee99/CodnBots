@@ -73,19 +73,42 @@ export function filterLectures(entries: LectureEntry[], query: string, gradeId: 
     words.every(word => [entry.title, entry.gradeName, entry.subjectName].join(' ').toLowerCase().includes(word)))
 }
 
-export function lectureHref(entry: Pick<LectureEntry, 'gradeId' | 'subjectId' | 'lectureId'>): string {
-  return '/studio?' + new URLSearchParams({ grade: entry.gradeId, subject: entry.subjectId, lecture: entry.lectureId }).toString()
+export type LectureDestination = Pick<LectureEntry, 'gradeId' | 'subjectId' | 'lectureId'> & { sectionId?: string }
+
+export function lectureDestinationHref(path: '/studio' | '/block-lab', entry: LectureDestination, capture = false): string {
+  const params = new URLSearchParams({ grade: entry.gradeId, subject: entry.subjectId, lecture: entry.lectureId })
+  if (entry.sectionId) params.set('section', entry.sectionId)
+  if (path === '/studio' && capture && entry.sectionId) params.set('capture', 'program')
+  return path + '?' + params.toString()
+}
+
+export function lectureHref(entry: LectureDestination): string {
+  return lectureDestinationHref('/studio', entry)
+}
+
+export function exactLectureDestination(workspace: WorkspaceState, search: string) {
+  const params = new URLSearchParams(search)
+  const grade = workspace.grades.find(item => item.id === params.get('grade'))
+  const subject = grade?.subjects.find(item => item.id === params.get('subject'))
+  const lecture = subject?.lectures.find(item => item.id === params.get('lecture'))
+  const section = lecture?.sections.find(item => item.id === params.get('section'))
+  return grade && subject && lecture && section ? {
+    gradeId: grade.id, subjectId: subject.id, lectureId: lecture.id, sectionId: section.id,
+    lectureTitle: lecture.title, sectionTitle: section.title,
+  } : null
 }
 
 export function resolveStudioSelection(workspace: WorkspaceState, search: string) {
   const params = new URLSearchParams(search)
-  const requested = ['grade', 'subject', 'lecture'].some(key => params.has(key))
+  const requested = ['grade', 'subject', 'lecture', 'section'].some(key => params.has(key))
   const grade = workspace.grades.find(item => item.id === params.get('grade'))
   const subject = grade?.subjects.find(item => item.id === params.get('subject'))
   const lecture = subject?.lectures.find(item => item.id === params.get('lecture'))
+  const requestedSection = params.has('section')
+  const section = lecture?.sections.find(item => item.id === params.get('section'))
   const valid = !!grade && !!subject && !!lecture
   const selectedGrade = valid ? grade : workspace.grades[0]
   const selectedSubject = valid ? subject : selectedGrade?.subjects[0]
   const selectedLecture = valid ? lecture : selectedSubject?.lectures.at(-1)
-  return { gradeId: selectedGrade?.id ?? '', subjectId: selectedSubject?.id ?? '', lectureId: selectedLecture?.id ?? '', sectionId: selectedLecture?.sections[0]?.id ?? '', unavailable: requested && !valid }
+  return { gradeId: selectedGrade?.id ?? '', subjectId: selectedSubject?.id ?? '', lectureId: selectedLecture?.id ?? '', sectionId: (valid && section ? section.id : selectedLecture?.sections[0]?.id) ?? '', unavailable: requested && (!valid || (requestedSection && !section)) }
 }

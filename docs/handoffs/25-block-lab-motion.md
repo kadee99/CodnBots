@@ -16,7 +16,7 @@
 - npm ci; npm run dev; /block-lab and / for preview.
 
 ## Checks run
-- Initial head e5e3f7dd: npm ci (0 reported vulnerabilities), npm run lint, npm test (80/80), npm run build, application entry and Studio browser suites all passed (47907966332, 47907966380, 47907966357). Local program files at dcf68a30 passed npm ci (0 reported vulnerabilities), lint, 86/86 tests, build, 15 entry checks and 13 Studio checks (48118422635, 48118422560, 48118422553). New snapshot checks pending.
+- Initial head e5e3f7dd: npm ci (0 reported vulnerabilities), npm run lint, npm test (80/80), npm run build, application entry and Studio browser suites all passed (47907966332, 47907966380, 47907966357). Local program files at dcf68a30 passed npm ci (0 reported vulnerabilities), lint, 86/86 tests, build, 15 entry checks and 13 Studio checks (48118422635, 48118422560, 48118422553). Snapshot e0e48bd6: 91/91 tests and both browser suites passed (48126501631, 48126501581, 48126501564).
 
 ## Decisions and context
 - User explicitly requested executable block coding and richer landing motion. Grid model chosen as local safe prototype, no actual device or platform assumptions.
@@ -30,3 +30,5 @@
 
 ## How the next contributor can continue
 - Keep interpreter bounded and pure. Add actual kit adapter only after contract approval; preserve separate teaching plates.
+
+- Connected workflow: from Studio, Block Lab retains the source section; Save & preview checks the program, exact destination and local save before returning to that section's snapshot preview. Explicit insertion remains required. Shared navigation and guided lesson creation documented in 6-unified-app-preview.md. New CI pending.

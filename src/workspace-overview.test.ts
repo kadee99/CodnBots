@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { starterWorkspace } from './seed'
-import { filterLectures, lectureHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
+import { exactLectureDestination, filterLectures, lectureDestinationHref, lectureHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
 
 describe('read-only local workspace overview', () => {
   it('derives counts and orders lectures by timestamp without mutating workspace', () => {
@@ -37,5 +37,26 @@ describe('read-only local workspace overview', () => {
   })
   it('encodes nontrivial identifiers instead of treating them as URL syntax', () => {
     expect(new URL(lectureHref({ gradeId: 'a & b', subjectId: 'q?', lectureId: 'a#b' }), 'https://example.test').searchParams.get('lecture')).toBe('a#b')
+  })
+})
+
+describe('section-aware Studio and Block Lab navigation', () => {
+  it('round trips the exact nondefault section without accepting arbitrary destinations', () => {
+    const lecture = starterWorkspace.grades[0].subjects[0].lectures[1]
+    const target = { gradeId: 'grade-7', subjectId: 'robotics', lectureId: lecture.id, sectionId: lecture.sections[1].id }
+    const href = lectureDestinationHref('/block-lab', target)
+    const search = new URL(href, 'https://example.test').search
+    expect(exactLectureDestination(starterWorkspace, search)).toMatchObject(target)
+    expect(resolveStudioSelection(starterWorkspace, search)).toMatchObject({...target, unavailable:false})
+    const capture = new URL(lectureDestinationHref('/studio', target, true), 'https://example.test')
+    expect(capture.pathname).toBe('/studio')
+    expect(capture.searchParams.get('capture')).toBe('program')
+    expect(capture.searchParams.get('section')).toBe(target.sectionId)
+  })
+  it('rejects a stale section as an exact return destination, with a visible fallback for Studio', () => {
+    const search = '?grade=grade-7&subject=robotics&lecture=lecture-active&section=missing'
+    expect(exactLectureDestination(starterWorkspace, search)).toBeNull()
+    expect(resolveStudioSelection(starterWorkspace, search)).toMatchObject({ lectureId:'lecture-active', sectionId:'section-idea', unavailable:true })
+    expect(exactLectureDestination(starterWorkspace, '?return=https://example.test')).toBeNull()
   })
 })

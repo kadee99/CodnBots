@@ -33,3 +33,10 @@
 
 ## How the next contributor can continue
 - Preserve original PRs for independent comparison. Resolve final integration and main merge separately.
+
+## Connected workflow increment
+- Shared responsive navigation across home, workspace, Studio and Block Lab, explicit active-page state. Studio page switching respects save/draft/modal guards.
+- Landing quick-start cards and dashboard/Studio new-lecture action. Empty curriculum guides grade → subject → lecture; existing curriculum shows the creation destination.
+- Studio → Block Lab passes validated grade/subject/lecture/section IDs, Save & preview returns to the exact section and opens the existing snapshot preview. No auto-insertion or arbitrary return URL. Invalid target remains local and explicit.
+- Studio validates saved workspace before editing; unreadable data opens recovery guidance and is not autosaved over. No production restore/migration or comprehensive concurrency guarantee.
+- Prior snapshot head e0e48bd6: 91/91 tests, quality gate 48126501631, entry 48126501581 and Studio 48126501564 all green. New workflow CI pending. No main merge, teammate branch changes or final visual approval.

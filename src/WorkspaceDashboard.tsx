@@ -1,3 +1,4 @@
+import { ApplicationNav } from './ApplicationNav'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { ArrowRight, BookOpen, Layers3, Search, FileImage, Download } from 'lucide-react'
 import { loadWorkspace } from './storage'
@@ -91,15 +92,12 @@ export function WorkspaceDashboard() {
           <span className="welcome-mark" aria-hidden="true"><span/><span/><span/></span>
           <span>CODNBOTS <small>FIELD STUDIO</small></span>
         </a>
-        <nav aria-label="Application navigation">
-          <a href="/workspace" aria-current="page">Workspace</a>
-          {!loaded.error && <a className="welcome-nav-open" href="/studio">Open Studio <ArrowRight size={17} aria-hidden="true"/></a>}
-        </nav>
+        <ApplicationNav current="workspace" studioUnavailable={loaded.error}/>
       </header>
       <main id="workspace-main" tabIndex={-1}>
         <section className="workspace-intro">
           <div><p className="welcome-kicker"><span/> LOCAL WORKSPACE / CURRICULUM INDEX</p><h1>Your workspace<span>.</span></h1><p>Find a lecture, continue a lesson, or open Studio to organize your curriculum.</p></div>
-          {!loaded.error && <a className="welcome-primary" href="/studio">Open Studio <ArrowRight size={20} aria-hidden="true"/></a>}
+          {!loaded.error && <div className="workspace-quick-actions"><a className="welcome-primary" href="/studio?new=1">Create new lecture <ArrowRight size={20} aria-hidden="true"/></a><a className="welcome-overview-link" href="/studio">Open Studio</a><a className="welcome-overview-link" href="/block-lab">Build a robot program</a></div>}
         </section>
         {overview ? <>
           <dl className="workspace-stats" aria-label="Workspace totals">

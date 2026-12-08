@@ -1,5 +1,8 @@
+import { ApplicationNav } from './ApplicationNav'
+import { exactLectureDestination, lectureDestinationHref, summarizeWorkspace } from './workspace-overview'
+import { loadWorkspace } from './storage'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, ArrowRight, Download, Play, Square, RotateCcw } from 'lucide-react'
+import { ArrowRight, Download, Play, Square, RotateCcw } from 'lucide-react'
 import { commands, exampleProgram, simulate, START, OBSTACLES, GRID_SIZE, type RobotBlock, type Command, type Frame } from './robot-program'
 import { MAX_PROGRAM_BYTES, PROGRAM_KEY, parseProgram, readSavedProgram, saveProgram, serializeProgram } from './robot-program-storage'
 import './robot-lab.css'
@@ -18,6 +21,16 @@ export function RobotLab() {
   const [reading, setReading] = useState(false)
   const importRequest = useRef(0)
   const dirty = serializeProgram(blocks) !== baseline
+  const leavingAfterSave = useRef(false)
+  const [returnTarget] = useState(() => {
+    try {
+      const workspace = loadWorkspace()
+      summarizeWorkspace(workspace)
+      return exactLectureDestination(workspace, window.location.search)
+    } catch { return null }
+  })
+  const requestedTarget = new URLSearchParams(window.location.search).has('section')
+  const returnHref = returnTarget ? lectureDestinationHref('/studio', returnTarget) : '/studio'
   const [frames, setFrames] = useState<Frame[]>([])
   const [cursor, setCursor] = useState(0)
   const [running, setRunning] = useState(false)
@@ -36,7 +49,7 @@ export function RobotLab() {
   }, [running, cursor, frames.length])
   useEffect(() => {
     if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    const warn = (event: BeforeUnloadEvent) => { if (leavingAfterSave.current) return; event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
@@ -72,7 +85,22 @@ export function RobotLab() {
     try {
       const raw = saveProgram(localStorage, blocks, savedRaw)
       setSavedRaw(raw); setBaseline(raw); setStorageNotice('Program saved in this browser.')
-    } catch (cause) { setStorageNotice(cause instanceof Error ? cause.message : 'Save failed. Download your program instead.') }
+      return true
+    } catch (cause) { setStorageNotice(cause instanceof Error ? cause.message : 'Save failed. Download your program instead.'); return false }
+  }
+
+  function saveAndReturn() {
+    if (!returnTarget || running || initial.issue) return
+    try {
+      if (!blocks.length) throw new Error('Add at least one block before preparing a lecture snapshot.')
+      simulate(blocks)
+      const workspace = loadWorkspace()
+      summarizeWorkspace(workspace)
+      if (!exactLectureDestination(workspace, window.location.search)) throw new Error('The original lecture section is unavailable. Save locally and choose a section in Studio.')
+      if (!save()) return
+      leavingAfterSave.current = true
+      window.location.assign(lectureDestinationHref('/studio', returnTarget, true))
+    } catch (cause) { setStorageNotice(cause instanceof Error ? cause.message : 'Could not prepare a lecture snapshot.') }
   }
   function downloadOriginal() {
     try {
@@ -102,9 +130,10 @@ export function RobotLab() {
 
   let depth = 0
   return <div className="robot-lab">
-    <header className="lab-top"><a href="/workspace"><ArrowLeft size={17}/> Workspace</a><strong>CODNBOTS <span>/ BLOCK LAB</span></strong><a href="/studio">Lecture Studio <ArrowRight size={17}/></a></header>
+    <header className="lab-top"><strong>CODNBOTS <span>/ BLOCK LAB</span></strong><ApplicationNav current="lab" studioHref={returnHref}/></header>
     <main className="lab-main">
       <div className="lab-title"><div><p>EXPERIMENT 01 / GRID ROBOTICS</p><h1>Make it move<span>.</span></h1><p>Build a program with blocks, then run it in a safe virtual grid.</p></div><span className="lab-local">LOCAL SIMULATION · NO HARDWARE</span></div>
+      {returnTarget ? <section className="lab-return-context" aria-label="Lecture connection"><div><strong>Building for: {returnTarget.lectureTitle}</strong><p>Section: {returnTarget.sectionTitle}. Save the program and preview its snapshot in this exact section.</p></div><button className="lab-secondary" type="button" disabled={running || !!initial.issue || !blocks.length} onClick={saveAndReturn}>Save &amp; preview in lecture <ArrowRight size={17} aria-hidden="true"/></button></section> : requestedTarget ? <p className="lab-return-context">Original lecture section unavailable. You can still save your program locally and choose a lecture in Studio.</p> : <p className="lab-return-context">Tip: open Block Lab from a lecture section to return directly to that section with a saved program snapshot.</p>}
       <div className="lab-columns">
         <section className="lab-palette" aria-label="Block palette"><h2>01 / Commands</h2><p>Choose a block to add it. Close every Repeat or If with End group.</p>
           {commands.map(c => <button key={c.kind} type="button" className={'lab-block lab-' + c.category.toLowerCase()} disabled={running || blocks.length >= 100} onClick={() => add(c.kind)}><span>{c.label}</span><b>+</b></button>)}

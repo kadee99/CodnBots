@@ -38,8 +38,9 @@ import {
 } from './domain'
 import { starterWorkspace } from './seed'
 import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCategory, type RoboticsPlate } from './robotics-plates'
-import { loadWorkspace, saveWorkspace } from './storage'
-import { resolveStudioSelection } from './workspace-overview'
+import { loadWorkspace, saveWorkspace, STORAGE_KEY } from './storage'
+import { lectureDestinationHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
+import { ApplicationNav } from './ApplicationNav'
 import { PROGRAM_KEY } from './robot-program-storage'
 import { createProgramSnapshots, type ProgramSnapshot } from './robot-program-snapshot'
 import './fieldbook.css'
@@ -51,7 +52,10 @@ type DraftTarget = { gradeId: string; subjectId: string; lectureId: string; sect
 
 function initializeWorkspace() {
   try {
-    return { workspace: loadWorkspace(), error: '' }
+    if (localStorage.getItem(STORAGE_KEY) === '') throw new Error('Saved workspace data is empty and unreadable.')
+    const workspace = loadWorkspace()
+    summarizeWorkspace(workspace)
+    return { workspace, error: '' }
   } catch (error) {
     return {
       workspace: structuredClone(starterWorkspace),
@@ -158,9 +162,11 @@ function App() {
   const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
-  const [dialog, setDialog] = useState<DialogKind>(null)
+  const [guidedCreate, setGuidedCreate] = useState(() => !initial.error && new URLSearchParams(window.location.search).get('new') === '1')
+  const [dialog, setDialog] = useState<DialogKind>(() => guidedCreate ? !selection.gradeId ? 'grade' : !selection.subjectId ? 'subject' : 'lecture' : null)
   const [formName, setFormName] = useState('')
   const [formDetail, setFormDetail] = useState('')
+  const [captureIntent] = useState(() => new URLSearchParams(window.location.search).get('capture') === 'program')
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
   const [assetQuery, setAssetQuery] = useState('')
   const [plateCategory, setPlateCategory] = useState<PlateCategory | 'All'>('All')
@@ -199,6 +205,9 @@ function App() {
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
 
+  const navigationLocked = saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog
+  const labHref = activeGrade && activeSubject && activeLecture && activeSection ? lectureDestinationHref('/block-lab', { gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id, sectionId: activeSection.id }) : '/block-lab'
+
   const draftMatchesSection = !!draftTarget && draftTarget.gradeId === activeGrade?.id &&
     draftTarget.subjectId === activeSubject?.id && draftTarget.lectureId === activeLecture?.id &&
     draftTarget.sectionId === activeSection?.id
@@ -215,6 +224,7 @@ function App() {
   }, [activeGrade, activeSubject, activeLecture, activeSection])
 
   useEffect(() => {
+    if (initial.error) return
     const timeout = window.setTimeout(() => {
       try {
         saveWorkspace(workspace)
@@ -386,6 +396,19 @@ function App() {
     setDialog(null)
     setFormName('')
     setFormDetail('')
+    setGuidedCreate(false)
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('new')) {
+      url.searchParams.delete('new')
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
+  }
+
+  function startNewLecture() {
+    setGuidedCreate(true)
+    setFormName('')
+    setFormDetail('')
+    setDialog(!activeGrade ? 'grade' : !activeSubject ? 'subject' : 'lecture')
   }
 
   function submitCreate(event: FormEvent<HTMLFormElement>) {
@@ -457,7 +480,13 @@ function App() {
         ...previous,
       ])
     }
-    dismissCreate()
+    if (guidedCreate && (dialog === 'grade' || dialog === 'subject')) {
+      setFormName('')
+      setFormDetail('')
+      setDialog(dialog === 'grade' ? 'subject' : 'lecture')
+    } else {
+      dismissCreate()
+    }
     setNotice('Your new curriculum item is ready.')
   }
 
@@ -527,6 +556,17 @@ function App() {
       setPlateBusy(false)
     }
   }
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!captureIntent) return
+    url.searchParams.delete('capture')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    if (initial.error || selection.unavailable || !selection.sectionId) return
+    // Capture is an explicit preview only. No lecture modification occurs here.
+    setAssetPickerOpen(true)
+    loadProgramSnapshots()
+  }, [])
 
   function openAssetLibrary() {
     setAssetQuery('')
@@ -720,6 +760,11 @@ function App() {
     document.getElementById(`lecture-section-${sectionId}`)?.scrollIntoView({ block: 'start' })
   }
 
+  if (initial.error) return <div className="studio-app">
+    <div className="studio-navigation"><ApplicationNav current="studio" studioUnavailable/></div>
+    <main className="studio-recovery"><h1>Workspace needs recovery.</h1><p>The saved curriculum could not be opened safely. Nothing has been overwritten. Download a recovery copy from the workspace before changing browser storage.</p><a href="/workspace">Open workspace recovery</a></main>
+  </div>
+
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
@@ -746,6 +791,10 @@ function App() {
           <button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>
         </div>
       </header>
+      <div className="studio-navigation">
+        <ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>
+        {navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
+      </div>
 
       <div className="studio-layout">
         <aside className="sidebar">
@@ -870,7 +919,8 @@ function App() {
               <span className="toolbar-section-count">{activeLecture ? `${activeLecture.sections.length} sections` : 'No lecture selected'}</span>
             </div>
             <div className="toolbar-actions">
-              <button className="toolbar-action" type="button" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/block-lab')}><span>Block Lab</span></button>
+              <button className="toolbar-action studio-quick-create" type="button" onClick={startNewLecture}><Plus size={15} aria-hidden="true"/><span>New lecture</span></button>
+              <button className="toolbar-action studio-lab-launch" type="button" disabled={navigationLocked} onClick={() => window.location.assign(labHref)}><Code2 size={15} aria-hidden="true"/><span>Block Lab</span></button>
               <button
                 className="toolbar-action"
                 type="button"
@@ -1257,12 +1307,13 @@ function App() {
       </>}
 
       {dialog && (
-        <ModalSurface labelId="create-title" onDismiss={dismissCreate}>
+        <ModalSurface key={dialog} labelId="create-title" onDismiss={dismissCreate}>
           <form className="modal-card" onSubmit={submitCreate}>
             <button className="modal-close icon-button" type="button" aria-label="Close" onClick={dismissCreate}><X size={17} /></button>
             <span className="modal-eyebrow">{dialog === 'grade' ? 'Curriculum' : dialog === 'subject' ? activeGrade?.name : `${activeGrade?.name ?? 'Grade'} / ${activeSubject?.name ?? 'Subject'}`}</span>
             <h2 id="create-title">{dialog === 'lecture' ? 'New lecture' : dialog === 'subject' ? 'New subject' : 'New grade'}</h2>
             <p>{dialog === 'lecture' ? 'Enter a topic. We’ll create an editable lesson outline without generating its content.' : dialog === 'subject' ? 'Organize lectures under a subject.' : 'Organize subjects by learner grade.'}</p>
+            {guidedCreate && <p className="create-guide">{dialog === 'grade' ? 'Step 1: create a grade. Next, create its subject and lecture.' : dialog === 'subject' ? 'Next: create a subject in '+(activeGrade?.name ?? 'this grade')+'. Then enter a lecture topic.' : 'Creating in '+(activeGrade?.name ?? 'Grade')+' / '+(activeSubject?.name ?? 'Subject')+'. To change the destination, cancel and select another subject in the curriculum.'}</p>}
             <label className="modal-field">
               <span>{dialog === 'lecture' ? 'Lecture topic' : dialog === 'subject' ? 'Subject name' : 'Grade name'}</span>
               <input data-initial-focus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? 'e.g. Build a robot that senses its world' : dialog === 'subject' ? 'e.g. Robotics' : 'e.g. Grade 9'} required />
