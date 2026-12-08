@@ -325,3 +325,8 @@
 .studio-workspace-return:hover:not(:disabled) { border-color:var(--signal-light);color:var(--signal-light); }
 @media(max-width:760px) { .studio-workspace-return { min-height:44px;min-width:44px;padding:5px; } .studio-workspace-return span { display:none; } .topbar-actions { gap:5px; } }
 @media(max-width:390px) { .topbar .brand-lockup { gap:4px; } .topbar .brand-name { font-size:17px; } .topbar .save-indicator { font-size:0; } }
+
+.program-snapshot-preview { border:1px solid var(--rule);padding:12px;margin:12px 0 16px;display:grid;gap:10px;min-width:0; }
+.program-snapshot-preview p { font-size:12px;line-height:1.5;margin:0;color:var(--muted); }
+.program-snapshot-preview img { width:100%;height:auto;display:block;border:1px solid var(--rule); }
+.program-snapshot-preview .export-button { justify-self:start; }

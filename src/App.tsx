@@ -40,6 +40,8 @@ import { starterWorkspace } from './seed'
 import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCategory, type RoboticsPlate } from './robotics-plates'
 import { loadWorkspace, saveWorkspace } from './storage'
 import { resolveStudioSelection } from './workspace-overview'
+import { PROGRAM_KEY } from './robot-program-storage'
+import { createProgramSnapshots, type ProgramSnapshot } from './robot-program-snapshot'
 import './fieldbook.css'
 
 type SaveState = 'saved' | 'saving' | 'error'
@@ -165,6 +167,10 @@ function App() {
   const [plateQuery, setPlateQuery] = useState('')
   const visiblePlates = findPlates(plateCategory, plateQuery)
   const [plateBusy, setPlateBusy] = useState(false)
+  const [programSnapshots, setProgramSnapshots] = useState<ProgramSnapshot[]>([])
+  const [snapshotIndex, setSnapshotIndex] = useState(0)
+  const [snapshotError, setSnapshotError] = useState('')
+  const programSnapshot = programSnapshots[snapshotIndex]
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: createId(),
@@ -499,10 +505,36 @@ function App() {
     }
   }
 
+  function loadProgramSnapshots() {
+    setProgramSnapshots([])
+    setSnapshotIndex(0)
+    setSnapshotError('')
+    try {
+      const raw = localStorage.getItem(PROGRAM_KEY)
+      if (raw === null) throw new Error('No saved Block Lab program. Save a program in Block Lab first.')
+      setProgramSnapshots(createProgramSnapshots(raw))
+    } catch (error) {
+      setSnapshotError(error instanceof Error ? error.message : 'The saved program could not be read.')
+    }
+  }
+
+  async function insertProgramSnapshot(snapshot: ProgramSnapshot) {
+    if (plateBusy || !activeSection || saveState === 'error') return
+    setPlateBusy(true)
+    try {
+      await addMedia(new File([snapshot.svg], snapshot.filename, { type: 'image/svg+xml' }), 'snippet', snapshot.caption)
+    } finally {
+      setPlateBusy(false)
+    }
+  }
+
   function openAssetLibrary() {
     setAssetQuery('')
     setPlateQuery('')
     setPlateCategory('All')
+    setProgramSnapshots([])
+    setSnapshotIndex(0)
+    setSnapshotError('')
     setAssetPickerOpen(true)
   }
 
@@ -1267,7 +1299,18 @@ function App() {
               <button type="button" className="asset-source" disabled={!activeSection} onClick={() => snippetInputRef.current?.click()}>
                 <FileImage size={22} /><span><strong>Upload workspace screenshot</strong><small>Use an existing screenshot as a build-stage illustration</small></span><ChevronRight size={16} />
               </button>
+              <button type="button" className="asset-source" disabled={!activeSection || plateBusy || saveState === 'error'} onClick={loadProgramSnapshots}>
+                <Code2 size={22} /><span><strong>Saved Block Lab program</strong><small>Preview a static snapshot of your saved blocks and simulated path</small></span><ChevronRight size={16} />
+              </button>
             </div>
+            {snapshotError && <p className="asset-feedback" role="alert">{snapshotError}</p>}
+            {programSnapshot && <section className="program-snapshot-preview" aria-label="Block Lab snapshot preview">
+              <div className="asset-library-heading"><h3>Saved program preview</h3><span>{snapshotIndex+1} / {programSnapshots.length}</span></div>
+              <p>Shows the program at the time you loaded this preview. Only a static image and caption will be inserted.</p>
+              {programSnapshots.length > 1 && <label className="asset-search">Program page<select aria-label="Program page" value={snapshotIndex} disabled={plateBusy} onChange={event=>setSnapshotIndex(Number(event.target.value))}>{programSnapshots.map((_,i)=><option key={i} value={i}>Page {i+1} of {programSnapshots.length}</option>)}</select></label>}
+              <img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(programSnapshot.svg)} alt={programSnapshot.caption}/>
+              <button type="button" className="export-button" disabled={plateBusy || !activeSection || saveState === 'error'} onClick={()=>void insertProgramSnapshot(programSnapshot)}>{plateBusy ? 'Preparing…' : 'Insert program snapshot'}</button>
+            </section>}
             {notice && <p className="asset-feedback" role="status">{notice}</p>}
             <div className="asset-library-heading"><h3>Robotics component reference</h3><span>{visiblePlates.length} / {roboticsPlates.length}</span></div>
             <p className="plate-description">Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.</p>
