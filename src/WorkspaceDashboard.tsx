@@ -1,7 +1,7 @@
 import { ApplicationNav } from './ApplicationNav'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { ArrowRight, BookOpen, Layers3, Search, FileImage, Download } from 'lucide-react'
-import { loadWorkspace } from './storage'
+import { loadWorkspace, STORAGE_KEY } from './storage'
 import { createWorkspaceBackup, inspectWorkspaceBackup, MAX_BACKUP_PREVIEW_BYTES, type BackupPreview } from './workspace-backup'
 import { filterLectures, lectureHref, summarizeWorkspace } from './workspace-overview'
 import './welcome.css'
@@ -9,6 +9,7 @@ import './workspace-dashboard.css'
 
 function readOverview() {
   try {
+    if (localStorage.getItem(STORAGE_KEY) === '') throw new Error('Saved workspace is unreadable.')
     return { overview: summarizeWorkspace(loadWorkspace()), error: false }
   } catch {
     return { overview: null, error: true }
