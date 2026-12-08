@@ -128,7 +128,10 @@ export function RobotLab() {
   }
   function cancelImport() { importRequest.current++; setPending(null); setReading(false); setImportNotice('') }
 
-  let depth = 0
+  const indents = blocks.reduce<{ depth: number; values: number[] }>((result, block) => {
+    const depth = block.kind === 'end' ? Math.max(0, result.depth - 1) : result.depth
+    return { depth: depth + (block.kind === 'repeat' || block.kind === 'if-clear' ? 1 : 0), values: [...result.values, Math.min(depth, 4)] }
+  }, { depth: 0, values: [] }).values
   return <div className="robot-lab">
     <header className="lab-top"><strong>CODNBOTS <span>/ BLOCK LAB</span></strong><ApplicationNav current="lab" studioHref={returnHref}/></header>
     <main className="lab-main">
@@ -144,9 +147,7 @@ export function RobotLab() {
           <p>Drag to reorder, or use the arrow buttons. Move and Repeat accept values 1–9.</p>
           {blocks.length === 0 && <p className="lab-empty">Add a command to begin.</p>}
           <ol className="lab-stack">{blocks.map((block, index) => {
-            if (block.kind === 'end') depth = Math.max(0, depth - 1)
-            const inset = Math.min(depth, 4)
-            if (block.kind === 'repeat' || block.kind === 'if-clear') depth++
+            const inset = indents[index]
             const command = commands.find(c => c.kind === block.kind)!
             return <li key={block.id} style={{ marginLeft: inset * 12 }} className={'lab-block lab-' + command.category.toLowerCase() + (active === block.id ? ' lab-active' : '')}
               draggable={!running} onDragStart={event => { setDragged(block.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', block.id) }} onDragEnd={() => setDragged('')} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!running && dragged) move(blocks.findIndex(b => b.id === dragged), index); setDragged('') }}>

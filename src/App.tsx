@@ -167,15 +167,28 @@ function App() {
   const [formName, setFormName] = useState('')
   const [formDetail, setFormDetail] = useState('')
   const [captureIntent] = useState(() => new URLSearchParams(window.location.search).get('capture') === 'program')
-  const [assetPickerOpen, setAssetPickerOpen] = useState(false)
+  const [initialCapture] = useState(() => {
+    const opened = captureIntent && !initial.error && !selection.unavailable && !!selection.sectionId
+    let snapshots: ProgramSnapshot[] = []
+    let error = ''
+    if (opened) {
+      try {
+        const raw = localStorage.getItem(PROGRAM_KEY)
+        if (raw === null) throw new Error('No saved Block Lab program. Save a program in Block Lab first.')
+        snapshots = createProgramSnapshots(raw)
+      } catch (cause) { error = cause instanceof Error ? cause.message : 'The saved program could not be read.' }
+    }
+    return { opened, snapshots, error }
+  })
+  const [assetPickerOpen, setAssetPickerOpen] = useState(initialCapture.opened)
   const [assetQuery, setAssetQuery] = useState('')
   const [plateCategory, setPlateCategory] = useState<PlateCategory | 'All'>('All')
   const [plateQuery, setPlateQuery] = useState('')
   const visiblePlates = findPlates(plateCategory, plateQuery)
   const [plateBusy, setPlateBusy] = useState(false)
-  const [programSnapshots, setProgramSnapshots] = useState<ProgramSnapshot[]>([])
+  const [programSnapshots, setProgramSnapshots] = useState<ProgramSnapshot[]>(initialCapture.snapshots)
   const [snapshotIndex, setSnapshotIndex] = useState(0)
-  const [snapshotError, setSnapshotError] = useState('')
+  const [snapshotError, setSnapshotError] = useState(initialCapture.error)
   const programSnapshot = programSnapshots[snapshotIndex]
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -562,11 +575,7 @@ function App() {
     if (!captureIntent) return
     url.searchParams.delete('capture')
     window.history.replaceState(null, '', url.pathname + url.search + url.hash)
-    if (initial.error || selection.unavailable || !selection.sectionId) return
-    // Capture is an explicit preview only. No lecture modification occurs here.
-    setAssetPickerOpen(true)
-    loadProgramSnapshots()
-  }, [])
+  }, [captureIntent])
 
   function openAssetLibrary() {
     setAssetQuery('')
