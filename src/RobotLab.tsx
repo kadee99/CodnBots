@@ -1,10 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ArrowLeft, ArrowRight, Download, Play, Square, RotateCcw } from 'lucide-react'
 import { commands, exampleProgram, simulate, START, OBSTACLES, GRID_SIZE, type RobotBlock, type Command, type Frame } from './robot-program'
+import { MAX_PROGRAM_BYTES, PROGRAM_KEY, parseProgram, readSavedProgram, saveProgram, serializeProgram } from './robot-program-storage'
 import './robot-lab.css'
 
 export function RobotLab() {
-  const [blocks, setBlocks] = useState<RobotBlock[]>(exampleProgram)
+  const [initial] = useState(() => {
+    try { return { ...readSavedProgram(localStorage), issue: '' } }
+    catch { return { raw: null, blocks: exampleProgram(), issue: 'Saved program unavailable. Its original data has not been changed.' } }
+  })
+  const [blocks, setBlocks] = useState<RobotBlock[]>(initial.blocks)
+  const [savedRaw, setSavedRaw] = useState(initial.raw)
+  const [baseline, setBaseline] = useState(() => serializeProgram(initial.blocks))
+  const [storageNotice, setStorageNotice] = useState(initial.issue)
+  const [importNotice, setImportNotice] = useState('')
+  const [pending, setPending] = useState<RobotBlock[] | null>(null)
+  const [reading, setReading] = useState(false)
+  const importRequest = useRef(0)
+  const dirty = serializeProgram(blocks) !== baseline
   const [frames, setFrames] = useState<Frame[]>([])
   const [cursor, setCursor] = useState(0)
   const [running, setRunning] = useState(false)
@@ -21,6 +34,12 @@ export function RobotLab() {
     }, 320)
     return () => window.clearTimeout(timer)
   }, [running, cursor, frames.length])
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   function clearTrace() { setRunning(false); setFrames([]); setCursor(0); setError('') }
   function edit(next: RobotBlock[]) { clearTrace(); setBlocks(next) }
   function add(kind: Command) {
@@ -28,7 +47,7 @@ export function RobotLab() {
     edit([...blocks, { id: crypto.randomUUID(), kind, amount: commands.find(c => c.kind === kind)!.amount }])
   }
   function move(index: number, destination: number) {
-    if (destination < 0 || destination >= blocks.length || destination === index) return
+    if (index < 0 || index >= blocks.length || destination < 0 || destination >= blocks.length || destination === index) return
     const next = [...blocks]
     const [item] = next.splice(index, 1)
     next.splice(destination, 0, item)
@@ -42,11 +61,45 @@ export function RobotLab() {
       else { setCursor(0); setRunning(next.length > 0) }
     } catch (cause) { clearTrace(); setError(cause instanceof Error ? cause.message : 'Program invalid.') }
   }
-  function download() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'codnbots-grid-program', schemaVersion: '1.0', blocks }, null, 2)], { type: 'application/json' }))
-    const a = document.createElement('a'); a.href = url; a.download = 'robot-program.json'; a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  function downloadText(content: string, filename: string, mimeType: string) {
+    const url = URL.createObjectURL(new Blob([content], { type: mimeType }))
+    const a = document.createElement('a'); a.href = url; a.download = filename
+    document.body.append(a)
+    try { a.click() } finally { a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000) }
   }
+  function download() { downloadText(serializeProgram(blocks), 'robot-program.json', 'application/json') }
+  function save() {
+    try {
+      const raw = saveProgram(localStorage, blocks, savedRaw)
+      setSavedRaw(raw); setBaseline(raw); setStorageNotice('Program saved in this browser.')
+    } catch (cause) { setStorageNotice(cause instanceof Error ? cause.message : 'Save failed. Download your program instead.') }
+  }
+  function downloadOriginal() {
+    try {
+      const raw = localStorage.getItem(PROGRAM_KEY)
+      if (raw === null) throw new Error('No saved program text is available.')
+      downloadText(raw, 'robot-program-recovery.txt', 'text/plain;charset=utf-8')
+    } catch (cause) { setStorageNotice(cause instanceof Error ? cause.message : 'Could not read original data.') }
+  }
+  async function inspectImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    const request = ++importRequest.current
+    setPending(null); setImportNotice(''); setReading(false)
+    if (!file) return
+    if (file.size > MAX_PROGRAM_BYTES) { setImportNotice('Choose a program file up to 128 KiB.'); return }
+    setReading(true)
+    try {
+      const next = parseProgram(await file.text())
+      if (request === importRequest.current) setPending(next)
+    } catch (cause) {
+      if (request === importRequest.current) setImportNotice(cause instanceof Error ? cause.message : 'File unavailable.')
+    } finally {
+      if (request === importRequest.current) setReading(false)
+    }
+  }
+  function cancelImport() { importRequest.current++; setPending(null); setReading(false); setImportNotice('') }
+
   let depth = 0
   return <div className="robot-lab">
     <header className="lab-top"><a href="/workspace"><ArrowLeft size={17}/> Workspace</a><strong>CODNBOTS <span>/ BLOCK LAB</span></strong><a href="/studio">Lecture Studio <ArrowRight size={17}/></a></header>
@@ -74,7 +127,23 @@ export function RobotLab() {
             </li>
           })}</ol>
           <button className="lab-secondary" onClick={download}><Download size={15}/> Download program JSON</button>
-          <p>Programs are temporary until downloaded. No code is sent to a server.</p>
+          <div className="lab-files">
+            <h3>Program files</h3>
+            <p className="lab-file-state">{dirty ? 'Unsaved changes' : savedRaw !== null ? 'Matches local save' : 'Starter program — not saved yet'}</p>
+            <button className="lab-secondary" disabled={running || !!initial.issue} onClick={save}>Save program locally</button>
+            {storageNotice && <p className="lab-file-notice" aria-live="polite">{storageNotice}</p>}
+            {initial.issue && <button className="lab-secondary" onClick={downloadOriginal}>Download original saved text</button>}
+            <label className="lab-file-input">Open program JSON<input type="file" accept=".json,application/json" aria-label="Open program JSON" disabled={running} onChange={inspectImport}/></label>
+            {reading && <p aria-live="polite">Checking file…</p>}
+            {importNotice && <p role="alert" className="lab-error">{importNotice} Current program unchanged.</p>}
+            {pending !== null && <div className="lab-import-preview" aria-label="Program import preview">
+              <p>{pending.length} blocks ready to open. This replaces only the current editor program; the saved copy stays unchanged until you save.</p>
+              {dirty && <p>Unsaved edits will be replaced. Download them first if you need to keep them.</p>}
+              <button className="lab-secondary" disabled={running} onClick={() => { edit(pending); cancelImport() }}>Open in editor</button>
+              <button className="lab-secondary" onClick={cancelImport}>Cancel import</button>
+            </div>}
+            <p>One local saved program per browser. Program files are separate from lecture workspace backups. No server upload or physical robot control.</p>
+          </div>
         </section>
         <section className="lab-simulator" aria-label="Robot simulator"><div className="lab-heading"><h2>03 / Test arena</h2><span>7 × 7 CELLS</span></div>
           <svg viewBox="0 0 350 350" role="img" aria-label={'Robot at column ' + (robot.x + 1) + ', row ' + (robot.y + 1) + ', heading ' + ['north','east','south','west'][robot.heading]} className="lab-arena">
