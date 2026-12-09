@@ -5,6 +5,9 @@ on:
     paths:
       - 'src/Welcome.tsx'
       - 'src/AccountPage.tsx'
+      - 'src/WorkspaceTransfer.tsx'
+      - 'server/media*'
+      - 'server/curriculum*'
       - 'src/account-page.css'
       - 'server/account*'
       - 'server/app.mjs'

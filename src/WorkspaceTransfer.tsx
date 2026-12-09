@@ -46,12 +46,12 @@ export function WorkspaceTransfer({id,name,role}:{id:string;name:string;role:str
     try{
       const response=await fetch(url,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:0,curriculum:preview.workspace})})
       if(response.status===409){setSnapshot(null);throw Error('Server data changed. Nothing was overwritten; check the workspace again.')}
-      if(!response.ok)throw Error('Import rejected or unavailable. Your local backup is unchanged.')
+      if(!response.ok){setSnapshot(null);throw Error('Import rejected or unavailable. Your local backup is unchanged; check the workspace again.')}
       const result=await response.json()
       if(result.revision!==1)throw Error('Import outcome unclear. Check the server workspace before retrying.')
       setSnapshot({revision:1,curriculum:preview.workspace});setPreview(null);setConfirmed(false)
       setMessage('Server confirmed the import at revision 1. Your local copy is unchanged.')
-    }catch(error){setMessage(error instanceof Error?error.message:'Import outcome unclear. Check the server workspace.')}
+    }catch(error){setSnapshot(null);setConfirmed(false);setMessage(error instanceof Error?error.message:'Import outcome unclear. Check the server workspace.')}
     finally{setBusy(false)}
   }
   function download(){

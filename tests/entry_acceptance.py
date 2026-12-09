@@ -471,6 +471,61 @@ with sync_playwright() as p:
         expect(page.locator("h1")).to_contain_text("How sensors")
         print("PASS account route reports unavailable service, retry and local demo navigation",flush=True)
         context.close()
+        # Isolated UI contract test: no live provider or actual student data.
+        context=browser.new_context(viewport={"width":390,"height":844},reduced_motion="reduce",accept_downloads=True)
+        page=context.new_page()
+        wid="70000000-0000-4000-8000-000000000001"
+        viewer="70000000-0000-4000-8000-000000000002"
+        page.route("**/api/account",lambda route:route.fulfill(json={"workspaces":[{"id":wid,"name":"Test owner workspace","role":"owner"},{"id":viewer,"name":"Test viewer workspace","role":"viewer"}]}))
+        calls=[]
+        empty={"grades":[],"mediaAssets":[]}
+        data={"grades":[{"id":"g","name":"Test grade","ageRange":"","learningScope":"","subjects":[]}],"mediaAssets":[]}
+        state={"revision":0,"curriculum":empty,"conflict":True}
+        def curriculum(route):
+            if route.request.method=="GET":
+                route.fulfill(json={"revision":state["revision"],"curriculum":state["curriculum"]})
+            else:
+                calls.append(route.request.post_data_json)
+                if state["conflict"]:
+                    state["conflict"]=False
+                    route.fulfill(status=409,json={"error":"Conflict"})
+                else:
+                    state["revision"]=1
+                    state["curriculum"]=calls[-1]["curriculum"]
+                    route.fulfill(json={"revision":1})
+        page.route("**/api/workspaces/"+wid+"/curriculum",curriculum)
+        page.route("**/api/workspaces/"+viewer+"/curriculum",lambda route:route.fulfill(json={"revision":0,"curriculum":empty}))
+        page.goto(URL+"/account")
+        owner=page.get_by_label("Transfer Test owner workspace")
+        reader=page.get_by_label("Transfer Test viewer workspace")
+        owner.get_by_role("button",name="Check server curriculum").click()
+        reader.get_by_role("button",name="Check server curriculum").click()
+        expect(reader.get_by_text("Revision 0",exact=False)).to_be_visible()
+        expect(reader.locator("input[type=file]")).to_have_count(0)
+        backup={"format":"codnbots-workspace-backup","schemaVersion":"1.0","exportedAt":"2026-12-09T00:00:00.000Z","source":"browser-local","workspace":data}
+        owner.get_by_label("Choose workspace backup").set_input_files({"name":"classroom.json","mimeType":"application/json","buffer":json.dumps(backup).encode()})
+        expect(owner.get_by_text("Preview:",exact=False)).to_be_visible()
+        assert not calls
+        expect(owner.get_by_role("button",name="Import confirmed backup")).to_be_disabled()
+        owner.get_by_role("checkbox").check()
+        owner.get_by_role("button",name="Import confirmed backup").click()
+        expect(owner.get_by_role("status")).to_contain_text("Nothing was overwritten")
+        assert len(calls)==1 and calls[0]=={"revision":0,"curriculum":data}
+        owner.get_by_role("button",name="Check server curriculum").click()
+        expect(owner.get_by_role("button",name="Import confirmed backup")).to_be_disabled()
+        owner.get_by_role("checkbox").check()
+        owner.get_by_role("button",name="Import confirmed backup").click()
+        expect(owner.get_by_role("status")).to_contain_text("Server confirmed the import")
+        expect(owner.locator("input[type=file]")).to_have_count(0)
+        assert len(calls)==2
+        with page.expect_download() as event:
+            owner.get_by_role("button",name="Download server backup").click()
+        saved=json.loads(Path(event.value.path()).read_text())
+        assert saved["workspace"]==data and saved["source"]=="server-workspace"
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") is None
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        print("PASS account transfer UI with synthetic server: explicit consent, viewer read-only, conflict, download and unchanged local data",flush=True)
+        context.close()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
         page = context.new_page()
         page.goto(URL + "/")

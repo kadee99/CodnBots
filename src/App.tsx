@@ -161,7 +161,9 @@ function App() {
   const [activeSubjectId, setActiveSubjectId] = useState(selection.subjectId)
   const [activeLectureId, setActiveLectureId] = useState(selection.lectureId)
   const [activeSectionId, setActiveSectionId] = useState(selection.sectionId)
-  const [saveState, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
+  const [saveStatus, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
+  const [lastPersistedWorkspace,setLastPersistedWorkspace]=useState(initial.workspace)
+  const saveState:SaveState=saveStatus==='error'?'error':saveStatus==='saved'&&workspace===lastPersistedWorkspace?'saved':'saving'
   const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
@@ -255,6 +257,7 @@ function App() {
     const timeout = window.setTimeout(() => {
       try {
         saveWorkspace(workspace)
+        setLastPersistedWorkspace(workspace)
         setSaveState('saved')
         // Keep operation feedback visible until its normal dismissal timer.
       } catch {

@@ -6,6 +6,7 @@ on:
       - 'db/**'
       - 'server/account*'
       - 'server/curriculum*'
+      - 'server/media*'
       - '.github/workflows/database-acceptance.yml'
   workflow_dispatch:
 permissions:
