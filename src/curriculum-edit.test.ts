@@ -17,7 +17,8 @@ describe('curriculum management',()=>{
     const t={gradeId:g.id,subjectId:s.id,lectureId:l.id,sectionId:l.sections[0].id}
     const r=editCurriculum(w,t,{kind:'delete'})
     expect(findItem(r.workspace,t)).toBeNull()
-    expect(r.selection?.sectionId).toBe(l.sections[1].id)
+    expect(r.selection).toEqual({gradeId:g.id,subjectId:s.id,lectureId:l.id})
+    expect(findItem(r.workspace,r.selection!)?.lecture?.sections).toHaveLength(0)
   })
   it('renames only the scoped item and preserves its identity',()=>{
     const w=source(),g=w.grades[0],s=g.subjects[0]

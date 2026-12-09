@@ -10,7 +10,7 @@ export function findItem(workspace:WorkspaceState,t:Target){
   if(!item)return null
   return {grade,subject,lecture,section,item,name:'name' in item?item.name:item.title}
 }
-export function editCurriculum(workspace:WorkspaceState,t:Target,edit:Edit,id=createId,now=new Date().toISOString()):{workspace:WorkspaceState;selection:Target|null}{
+export function editCurriculum(workspace:WorkspaceState,t:Target,edit:Edit,id:()=>string=createId,now=new Date().toISOString()):{workspace:WorkspaceState;selection:Target|null}{
   const found=findItem(workspace,t)
   if(!found)throw new Error('This item no longer exists.')
   const name=edit.kind==='rename'?edit.name.trim():''

@@ -253,7 +253,7 @@ function App() {
       try {
         saveWorkspace(workspace)
         setSaveState('saved')
-        if (!initial.error && !selection.unavailable) setNotice('')
+        // Keep operation feedback visible until its normal dismissal timer.
       } catch {
         setSaveState('error')
         setNotice('Autosave is unavailable. Export a copy of your lecture before leaving.')
@@ -311,6 +311,10 @@ function App() {
       const section=l?.sections.find(s=>s.id===t?.sectionId)??l?.sections[0]
       setWorkspace(result.workspace);setSaveState('saving')
       setActiveGradeId(g?.id??'');setActiveSubjectId(s?.id??'');setActiveLectureId(l?.id??'');setActiveSectionId(section?.id??'')
+      const url=new URL(window.location.href)
+      for(const key of ['grade','subject','lecture','section','capture','new'])url.searchParams.delete(key)
+      if(g&&s&&l){url.searchParams.set('grade',g.id);url.searchParams.set('subject',s.id);url.searchParams.set('lecture',l.id);if(section)url.searchParams.set('section',section.id)}
+      window.history.replaceState(null,'',url.pathname+url.search+url.hash)
       setManage(null);setConfirmDelete(false);setNotice(edit.kind==='delete'?'Item deleted. Saved visuals remain in the asset library.':edit.kind==='duplicate'?'Independent copy created.':'Changes saved to curriculum.')
     }catch(cause){setManageError(cause instanceof Error?cause.message:'Unable to change this item.')}
   }

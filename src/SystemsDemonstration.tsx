@@ -43,7 +43,7 @@ export function SystemsDemonstration() {
           <g className="sys-part sys-board" stroke="#17231c" strokeWidth="2">
             <path d="M426 242L550 185L693 247L565 306Z" fill="#73957c"/><path d="M426 242v13l139 64v-13l128-59v13l-128 59" fill="#405e46"/>
             <path d="M490 243l56-26 68 29-57 28Z" fill="#19221e"/>
-            {Array.from({length:6},(_,i)=><path key={i} d={'M'+(483+i*10)+' '+(246+i*4)+'l-13 6m'+(74+i*0)+' -17l13 -6'} stroke="#dfc48c" strokeWidth="2"/>)}
+            {Array.from({length:6},(_,i)=><path key={i} d={'M'+(483+i*10)+' '+(246+i*4)+'l-13 6m'+74+' -17l13 -6'} stroke="#dfc48c" strokeWidth="2"/>)}
             <path className="sys-signal" d="M446 245L475 232L493 240M574 286L623 264L646 274M552 209L580 222L593 216" stroke="#e6c17c" strokeWidth="3" fill="none"/>
             <circle className="sys-led" cx="646" cy="252" r="5" fill="#c0e2a7"/>
           </g>
