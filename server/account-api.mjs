@@ -15,15 +15,24 @@ export function validateDocumentWrite(payload) {
 // No browser-provided account ID, role, or identity headers are trusted.
 // verifyIdentity must validate a real provider credential/session before
 // returning {issuer,subject}. Without it the account API is unavailable.
-export function createAccountApi({ verifyIdentity, repository, origin } = {}) {
+export function createAccountApi({ verifyIdentity, repository, origin, logoutSession = null } = {}) {
   if (typeof verifyIdentity !== 'function' || !repository || !origin) throw new TypeError('Verified identity, repository and origin required.')
   const parsedOrigin = new URL(origin)
   if (parsedOrigin.origin !== origin || !['https:', 'http:'].includes(parsedOrigin.protocol) ||
       (parsedOrigin.protocol === 'http:' && !['localhost','127.0.0.1','[::1]'].includes(parsedOrigin.hostname))) throw new TypeError('Use an exact HTTPS application origin (HTTP only for loopback).')
   return async ({ request, pathname, readJson, sendJson }) => {
     const accountRoute = pathname === '/api/account'
+    const logoutRoute = pathname === '/api/account/logout'
     const match = /^\/api\/workspaces\/([^/]+)\/document$/.exec(pathname)
-    if (!accountRoute && !match) return false
+    if (!accountRoute && !match && !logoutRoute) return false
+    if(logoutRoute){
+      if(request.method!=='POST'){sendJson(405,{error:'Method not allowed.'});return true}
+      if(request.headers.origin!==origin){sendJson(403,{error:'Same-origin request required.'});return true}
+      if(typeof logoutSession!=='function'){sendJson(503,{error:'Session service unavailable.'});return true}
+      try{const cookie=await logoutSession(request);sendJson(200,{signedOut:true},{'Set-Cookie':cookie})}
+      catch{sendJson(503,{error:'Could not revoke session. Try again.'})}
+      return true
+    }
     if (accountRoute ? request.method !== 'GET' : !['GET', 'PUT'].includes(request.method)) {
       sendJson(405, {error:'Method not allowed.'}); return true
     }

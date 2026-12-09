@@ -113,12 +113,12 @@ export function createAppServer({
     }
 
     // Account endpoints are reserved, but deliberately disabled in the public local demo.
-    if (pathname === '/api/account' || pathname.startsWith('/api/workspaces/')) {
+    if (pathname === '/api/account' || pathname === '/api/account/logout' || pathname.startsWith('/api/workspaces/')) {
       if (!accountApi) {sendJson(response,503,{error:'Account service is not configured.'});return}
       const handled=await accountApi({
         request,pathname,
         readJson:()=>readJson(request,maxRequestBytes),
-        sendJson:(status,payload)=>sendJson(response,status,payload),
+        sendJson:(status,payload,headers)=>sendJson(response,status,payload,headers),
       })
       if(!handled)sendJson(response,404,{error:'API route not found.'})
       return

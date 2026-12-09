@@ -32,8 +32,13 @@ jobs:
         run: |
           docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'CREATE ROLE codnbots_runtime NOLOGIN'
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/001_accounts_workspaces.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/002_account_sessions.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/runtime-grants.sql
       - name: Exercise real PostgreSQL authorization and conflicts
         env:
           DB_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/accounts_workspaces.sql
+      - name: Exercise real PostgreSQL session lifecycle
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/account_sessions.sql

@@ -457,6 +457,20 @@ with sync_playwright() as p:
         assert json.loads(page.evaluate("localStorage.getItem('codnbots-workspace-v1')"))["grades"]==[]
         print("PASS curriculum rename, duplicate, block reorder, cancelled deletion, cascading deletion and empty reload",flush=True)
         context.close()
+        context=browser.new_context(viewport={"width":390,"height":844},reduced_motion="reduce")
+        page=context.new_page()
+        page.goto(URL+"/")
+        page.get_by_role("link",name="Account access").click()
+        expect(page.get_by_role("heading",name="Account service not configured")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),"Account page overflow"
+        assert page.locator("input[type=password]").count()==0
+        page.get_by_role("button",name="Check again").click()
+        expect(page.get_by_role("heading",name="Account service not configured")).to_be_visible()
+        page.screenshot(path=str(OUT/"account-preview.png"),full_page=True)
+        page.get_by_role("link",name="Continue local demo").click()
+        expect(page.locator("h1")).to_contain_text("How sensors")
+        print("PASS account route reports unavailable service, retry and local demo navigation",flush=True)
+        context.close()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
         page = context.new_page()
         page.goto(URL + "/")

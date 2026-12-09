@@ -98,7 +98,7 @@ export function WorkspaceDashboard() {
       <main id="workspace-main" tabIndex={-1}>
         <section className="workspace-intro">
           <div><p className="welcome-kicker"><span/> LOCAL WORKSPACE / CURRICULUM INDEX</p><h1>Your workspace<span>.</span></h1><p>Find a lecture, continue a lesson, or open Studio to organize your curriculum.</p></div>
-          {!loaded.error && <div className="workspace-quick-actions"><a className="welcome-primary" href="/studio?new=1">Create new lecture <ArrowRight size={20} aria-hidden="true"/></a><a className="welcome-overview-link" href="/studio">Open Studio</a><a className="welcome-overview-link" href="/block-lab">Build a robot program</a></div>}
+          {!loaded.error && <div className="workspace-quick-actions"><a className="welcome-primary" href="/studio?new=1">Create new lecture <ArrowRight size={20} aria-hidden="true"/></a><a className="welcome-overview-link" href="/studio">Open Studio</a><a className="welcome-overview-link" href="/block-lab">Build a robot program</a><a className="welcome-overview-link" href="/account">Account access</a></div>}
         </section>
         {overview ? <>
           <dl className="workspace-stats" aria-label="Workspace totals">

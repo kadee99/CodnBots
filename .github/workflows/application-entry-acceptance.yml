@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'src/Welcome.tsx'
+      - 'src/AccountPage.tsx'
+      - 'src/account-page.css'
+      - 'server/account*'
+      - 'server/app.mjs'
       - 'src/SystemsDemonstration.tsx'
       - 'src/systems-demonstration.css'
       - 'src/robot-missions.test.ts'

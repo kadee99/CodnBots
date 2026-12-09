@@ -84,6 +84,7 @@ export function Welcome() {
             <a className="welcome-primary" href="/studio">Open local Studio <ArrowRight size={22} aria-hidden="true"/></a>
             <a className="welcome-overview-link" href="/workspace">Browse workspace <ArrowRight size={16} aria-hidden="true"/></a>
             <a className="welcome-overview-link" href="/block-lab">Try block coding <ArrowRight size={16} aria-hidden="true"/></a>
+            <a className="welcome-overview-link" href="/account">Account access <ArrowRight size={16} aria-hidden="true"/></a>
             <p className="welcome-local-note">Local demo · No account required. Saved lectures stay in this browser. A configured AI provider receives drafting context; otherwise drafts use demo mode.</p>
           </div>
           <figure className="welcome-figure">

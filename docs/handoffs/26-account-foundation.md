@@ -33,3 +33,10 @@
 
 ## How the next contributor can continue
 - Run migrations only in a disposable database first. Read db/runtime-grants.sql; create restricted runtime role separately. See server/account-api.test.mjs for injected test adapter; do not use the fixture verifier in production.
+
+## Session lifecycle and account entry increment (2026-12-09)
+- Database migration 002 and runtime grants add expiring session digests, issued only by trusted server code after a provider callback verifies identity. Database-enforced lifetime 60 seconds to eight hours, default 30-minute absolute lifetime; lookup denies expired/revoked/disabled accounts. Schedule expired-row cleanup before production. No idle renewal or all-device revocation yet.
+- server/account-sessions.mjs issues 256-bit opaque random tokens; stores SHA-256 hashes only, rejects malformed/duplicate cookies, uses HttpOnly/SameSite=Strict, Secure/__Host- on HTTPS, explicit loopback-only HTTP name. Rotates previous browser cookie on sign-in. Same-origin POST logout deletes server session then clears cookie; failure does not claim logout. OWASP reference: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html .
+- /account is linked from welcome/dashboard, reads real server account status, retries, lists verified memberships if configured and signs out. No fake credential form. Default demo reports service not configured; it does not authenticate or protect the local Studio/Block Lab. No provider callback route or production connection yet. No new dependencies or real credentials.
+- Prior head 57174a3b quality 48359288209 passed 118/118 tests across 17 files, npm ci zero reported vulnerabilities, lint 0/0 and production build; database 48359288677 passed isolated PostgreSQL permission tests. New sessions, HTTP and browser checks pending.
+- Operational next step: approved provider SDK/OIDC integration, actual PostgreSQL driver and secret configuration, transactional account provisioning/recovery and protected curriculum routes. Provider logout semantics and session retention require approval.
