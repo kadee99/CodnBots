@@ -5,6 +5,7 @@ on:
     paths:
       - 'db/**'
       - 'server/account*'
+      - 'server/curriculum*'
       - '.github/workflows/database-acceptance.yml'
   workflow_dispatch:
 permissions:
@@ -33,6 +34,7 @@ jobs:
           docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'CREATE ROLE codnbots_runtime NOLOGIN'
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/001_accounts_workspaces.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/002_account_sessions.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/003_curriculum.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/runtime-grants.sql
       - name: Exercise real PostgreSQL authorization and conflicts
         env:
@@ -42,3 +44,7 @@ jobs:
         env:
           DB_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/account_sessions.sql
+      - name: Exercise curriculum persistence and rollback
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/curriculum.sql

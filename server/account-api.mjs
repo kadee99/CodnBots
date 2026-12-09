@@ -1,3 +1,5 @@
+import {validateCurriculumWrite} from './curriculum-validation.mjs'
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function validateDocumentWrite(payload) {
@@ -23,7 +25,7 @@ export function createAccountApi({ verifyIdentity, repository, origin, logoutSes
   return async ({ request, pathname, readJson, sendJson }) => {
     const accountRoute = pathname === '/api/account'
     const logoutRoute = pathname === '/api/account/logout'
-    const match = /^\/api\/workspaces\/([^/]+)\/document$/.exec(pathname)
+    const match = /^\/api\/workspaces\/([^/]+)\/(document|curriculum)$/.exec(pathname)
     if (!accountRoute && !match && !logoutRoute) return false
     if(logoutRoute){
       if(request.method!=='POST'){sendJson(405,{error:'Method not allowed.'});return true}
@@ -53,6 +55,23 @@ export function createAccountApi({ verifyIdentity, repository, origin, logoutSes
         sendJson(200,{workspaces:workspaces.map(({id,name,role})=>({id,name,role}))});return true
       }
       const workspaceId=match[1]
+      const curriculumRoute=match[2]==='curriculum'
+      if(curriculumRoute){
+        if(request.method==='GET'){
+          const record=await repository.readCurriculum(accountId,workspaceId)
+          if(!record)sendJson(404,{error:'Workspace curriculum unavailable.'})
+          else sendJson(200,{revision:record.revision,curriculum:record.curriculum})
+          return true
+        }
+        const payload=validateCurriculumWrite(await readJson())
+        if(!payload){sendJson(400,{error:'Invalid text curriculum. Media, unsupported fields or invalid identifiers require explicit migration.'});return true}
+        const result=await repository.writeCurriculum(accountId,workspaceId,payload.revision,payload.curriculum)
+        if(result?.status==='saved')sendJson(200,{revision:result.revision})
+        else if(result?.status==='denied')sendJson(404,{error:'Workspace curriculum unavailable.'})
+        else if(result?.status==='conflict')sendJson(409,{error:'Curriculum changed. Reload before saving.'})
+        else sendJson(503,{error:'Account storage unavailable.'})
+        return true
+      }
       if (request.method === 'GET') {
         const record=await repository.readDocument(accountId,workspaceId)
         if(!record)sendJson(404,{error:'Workspace document unavailable.'})

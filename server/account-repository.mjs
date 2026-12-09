@@ -15,6 +15,14 @@ export function createAccountRepository(query) {
       const { rows } = await query('SELECT * FROM codnbots.read_document($1,$2)', [accountId, workspaceId])
       return rows[0] ?? null
     },
+    async readCurriculum(accountId,workspaceId){
+      const {rows}=await query('SELECT * FROM codnbots.read_curriculum($1,$2)',[accountId,workspaceId])
+      return rows[0]??null
+    },
+    async writeCurriculum(accountId,workspaceId,revision,curriculum){
+      const {rows}=await query('SELECT * FROM codnbots.write_curriculum($1,$2,$3,$4::jsonb)',[accountId,workspaceId,revision,JSON.stringify(curriculum)])
+      return rows[0]
+    },
     async writeDocument(accountId, workspaceId, revision, document) {
       const { rows } = await query('SELECT * FROM codnbots.write_document($1,$2,$3,$4::jsonb)', [accountId, workspaceId, revision, JSON.stringify(document)])
       return rows[0]

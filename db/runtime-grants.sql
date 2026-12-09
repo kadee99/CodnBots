@@ -8,3 +8,5 @@ GRANT EXECUTE ON FUNCTION codnbots.write_document(uuid,uuid,integer,jsonb) TO co
 GRANT EXECUTE ON FUNCTION codnbots.issue_session(text,text,text,integer) TO codnbots_runtime;
 GRANT EXECUTE ON FUNCTION codnbots.lookup_session(text) TO codnbots_runtime;
 GRANT EXECUTE ON FUNCTION codnbots.revoke_session(text) TO codnbots_runtime;
+GRANT EXECUTE ON FUNCTION codnbots.read_curriculum(uuid,uuid) TO codnbots_runtime;
+GRANT EXECUTE ON FUNCTION codnbots.write_curriculum(uuid,uuid,integer,jsonb) TO codnbots_runtime;
