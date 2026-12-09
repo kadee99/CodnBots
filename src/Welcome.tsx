@@ -1,4 +1,5 @@
 import { ApplicationNav } from './ApplicationNav'
+import { SystemsDemonstration } from './SystemsDemonstration'
 import { ArrowDownRight, ArrowRight, BookOpen, FileImage, Layers3 } from 'lucide-react'
 import './welcome.css'
 
@@ -86,16 +87,17 @@ export function Welcome() {
             <figcaption><span>FROM COMPONENT TO CONCEPT.</span><span>CODNBOTS / LEARNING BY MAKING</span></figcaption>
           </figure>
         </section>
+        <SystemsDemonstration/>
         <section className="welcome-start" aria-labelledby="welcome-start-title">
           <div className="welcome-section-heading"><div><p className="welcome-kicker">START HERE</p><h2 id="welcome-start-title">What are you building?</h2></div></div>
           <div className="welcome-start-grid">
             <a href="/studio?new=1"><BookOpen size={25} aria-hidden="true"/><strong>Create a lesson</strong><span>Start with a topic and a ready-to-edit lesson outline.</span><ArrowRight size={19} aria-hidden="true"/></a>
             <a href="/workspace"><Layers3 size={25} aria-hidden="true"/><strong>Continue a lesson</strong><span>Find existing lectures, visuals and local backup tools.</span><ArrowRight size={19} aria-hidden="true"/></a>
-            <a href="/block-lab"><FileImage size={25} aria-hidden="true"/><strong>Build a robot program</strong><span>Arrange blocks, run a virtual robot and save your program.</span><ArrowRight size={19} aria-hidden="true"/></a>
+            <a href="/block-lab"><FileImage size={25} aria-hidden="true"/><strong>Build a robot program</strong><span>Code a virtual robot across five arenas, from training to industrial inspection.</span><ArrowRight size={19} aria-hidden="true"/></a>
           </div>
         </section>
         <div className="welcome-motion-band" aria-hidden="true"><span>BUILD / TEST / TEACH</span><span>01 — ROBOT SYSTEMS</span><span>BUILD / TEST / TEACH</span></div>
-        <section className="welcome-lab-chapter"><div className="welcome-chapter-copy"><p className="welcome-kicker">02 / THE EXPERIMENT</p><h2>From blocks<br/> to <em>motion.</em></h2><p>Write a sequence. Repeat a movement. Let a sensor decide what happens next. Watch the robot follow your instructions.</p><a className="welcome-primary" href="/block-lab">Enter Block Lab <ArrowRight size={20}/></a></div><div className="welcome-chapter-art" aria-hidden="true"><div className="welcome-track"><div className="welcome-track-robot">▲</div></div><div className="welcome-chapter-blocks"><span>REPEAT 4</span><span>MOVE 1 CELL</span><span>TURN RIGHT 90°</span></div></div></section>
+        <section className="welcome-lab-chapter"><div className="welcome-chapter-copy"><p className="welcome-kicker">02 / THE EXPERIMENT</p><h2>From blocks<br/> to <em>motion.</em></h2><p>Write a sequence. Repeat a movement. Let a sensor decide what happens next. Complete inspection missions in five virtual arenas, then bring the program into a lesson.</p><a className="welcome-primary" href="/block-lab">Enter Block Lab <ArrowRight size={20}/></a></div><div className="welcome-chapter-art" aria-hidden="true"><div className="welcome-track"><div className="welcome-track-robot">▲</div></div><div className="welcome-chapter-blocks"><span>REPEAT 4</span><span>MOVE 1 CELL</span><span>TURN RIGHT 90°</span></div></div></section>
         <section id="entry-workflow" className="welcome-workflow" aria-labelledby="workflow-title">
           <div className="welcome-section-heading">
             <div><p className="welcome-kicker">THE TEACHING WORKFLOW</p><h2 id="workflow-title">From idea to lesson.</h2></div>

@@ -32,3 +32,9 @@
 - Keep interpreter bounded and pure. Add actual kit adapter only after contract approval; preserve separate teaching plates.
 
 - Connected workflow: from Studio, Block Lab retains the source section; Save & preview checks the program, exact destination and local save before returning to that section's snapshot preview. Explicit insertion remains required. Shared navigation and guided lesson creation documented in 6-unified-app-preview.md. New CI pending.
+
+## Expanded missions and technical landing (2026-12-09)
+- User tested the preview and requested more technical motion, harder arenas and commands. Five arenas: original training floor, warehouse inventory (8x8), disaster survey (9x9), precision agriculture (10x10), industrial inspection (11x11). Four missions require all distinct checkpoints scanned, final dock and no blocked movement. Static obstacles and bounded idealized grid, not actual robotics physics or field operations. Four deterministic solution tests verify solvability. Added reverse, turn-around, bounded while-clear, if-blocked, if-checkpoint, scan and stop. Playback speed and mission feedback; arena change resets trace but preserves blocks.
+- Optional arenaId in existing v1 JSON; old files default to practice. Save/import, simulator, lecture snapshots use same arena and computed mission status. Existing one-local-save limitation remains; no hardware API.
+- Original large animated SVG rover assembly, signal sweep, annotated sensor/controller/drive sequence, replay and three small signal/program/navigation animations. Responsive and reduced-motion support, no external assets. Concept model, not live telemetry. No final visual approval.
+- Prior unified head 3e7edf76: quality, Studio, entry workflows passed (48128395692, 48128395686, 48128395761). New mission and landing quality/browser checks pending. No main merge or teammate changes.

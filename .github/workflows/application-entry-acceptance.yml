@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'src/Welcome.tsx'
+      - 'src/SystemsDemonstration.tsx'
+      - 'src/systems-demonstration.css'
+      - 'src/robot-missions.test.ts'
       - 'src/ApplicationNav.tsx'
       - 'src/application-nav.css'
       - 'src/RobotLab.tsx'
