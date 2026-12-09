@@ -39,7 +39,7 @@ export function createWorkspaceBackup(storage: Pick<Storage, 'getItem'>, exporte
 export const MAX_BACKUP_PREVIEW_BYTES = 24 * 1024 * 1024
 
 export interface BackupPreview {
-  source: 'starter-sample' | 'browser-local'
+  source: 'starter-sample' | 'browser-local' | 'server-workspace'
   exportedAt: string
   grades: number
   subjects: number
@@ -66,7 +66,7 @@ export function inspectWorkspaceBackup(text: string, current: unknown = null): B
   const envelope = parsed as Record<string, unknown>
   if (envelope.format !== 'codnbots-workspace-backup') throw new Error('Choose a CodnBots workspace backup, not an individual lecture export.')
   if (envelope.schemaVersion !== '1.0') throw new Error('This backup version is not supported.')
-  if ((envelope.source !== 'starter-sample' && envelope.source !== 'browser-local') ||
+  if ((envelope.source !== 'starter-sample' && envelope.source !== 'browser-local' && envelope.source !== 'server-workspace') ||
       typeof envelope.exportedAt !== 'string' || !Number.isFinite(Date.parse(envelope.exportedAt))) {
     throw new Error('The backup metadata is invalid.')
   }

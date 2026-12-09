@@ -219,6 +219,9 @@ with sync_playwright() as p:
             exported_electronics = json.loads(Path(event.value.path()).read_text())
             exported_blocks = exported_electronics["lecture"]["sections"][0]["blocks"]
             assert all(block["type"] == "image" and block["src"].startswith("data:image/jpeg") and block["caption"] for block in exported_blocks[-8:])
+            # Verify the actual persisted content before navigating, rather than
+            # relying only on a transient save indicator.
+            tab.wait_for_function("(n) => { const w=JSON.parse(localStorage.getItem('codnbots-workspace-v1')||'null'); return w?.grades[0]?.subjects[0]?.lectures.find(l=>l.id==='lecture-active')?.sections[0]?.blocks.filter(b=>b.type==='image').length===n }",arg=initial_images+8)
             tab.reload()
             tab.get_by_label("Jump to section").select_option(index=0)
             expect(target.locator(".media-image-wrap img")).to_have_count(initial_images + 8)

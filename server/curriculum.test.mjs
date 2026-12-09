@@ -15,7 +15,7 @@ describe('versioned curriculum persistence',()=>{
     expect(validateCurriculumWrite(p)).toEqual(p)
     expect(validateCurriculumWrite({revision:2,curriculum:{grades:[],mediaAssets:[]}})).not.toBeNull()
   })
-  it('refuses images, unknown fields and media rather than silently dropping content',()=>{
+  it('refuses malformed images, unknown fields and invalid assets rather than silently dropping content',()=>{
     const p=sample()
     blocks(p)[0].type='image'
     expect(validateCurriculumWrite(p)).toBeNull()

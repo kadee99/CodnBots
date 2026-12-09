@@ -64,7 +64,7 @@ export function createAccountApi({ verifyIdentity, repository, origin, logoutSes
           return true
         }
         const payload=validateCurriculumWrite(await readJson())
-        if(!payload){sendJson(400,{error:'Invalid text curriculum. Media, unsupported fields or invalid identifiers require explicit migration.'});return true}
+        if(!payload){sendJson(400,{error:'Invalid curriculum. Only bounded JPEG visuals, supported blocks and valid identifiers are accepted.'});return true}
         const result=await repository.writeCurriculum(accountId,workspaceId,payload.revision,payload.curriculum)
         if(result?.status==='saved')sendJson(200,{revision:result.revision})
         else if(result?.status==='denied')sendJson(404,{error:'Workspace curriculum unavailable.'})

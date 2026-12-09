@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react'
 import { ArrowLeft,ArrowRight,LockKeyhole,RefreshCw } from 'lucide-react'
 import './welcome.css'
 import './account-page.css'
+import {WorkspaceTransfer} from './WorkspaceTransfer'
 type Workspace={id:string;name:string;role:'owner'|'editor'|'viewer'}
 type Status={kind:'loading'|'unavailable'|'signed-out'|'restricted'|'error'}|{kind:'signed-in';workspaces:Workspace[]}
 async function readAccount(signal:AbortSignal):Promise<Status>{
@@ -53,6 +54,7 @@ export function AccountPage(){
         {status.kind==='signed-in'?<button className="welcome-primary" disabled={busy} onClick={()=>void logout()}>{busy?'Signing out…':'Sign out'}</button>:<button className="account-retry" type="button" disabled={status.kind==='loading'||busy} onClick={retry}><RefreshCw size={16}/> Check again</button>}
         <a className="welcome-overview-link" href="/studio">Continue local demo <ArrowRight size={16}/></a>
       </section>
+      {status.kind==='signed-in'&&status.workspaces.map(w=><WorkspaceTransfer key={w.id} id={w.id} name={w.name} role={w.role}/>)}
       <aside className="account-note"><strong>Local data stays separate.</strong><p>Opening this page does not upload, migrate or delete any existing lessons or robot programs. Do not enter real student information in the local demo.</p></aside>
     </main>
     <footer className="welcome-footer"><span>CODNBOTS / FIELD STUDIO</span><span>ACCOUNT FOUNDATION · PREVIEW</span></footer>
