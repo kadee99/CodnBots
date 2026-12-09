@@ -165,6 +165,9 @@ function App() {
   const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
+  const draftingDeskRef=useRef<HTMLElement>(null)
+  const draftsToggleRef=useRef<HTMLButtonElement>(null)
+  const jumpToDesk=useRef(false)
   const [guidedCreate, setGuidedCreate] = useState(() => !initial.error && new URLSearchParams(window.location.search).get('new') === '1')
   const [dialog, setDialog] = useState<DialogKind>(() => guidedCreate ? !selection.gradeId ? 'grade' : !selection.subjectId ? 'subject' : 'lecture' : null)
   const [formName, setFormName] = useState('')
@@ -336,6 +339,22 @@ function App() {
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
   },[saveState,draft,prompt,isGenerating,initial.error])
+
+  useEffect(()=>{
+    if(!assistantOpen||!jumpToDesk.current)return
+    jumpToDesk.current=false
+    draftingDeskRef.current?.scrollIntoView({block:'start',behavior:'auto'})
+    draftingDeskRef.current?.focus({preventScroll:true})
+  },[assistantOpen])
+  function toggleDraftingDesk(){
+    if(assistantOpen){closeDraftingDesk();return}
+    jumpToDesk.current=window.matchMedia('(max-width: 760px)').matches
+    setAssistantOpen(true)
+  }
+  function closeDraftingDesk(){
+    setAssistantOpen(false)
+    if(window.matchMedia('(max-width: 760px)').matches)draftsToggleRef.current?.focus()
+  }
 
   function chooseGrade(grade: Grade) {
     const subject = grade.subjects[0]
@@ -1028,7 +1047,7 @@ function App() {
               >
                 <Code2 size={15} /> Capture workspace
               </button>
-              <button className="toolbar-action assistant-toggle" type="button" aria-expanded={assistantOpen} aria-controls="drafting-desk" onClick={() => setAssistantOpen((open) => !open)}>
+              <button className="toolbar-action assistant-toggle" ref={draftsToggleRef} type="button" aria-expanded={assistantOpen} aria-controls={assistantOpen?'drafting-desk':undefined} onClick={toggleDraftingDesk}>
                 <BookOpen size={15} /> <span>Drafts</span>
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
@@ -1318,12 +1337,12 @@ function App() {
         </main>
 
         {assistantOpen ? (
-          <aside id="drafting-desk" className="assistant-panel" aria-label="Drafting desk">
+          <aside id="drafting-desk" ref={draftingDeskRef} tabIndex={-1} className="assistant-panel" aria-label="Drafting desk">
             <div className="assistant-header">
               <div className="assistant-title-wrap">
                 <div><span>SECTION WORKBENCH</span><strong>Drafting<br />desk.</strong></div>
               </div>
-              <button className="icon-button" type="button" aria-label="Close AI panel" onClick={() => setAssistantOpen(false)}>
+              <button className="icon-button" type="button" aria-label="Close AI panel" onClick={closeDraftingDesk}>
                 <PanelRightClose size={17} />
               </button>
             </div>
@@ -1369,6 +1388,7 @@ function App() {
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
             )}
+            <div className="mobile-desk-return"><button type="button" onClick={()=>draftsToggleRef.current?.focus()}><ArrowUp size={15} aria-hidden="true"/> Return to lecture controls</button></div>
             <div className="prompt-area">
               <form className="prompt-form" onSubmit={requestDraft}>
                 <label className="prompt-label" htmlFor="ai-prompt">Draft instructions</label>

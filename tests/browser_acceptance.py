@@ -274,8 +274,17 @@ with sync_playwright() as p:
             expect(tab.locator("h1")).to_contain_text("How sensors")
             viewport_check(tab, width)
             tab.get_by_role("button", name="Drafts", exact=True).click()
-            expect(tab.get_by_role("complementary", name="Drafting desk")).to_be_visible()
+            desk = tab.get_by_role("complementary", name="Drafting desk")
+            expect(desk).to_be_visible()
             viewport_check(tab, width)
+            if width == 390:
+                assert desk.evaluate("(el) => getComputedStyle(el).position") == "static"
+                assert tab.evaluate("document.querySelector('.assistant-panel').getBoundingClientRect().top >= document.querySelector('.main-workspace').getBoundingClientRect().bottom - 1")
+                expect(desk).to_be_focused()
+                tab.get_by_role("button",name="Return to lecture controls").click()
+                expect(tab.get_by_role("button",name="Drafts",exact=True)).to_be_focused()
+                assert tab.get_by_role("button",name="Drafts",exact=True).evaluate("(el) => getComputedStyle(el).outlineStyle") != "none"
+                tab.screenshot(path=str(OUT / "mobile-inline-drafting.png"),full_page=True)
             tab.get_by_role("button", name="Close AI panel").click()
             tab.get_by_label("Jump to section").select_option(index=1)
             expect(tab.locator(".selected-section .section-title-input")).to_have_value("Let’s explore")
