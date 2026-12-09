@@ -1,4 +1,4 @@
-import { commands, exampleProgram, getArena, type ArenaId, type RobotBlock } from './robot-program'
+import { commands, exampleProgram, getArena, type ArenaId, type CustomArena, type RobotBlock } from './robot-program'
 
 export const PROGRAM_KEY = 'codnbots-grid-program-v1'
 export const MAX_PROGRAM_BYTES = 128 * 1024
@@ -21,11 +21,11 @@ function validateBlocks(value: unknown): RobotBlock[] {
     return { id: b.id, kind: command.kind, amount: b.amount }
   })
 }
-export function serializeProgram(blocks: RobotBlock[], arenaId: ArenaId = 'practice'): string {
-  const arena = getArena(arenaId)
-  return JSON.stringify({ format: 'codnbots-grid-program', schemaVersion: '1.0', ...(arena.id === 'practice' ? {} : { arenaId: arena.id }), blocks: validateBlocks(blocks) }, null, 2)
+export function serializeProgram(blocks: RobotBlock[], arenaId: ArenaId = 'practice', customArena?: CustomArena): string {
+  const arena = getArena(arenaId, customArena)
+  return JSON.stringify({ format: 'codnbots-grid-program', schemaVersion: '1.0', ...(arena.id === 'practice' ? {} : { arenaId: arena.id }), ...(arena.id === 'custom' ? { customArena: {title:arena.title,size:arena.size,start:{x:arena.start.x,y:arena.start.y,heading:arena.start.heading},obstacles:arena.obstacles,checkpoints:arena.checkpoints,goal:arena.goal} } : {}), blocks: validateBlocks(blocks) }, null, 2)
 }
-export function parseProgramDocument(text: string): { blocks: RobotBlock[]; arenaId: ArenaId } {
+export function parseProgramDocument(text: string): { blocks: RobotBlock[]; arenaId: ArenaId; customArena?: CustomArena } {
   if (new TextEncoder().encode(text).byteLength > MAX_PROGRAM_BYTES) throw new Error('Choose a program file up to 128 KiB.')
   let data: unknown
   try { data = JSON.parse(text) } catch { throw new Error('Invalid program JSON.') }
@@ -33,20 +33,21 @@ export function parseProgramDocument(text: string): { blocks: RobotBlock[]; aren
   const file = data as Record<string, unknown>
   if (file.format !== 'codnbots-grid-program') throw new Error('Choose a CodnBots grid program.')
   if (file.schemaVersion !== '1.0') throw new Error('Unsupported program version.')
-  return { blocks: validateBlocks(file.blocks), arenaId: getArena(file.arenaId === undefined ? 'practice' : file.arenaId).id }
+  const arena=getArena(file.arenaId === undefined ? 'practice' : file.arenaId,file.customArena)
+  return {blocks:validateBlocks(file.blocks),arenaId:arena.id,...(arena.id==='custom'&&arena.goal?{customArena:{title:arena.title,size:arena.size,start:{x:arena.start.x,y:arena.start.y,heading:arena.start.heading},obstacles:arena.obstacles,checkpoints:arena.checkpoints,goal:arena.goal}}:{})}
 }
 export function parseProgram(text: string): RobotBlock[] { return parseProgramDocument(text).blocks }
 export function readSavedProgram(storage: Reader) {
   const raw = storage.getItem(PROGRAM_KEY)
   const document = raw === null ? { blocks: exampleProgram(), arenaId: 'practice' as ArenaId } : parseProgramDocument(raw)
-  return { raw, blocks: document.blocks, ...(document.arenaId === 'practice' ? {} : { arenaId: document.arenaId }) }
+  return { raw, blocks: document.blocks, ...(document.arenaId === 'practice' ? {} : { arenaId: document.arenaId }), ...( 'customArena' in document && document.customArena ? {customArena:document.customArena}: {}) }
 }
-export function saveProgram(storage: Writer, blocks: RobotBlock[], expectedRaw: string | null, arenaId: ArenaId = 'practice'): string {
+export function saveProgram(storage: Writer, blocks: RobotBlock[], expectedRaw: string | null, arenaId: ArenaId = 'practice', customArena?: CustomArena): string {
   const current = storage.getItem(PROGRAM_KEY)
   if (current !== expectedRaw) throw new Error('Saved program changed in another tab. Download your current work, then reopen the lab.')
   // Never replace unreadable stored data, even if the caller saw that same raw value.
   if (current !== null) parseProgram(current)
-  const text = serializeProgram(blocks, arenaId)
+  const text = serializeProgram(blocks, arenaId, customArena)
   storage.setItem(PROGRAM_KEY, text)
   return text
 }

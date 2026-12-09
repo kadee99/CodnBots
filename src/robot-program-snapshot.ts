@@ -10,8 +10,8 @@ export interface ProgramSnapshot {
 }
 
 export function createProgramSnapshots(raw: string): ProgramSnapshot[] {
-  const { blocks, arenaId } = parseProgramDocument(raw)
-  const arena = getArena(arenaId)
+  const { blocks, arenaId, customArena } = parseProgramDocument(raw)
+  const arena = getArena(arenaId, customArena)
   const {start:START,obstacles:OBSTACLES,size:GRID_SIZE} = arena
   if (!blocks.length) throw new Error('Save a nonempty Block Lab program first.')
   const frames = simulate(blocks, arena)
@@ -57,7 +57,7 @@ export function createProgramSnapshots(raw: string): ProgramSnapshot[] {
       label(34,48,'CODNBOTS / BLOCK LAB — STATIC TEACHING SNAPSHOT',15,'#a83520')+
       label(34,93,'Program blocks and simulated path',32)+
       label(34,127,'Blocks '+(offset+1)+'–'+end+' of '+blocks.length+' · Page '+(page+1)+' of '+pages,18,'#565d51')+
-      label(gx,163,arena.title.toUpperCase(),17,'#565d51')+
+      label(gx,163,arena.title.slice(0,28).toUpperCase(),17,'#565d51')+
       rows+'<rect x="'+gx+'" y="'+gy+'" width="315" height="315" fill="#e8e7da"/>' +grid+obstacles+markers+
       '<polyline points="'+points.map(position).join(' ')+'" stroke="#a83520" stroke-width="4" stroke-dasharray="7 4" fill="none"/>'+
       '<circle cx="'+sx+'" cy="'+sy+'" r="9" fill="#f7f4eb" stroke="#a83520" stroke-width="3"/>'+

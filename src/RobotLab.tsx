@@ -1,31 +1,36 @@
+import { ArenaDesigner } from './ArenaDesigner'
+import { presets } from './robot-presets'
 import { ApplicationNav } from './ApplicationNav'
 import { exactLectureDestination, lectureDestinationHref, summarizeWorkspace } from './workspace-overview'
 import { loadWorkspace } from './storage'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ArrowRight, Download, Play, Square, RotateCcw } from 'lucide-react'
-import { commands, exampleProgram, simulate, arenas, getArena, missionResult, hasAmount, isGroup, type ArenaId, type RobotBlock, type Command, type Frame } from './robot-program'
+import { commands, exampleProgram, simulate, arenas, getArena, missionResult, hasAmount, isGroup, defaultCustomArena, type CustomArena, type ArenaId, type RobotBlock, type Command, type Frame } from './robot-program'
 import { MAX_PROGRAM_BYTES, PROGRAM_KEY, parseProgramDocument, readSavedProgram, saveProgram, serializeProgram } from './robot-program-storage'
 import './robot-lab.css'
 
 export function RobotLab() {
   const [initial] = useState(() => {
     try { return { ...readSavedProgram(localStorage), issue: '' } }
-    catch { return { raw: null, blocks: exampleProgram(), arenaId: undefined, issue: 'Saved program unavailable. Its original data has not been changed.' } }
+    catch { return { raw: null, blocks: exampleProgram(), arenaId: undefined, customArena: undefined, issue: 'Saved program unavailable. Its original data has not been changed.' } }
   })
   const [blocks, setBlocks] = useState<RobotBlock[]>(initial.blocks)
   const [arenaId, setArenaId] = useState<ArenaId>(initial.arenaId ?? 'practice')
-  const arena = getArena(arenaId)
+  const [customArena,setCustomArena]=useState<CustomArena>(initial.customArena ?? defaultCustomArena())
+  const [designer,setDesigner]=useState(false)
+  const [presetId,setPresetId]=useState('square')
+  const arena = getArena(arenaId,customArena)
   const {start:START,obstacles:OBSTACLES,size:GRID_SIZE} = arena
   const cell = 350 / GRID_SIZE
   const [speed,setSpeed] = useState(320)
   const [savedRaw, setSavedRaw] = useState(initial.raw)
-  const [baseline, setBaseline] = useState(() => serializeProgram(initial.blocks, initial.arenaId))
+  const [baseline, setBaseline] = useState(() => serializeProgram(initial.blocks, initial.arenaId, initial.customArena))
   const [storageNotice, setStorageNotice] = useState(initial.issue)
   const [importNotice, setImportNotice] = useState('')
   const [pending, setPending] = useState<ReturnType<typeof parseProgramDocument> | null>(null)
   const [reading, setReading] = useState(false)
   const importRequest = useRef(0)
-  const dirty = serializeProgram(blocks, arenaId) !== baseline
+  const dirty = serializeProgram(blocks, arenaId, customArena) !== baseline
   const leavingAfterSave = useRef(false)
   const [returnTarget] = useState(() => {
     try {
@@ -85,10 +90,10 @@ export function RobotLab() {
     document.body.append(a)
     try { a.click() } finally { a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000) }
   }
-  function download() { downloadText(serializeProgram(blocks, arenaId), 'robot-program.json', 'application/json') }
+  function download() { downloadText(serializeProgram(blocks, arenaId, customArena), 'robot-program.json', 'application/json') }
   function save() {
     try {
-      const raw = saveProgram(localStorage, blocks, savedRaw, arenaId)
+      const raw = saveProgram(localStorage, blocks, savedRaw, arenaId, customArena)
       setSavedRaw(raw); setBaseline(raw); setStorageNotice('Program saved in this browser.')
       return true
     } catch (cause) { setStorageNotice(cause instanceof Error ? cause.message : 'Save failed. Download your program instead.'); return false }
@@ -143,14 +148,17 @@ export function RobotLab() {
       <div className="lab-title"><div><p>EXPERIMENT 01 / GRID ROBOTICS</p><h1>Make it move<span>.</span></h1><p>Build a program with blocks, then run it in a safe virtual grid.</p></div><span className="lab-local">LOCAL SIMULATION · NO HARDWARE</span></div>
       {returnTarget ? <section className="lab-return-context" aria-label="Lecture connection"><div><strong>Building for: {returnTarget.lectureTitle}</strong><p>Section: {returnTarget.sectionTitle}. Save the program and preview its snapshot in this exact section.</p></div><button className="lab-secondary" type="button" disabled={running || !!initial.issue || !blocks.length} onClick={saveAndReturn}>Save &amp; preview in lecture <ArrowRight size={17} aria-hidden="true"/></button></section> : requestedTarget ? <p className="lab-return-context">Original lecture section unavailable. You can still save your program locally and choose a lecture in Studio.</p> : <p className="lab-return-context">Tip: open Block Lab from a lecture section to return directly to that section with a saved program snapshot.</p>}
       <section className="lab-mission-select" aria-labelledby="mission-title">
-        <div className="lab-mission-head"><div><p>FIELD MISSIONS / SIMULATED CHALLENGES</p><h2 id="mission-title">Choose your arena.</h2></div><label>Mission arena<select aria-label="Mission arena" value={arenaId} disabled={running} onChange={e=>{clearTrace();setArenaId(getArena(e.target.value).id)}}>{arenas.map(a=><option key={a.id} value={a.id}>{a.title} — {a.difficulty}</option>)}</select></label></div>
+        <div className="lab-mission-head"><div><p>FIELD MISSIONS / SIMULATED CHALLENGES</p><h2 id="mission-title">Choose your arena.</h2></div><label>Mission arena<select aria-label="Mission arena" value={arenaId} disabled={running} onChange={e=>{clearTrace();setArenaId(getArena(e.target.value,customArena).id)}}>{arenas.map(a=><option key={a.id} value={a.id}>{a.title} — {a.difficulty}</option>)}{arenaId==='custom'&&<option value="custom">{customArena.title} — Teacher designed</option>}</select></label></div>
         <div className="lab-mission-cards">{arenas.map(a=><button key={a.id} type="button" disabled={running} aria-pressed={arenaId===a.id} onClick={()=>{clearTrace();setArenaId(a.id)}}><small>{a.difficulty} / {a.size}×{a.size}</small><strong>{a.title}</strong><span>{a.checkpoints.length ? a.checkpoints.length+' checkpoints' : 'Open practice'}</span></button>)}</div>
         <p><strong>Brief:</strong> {arena.brief} {arena.goal && 'Success requires all checkpoints scanned, final position at the green dock, and zero blocked moves.'}</p>
         <details><summary>Mission hint</summary><p>{arena.hint}</p></details><small>Changing arenas keeps your program but resets its trace. Save to retain the selected arena.</small>
+        <button className="lab-secondary" type="button" disabled={running} onClick={()=>setDesigner(v=>!v)}>Design your own arena</button>
+        {designer&&<ArenaDesigner initial={customArena} onCancel={()=>setDesigner(false)} onApply={next=>{clearTrace();setCustomArena(next);setArenaId('custom');setDesigner(false)}}/>}
       </section>
       <div className="lab-columns">
         <section className="lab-palette" aria-label="Block palette"><h2>01 / Commands</h2><p>Choose a block to add it. Close every Repeat or If with End group.</p>
           {commands.map(c => <button key={c.kind} type="button" className={'lab-block lab-' + c.category.toLowerCase()} disabled={running || blocks.length >= 100} onClick={() => add(c.kind)}><span>{c.label}</span><b>+</b></button>)}
+          <div className="lab-presets"><h3>Ready-made programs</h3><label>Program template<select aria-label="Program template" value={presetId} disabled={running} onChange={e=>setPresetId(e.target.value)}>{presets.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><p>{presets.find(p=>p.id===presetId)?.description} Loading replaces the current blocks and arena; the saved copy is unchanged.</p><button className="lab-secondary" disabled={running} onClick={()=>{const p=presets.find(p=>p.id===presetId)!;setArenaId(p.arenaId);edit(p.blocks())}}>Load template</button></div>
           <button className="lab-secondary" disabled={running} onClick={() => {setArenaId('practice');edit(exampleProgram())}}>Load square example</button>
           <button className="lab-secondary" disabled={running} onClick={() => edit([])}>Clear program</button>
         </section>
@@ -178,9 +186,9 @@ export function RobotLab() {
             {reading && <p aria-live="polite">Checking file…</p>}
             {importNotice && <p role="alert" className="lab-error">{importNotice} Current program unchanged.</p>}
             {pending !== null && <div className="lab-import-preview" aria-label="Program import preview">
-              <p>{pending.blocks.length} blocks ready to open in {getArena(pending.arenaId).title}. This replaces only the current editor program; the saved copy stays unchanged until you save.</p>
+              <p>{pending.blocks.length} blocks ready to open in {getArena(pending.arenaId,pending.customArena).title}. This replaces only the current editor program; the saved copy stays unchanged until you save.</p>
               {dirty && <p>Unsaved edits will be replaced. Download them first if you need to keep them.</p>}
-              <button className="lab-secondary" disabled={running} onClick={() => { setArenaId(pending.arenaId); edit(pending.blocks); cancelImport() }}>Open in editor</button>
+              <button className="lab-secondary" disabled={running} onClick={() => { setArenaId(pending.arenaId); if(pending.customArena)setCustomArena(pending.customArena); edit(pending.blocks); cancelImport() }}>Open in editor</button>
               <button className="lab-secondary" onClick={cancelImport}>Cancel import</button>
             </div>}
             <p>One local saved program per browser. Program files are separate from lecture workspace backups. No server upload or physical robot control.</p>

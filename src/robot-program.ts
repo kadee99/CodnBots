@@ -1,9 +1,9 @@
-export type Command = 'move' | 'reverse' | 'left' | 'right' | 'around' | 'wait' | 'repeat' | 'if-clear' | 'if-blocked' | 'while-clear' | 'if-checkpoint' | 'scan' | 'stop' | 'end'
+export type Command = 'move' | 'reverse' | 'left' | 'right' | 'around' | 'wait' | 'repeat' | 'if-clear' | 'if-blocked' | 'while-clear' | 'if-checkpoint' | 'scan' | 'stop' | 'end' | 'north' | 'east' | 'south' | 'west' | 'if-dock' | 'if-scanned'
 export type RobotBlock = { id: string; kind: Command; amount: number }
 export type RobotState = { x: number; y: number; heading: number; message: string; scanned: number[] }
 export type Frame = RobotState & { blockId: string }
 type Cell = readonly [number, number]
-export type ArenaId = 'practice' | 'warehouse' | 'rescue' | 'farm' | 'inspection'
+export type ArenaId = 'practice' | 'warehouse' | 'rescue' | 'farm' | 'inspection' | 'custom'
 export interface Arena {
   id: ArenaId; title: string; difficulty: string; size: number; start: RobotState
   obstacles: readonly Cell[]; checkpoints: readonly Cell[]; goal: Cell | null; brief: string; hint: string
@@ -19,11 +19,47 @@ export const arenas: readonly Arena[] = [
   { id:'farm',title:'Precision agriculture',difficulty:'Advanced',size:10,start:start(1,8),obstacles:[...Array.from({length:6},(_,i)=>[2,i+2] as const),...Array.from({length:6},(_,i)=>[5,i+2] as const),[8,3],[8,4],[8,5]],checkpoints:[[1,1],[4,1],[7,1]],goal:[7,8],brief:'Sample three crop monitoring points and dock at the far end of the field.',hint:'Navigate the headland instead of crossing planted rows.' },
   { id:'inspection',title:'Industrial inspection',difficulty:'Expert',size:11,start:start(1,9),obstacles:[...Array.from({length:4},(_,i)=>[3,i+6] as const),...Array.from({length:7},(_,i)=>[7,i+2] as const),[2,2],[3,2],[4,2],[8,6]],checkpoints:[[1,5],[5,5],[5,1],[9,1]],goal:[9,9],brief:'Inspect four equipment stations in a constrained facility, then reach the service dock.',hint:'Plan a route through the central passage and around the long equipment barrier.' },
 ]
-export function getArena(id: unknown = 'practice'): Arena {
+export function getArena(id: unknown = 'practice', custom?: unknown): Arena {
+  if (id === 'custom') return validateCustomArena(custom)
   const arena = arenas.find(a=>a.id===id)
   if (!arena) throw new Error('Unknown arena.')
   return arena
 }
+export type CustomArena = { title:string; size:number; start: {x:number;y:number;heading:number}; obstacles: readonly Cell[]; checkpoints: readonly Cell[]; goal:Cell }
+
+export const defaultCustomArena = ():CustomArena => ({title:'My arena',size:7,start:{x:1,y:5,heading:0},obstacles:[],checkpoints:[[1,1]],goal:[5,1]})
+
+export function validateCustomArena(value:unknown):Arena {
+  if(!value || typeof value!=='object' || Array.isArray(value))throw new Error('Custom arena is missing.')
+  const d=value as Record<string,unknown>, size=d.size
+  if(typeof size!=='number'||!Number.isInteger(size)||size<6||size>12)throw new Error('Arena must be 6–12 cells wide.')
+  if(typeof d.title!=='string'||!d.title.trim()||d.title.length>60)throw new Error('Enter a name of 1–60 characters.')
+  const point=(v:unknown):Cell=>{
+    if(!Array.isArray(v)||v.length!==2||!v.every(n=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<size))throw new Error('Cell outside the arena.')
+    return [v[0],v[1]]
+  }
+  const list=(v:unknown,max:number):Cell[]=>{
+    if(!Array.isArray(v)||v.length>max)throw new Error('Too many cells in arena.')
+    return v.map(point)
+  }
+  const s=d.start as Record<string,unknown>|undefined
+  if(!s||typeof s!=='object'||typeof s.heading!=='number'||!Number.isInteger(s.heading)||s.heading<0||s.heading>3)throw new Error('Invalid starting direction.')
+  const [x,y]=point([s.x,s.y]), goal=point(d.goal), obstacles=list(d.obstacles,size*size),checkpoints=list(d.checkpoints,12)
+  const key=(p:Cell)=>p.join(',')
+  const occupied=[[x,y] as Cell,goal,...obstacles,...checkpoints].map(key)
+  if(new Set(occupied).size!==occupied.length)throw new Error('Start, dock, obstacles and checkpoints must occupy different cells.')
+  const walls=new Set(obstacles.map(key)),seen=new Set([key([x,y])]),queue:Cell[]=[[x,y]]
+  for(let i=0;i<queue.length;i++){
+    const [cx,cy]=queue[i]
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const n:Cell=[cx+dx,cy+dy],k=key(n)
+      if(n[0]>=0&&n[0]<size&&n[1]>=0&&n[1]<size&&!walls.has(k)&&!seen.has(k)){seen.add(k);queue.push(n)}
+    }
+  }
+  if(![goal,...checkpoints].every(p=>seen.has(key(p))))throw new Error('Every checkpoint and dock must be reachable from the start.')
+  return {id:'custom',title:d.title.trim(),size,difficulty:'Teacher designed',start:{...start(x,y),heading:s.heading},obstacles,checkpoints,goal,brief:'Complete the teacher-designed route: scan every checkpoint and finish at the dock.',hint:'Plan a clear route between the numbered checkpoints.'}
+}
+
 export const commands: { kind: Command; label: string; category: string; amount: number }[] = [
   { kind:'move',label:'Move forward',category:'Motion',amount:1 },
   { kind:'reverse',label:'Reverse',category:'Motion',amount:1 },
@@ -38,9 +74,15 @@ export const commands: { kind: Command; label: string; category: string; amount:
   { kind:'if-checkpoint',label:'If on checkpoint',category:'Sensor',amount:1 },
   { kind:'scan',label:'Scan checkpoint',category:'Sensor',amount:1 },
   { kind:'stop',label:'Stop program',category:'Control',amount:1 },
+  { kind:'north',label:'Face north',category:'Motion',amount:1 },
+  { kind:'east',label:'Face east',category:'Motion',amount:1 },
+  { kind:'south',label:'Face south',category:'Motion',amount:1 },
+  { kind:'west',label:'Face west',category:'Motion',amount:1 },
+  { kind:'if-dock',label:'If at dock',category:'Sensor',amount:1 },
+  { kind:'if-scanned',label:'If all checkpoints scanned',category:'Sensor',amount:1 },
   { kind:'end',label:'End group',category:'Control',amount:1 },
 ]
-export const isGroup = (kind:Command) => ['repeat','while-clear','if-clear','if-blocked','if-checkpoint'].includes(kind)
+export const isGroup = (kind:Command) => ['repeat','while-clear','if-clear','if-blocked','if-checkpoint','if-dock','if-scanned'].includes(kind)
 export const hasAmount = (kind:Command) => ['move','reverse','repeat','while-clear'].includes(kind)
 export const exampleProgram = ():RobotBlock[] => [
   { id:'a',kind:'repeat',amount:4 },{ id:'b',kind:'move',amount:1 },
@@ -78,7 +120,7 @@ export function simulate(blocks:RobotBlock[], arena:Arena=getArena()):Frame[] {
           emit(b,'While clear: at most '+b.amount+' iterations.')
           for(let n=0;n<b.amount&&!halted&&clear();n++){spend();execute(i+1,end)}
         }else{
-          const count=b.kind==='repeat'?b.amount:b.kind==='if-clear'?Number(clear()):b.kind==='if-blocked'?Number(!clear()):Number(checkpoint()>=0)
+          const count=b.kind==='repeat'?b.amount:b.kind==='if-clear'?Number(clear()):b.kind==='if-blocked'?Number(!clear()):b.kind==='if-checkpoint'?Number(checkpoint()>=0):b.kind==='if-dock'?Number(arena.goal!==null&&state.x===arena.goal[0]&&state.y===arena.goal[1]):Number(arena.checkpoints.length>0&&state.scanned.length===arena.checkpoints.length)
           emit(b,b.kind==='repeat'?'Repeat '+count+' times.':b.kind==='if-clear'?(count?'Path clear: enter group.':'Path blocked: skip group.'):(count?'Condition true: enter group.':'Condition false: skip group.'))
           for(let n=0;n<count&&!halted;n++){spend();execute(i+1,end)}
         }
@@ -96,7 +138,9 @@ export function simulate(blocks:RobotBlock[], arena:Arena=getArena()):Frame[] {
         if(b.kind==='left')state.heading=(state.heading+3)%4
         if(b.kind==='right')state.heading=(state.heading+1)%4
         if(b.kind==='around')state.heading=(state.heading+2)%4
-        emit(b,b.kind==='wait'?'Waited one beat.':b.kind==='left'?'Turned left.':b.kind==='right'?'Turned right.':'Turned around.')
+        const direction=['north','east','south','west'].indexOf(b.kind)
+        if(direction>=0)state.heading=direction
+        emit(b,direction>=0?'Facing '+b.kind+'.':b.kind==='wait'?'Waited one beat.':b.kind==='left'?'Turned left.':b.kind==='right'?'Turned right.':'Turned around.')
       }
     }
   }
