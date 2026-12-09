@@ -41,6 +41,8 @@ import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCa
 import { loadWorkspace, saveWorkspace, STORAGE_KEY } from './storage'
 import { lectureDestinationHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
 import { ApplicationNav } from './ApplicationNav'
+import { LectureDesignPanel } from './LectureDesignPanel'
+import { sectionPresets } from './lecture-design'
 import { PROGRAM_KEY } from './robot-program-storage'
 import { createProgramSnapshots, type ProgramSnapshot } from './robot-program-snapshot'
 import './fieldbook.css'
@@ -186,6 +188,7 @@ function App() {
   const [plateQuery, setPlateQuery] = useState('')
   const visiblePlates = findPlates(plateCategory, plateQuery)
   const [plateBusy, setPlateBusy] = useState(false)
+  const [designOpen,setDesignOpen]=useState(false)
   const [programSnapshots, setProgramSnapshots] = useState<ProgramSnapshot[]>(initialCapture.snapshots)
   const [snapshotIndex, setSnapshotIndex] = useState(0)
   const [snapshotError, setSnapshotError] = useState(initialCapture.error)
@@ -578,6 +581,7 @@ function App() {
   }, [captureIntent])
 
   function openAssetLibrary() {
+    setDesignOpen(false)
     setAssetQuery('')
     setPlateQuery('')
     setPlateCategory('All')
@@ -585,6 +589,22 @@ function App() {
     setSnapshotIndex(0)
     setSnapshotError('')
     setAssetPickerOpen(true)
+  }
+
+  function openSlideDesigner(){openAssetLibrary();setDesignOpen(true)}
+  async function insertDesignedGraphic(svg:string,caption:string){
+    if(plateBusy||!activeSection||saveState==='error')return
+    setPlateBusy(true)
+    try{await addMedia(new File([svg],'teaching-graphic.svg',{type:'image/svg+xml'}),'image',caption)}
+    finally{setPlateBusy(false)}
+  }
+  function insertLessonComponent(id:string){
+    const preset=sectionPresets.find(p=>p.id===id)
+    if(!preset||!activeSection||plateBusy||saveState==='error')return
+    const blocks=preset.blocks.map(block=>({...block,id:createId()}))
+    updateActiveLecture(lecture=>({...lecture,updatedAt:new Date().toISOString(),sections:lecture.sections.map(section=>section.id===activeSection.id?{...section,blocks:[...section.blocks,...blocks]}:section)}))
+    setAssetPickerOpen(false)
+    setNotice(preset.name+' added to the section.')
   }
 
   function handleMediaInput(event: ChangeEvent<HTMLInputElement>, kind: 'image' | 'snippet') {
@@ -1193,6 +1213,7 @@ function App() {
                             <button className="add-block-button" type="button" onClick={() => addBlock('text')}><FilePlus2 size={16} /> Text</button>
                             <button className="add-block-button" type="button" onClick={() => addBlock('heading')}><BookOpen size={16} /> Heading</button>
                             <button className="add-block-button" type="button" onClick={openAssetLibrary}><ImagePlus size={16} /> Visual</button>
+                            <button className="add-block-button" type="button" onClick={openSlideDesigner}><Plus size={16}/> Slide design</button>
                             <details className="layout-blocks">
                               <summary>Layout</summary>
                               <div className="layout-block-options">
@@ -1372,6 +1393,7 @@ function App() {
               <button type="button" className="export-button" disabled={plateBusy || !activeSection || saveState === 'error'} onClick={()=>void insertProgramSnapshot(programSnapshot)}>{plateBusy ? 'Preparing…' : 'Insert program snapshot'}</button>
             </section>}
             {notice && <p className="asset-feedback" role="status">{notice}</p>}
+            <LectureDesignPanel initialOpen={designOpen} busy={!activeSection||plateBusy||saveState==='error'} onGraphic={(svg,caption)=>void insertDesignedGraphic(svg,caption)} onSection={insertLessonComponent}/>
             <div className="asset-library-heading"><h3>Robotics component reference</h3><span>{visiblePlates.length} / {roboticsPlates.length}</span></div>
             <p className="plate-description">Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.</p>
             <div className="plate-filters">

@@ -84,3 +84,17 @@
 @media(max-width:720px){.welcome-start-grid{grid-template-columns:1fr}.welcome-start-grid>a{padding:18px}}
 
 .workspace-quick-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:480px}.workspace-quick-actions .welcome-overview-link{margin-left:0;margin-right:10px}.workspace-quick-actions .welcome-primary{flex:0 0 100%}
+
+/* Persistent hero motion begins at page load; independent of scroll and entry reveal. */
+.hero-machine-float{transform-box:fill-box;transform-origin:center;animation:hero-float 5s ease-in-out infinite}
+.hero-radar-sweep{transform-origin:330px 295px;animation:hero-rotate 9s linear infinite}
+.hero-scan-line{animation:hero-scan 5.5s linear infinite}
+.hero-signal-pulse{animation:hero-pulse 2.3s ease-in-out infinite}
+.hero-motion-toggle{background:transparent;color:inherit;border:1px solid currentColor;padding:7px 9px;min-height:36px;font:11px ui-monospace,monospace;cursor:pointer}
+.hero-motion-toggle:focus-visible{outline:2px solid #ef9b72;outline-offset:2px}
+@keyframes hero-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes hero-rotate{to{transform:rotate(360deg)}}
+@keyframes hero-scan{0%{opacity:0;transform:translateY(55px)}12%{opacity:.6}88%{opacity:.6}100%{opacity:0;transform:translateY(485px)}}
+@keyframes hero-pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.motion-paused .hero-machine-float,.motion-paused .hero-radar-sweep,.motion-paused .hero-scan-line,.motion-paused .hero-signal-pulse{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.hero-machine-float,.hero-radar-sweep,.hero-scan-line,.hero-signal-pulse{animation:none!important}.hero-scan-line{display:none}.hero-motion-toggle{display:none}}

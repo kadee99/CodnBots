@@ -40,3 +40,9 @@
 - Prior unified head 3e7edf76: quality, Studio, entry workflows passed (48128395692, 48128395686, 48128395761). New mission and landing quality/browser checks pending. No main merge or teammate changes.
 
 - Main assembly animation is paused until its stage enters the viewport (IntersectionObserver), with manual replay and reduced-motion static fallback. Intermediate arena-only head a0020beb: npm ci (0 reported vulnerabilities), lint (0 warnings/errors), 100/100 tests across 13 files and build; both existing browser suites passed (48321094711, 48321094649, 48321094790). New expanded browser assertions and landing motion awaiting final-head CI.
+
+## Teacher creation toolkit (2026-12-09)
+- 20 commands (six new cardinal heading / dock and checkpoint condition commands), seven ready-made programs with all four mission solutions tested. Custom arena designer 6–12 cells, named arena, heading, paint obstacle/checkpoint/start/dock/erase, max 12 checkpoints, reachability and overlap checks. Selected custom arena is embedded in saved program JSON and lecture snapshots. One saved program/custom arena at a time; no shared arena library or physical control.
+- Landing hero continuous radar rotation, scanning line, robot float and signal pulse from initial render, pause/resume and reduced-motion. No external assets.
+- Slide design toolkit adds 18 ready teaching graphics, 10 configurable layouts, three themes, editable labels before raster insertion, 8 editable lesson-block templates. Uses existing image and text block export; no new schema. Not free-position slide design or editable vector export. Existing 35 robotics diagrams preserved.
+- Previous head 05364538 passed all three workflows. New test runs pending. No main/teammate changes or final visual approval.

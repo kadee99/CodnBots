@@ -1,4 +1,5 @@
 import { ApplicationNav } from './ApplicationNav'
+import { useState } from 'react'
 import { SystemsDemonstration } from './SystemsDemonstration'
 import { ArrowDownRight, ArrowRight, BookOpen, FileImage, Layers3 } from 'lucide-react'
 import './welcome.css'
@@ -14,12 +15,13 @@ function WorkshopDrawing() {
       </defs>
       <rect width="660" height="540" fill="#e8e7da"/>
       <rect x="24" y="24" width="612" height="492" fill="url(#entry-grid)" stroke="#a2a696"/>
+      <g className="hero-radar" stroke="#b23a21" fill="none"><circle cx="330" cy="295" r="90" opacity=".3"/><circle cx="330" cy="295" r="150" opacity=".25"/><circle cx="330" cy="295" r="210" opacity=".18"/><path className="hero-radar-sweep" d="M330 295L330 85A210 210 0 0 1 511 190Z" fill="#b23a21" fillOpacity=".09" strokeWidth="1.5"/></g>
       <g stroke="#292d26" fill="none" strokeWidth="1.5" strokeLinecap="round">
         <path d="M24 58V24H58M602 24H636V58M24 482V516H58M602 516H636V482"/>
         <path d="M330 82V455M180 176L180 400M482 180V410" strokeDasharray="5 8" opacity=".45"/>
         <path d="M122 435L540 435M122 429V441M540 429V441"/>
       </g>
-      <g stroke="#292d26" strokeWidth="2.4" strokeLinejoin="round">
+      <g className="hero-machine-float"><g stroke="#292d26" strokeWidth="2.4" strokeLinejoin="round">
         <g className="assembly-layer assembly-chassis"><path d="M156 338L342 253L509 337L326 423Z" fill="#b6beb0"/>
         <path d="M156 338V355L326 441V423Z" fill="#7f897a"/>
         <path d="M326 423L509 337V354L326 441Z" fill="#5b6858"/>
@@ -42,7 +44,7 @@ function WorkshopDrawing() {
         <circle cx="112" cy="359" r="8" fill="#b23a21"/>
         <circle cx="551" cy="359" r="8" fill="#b23a21"/></g>
       </g>
-      <g fill="none" stroke="#b23a21" strokeWidth="1.6">
+      </g><g fill="none" stroke="#b23a21" strokeWidth="1.6">
         <path d="M399 123H491V97H568"/>
         <path d="M238 223H149V193H77"/>
         <path d="M482 346H534V273H594"/>
@@ -55,13 +57,16 @@ function WorkshopDrawing() {
         <text x="330" y="459" textAnchor="middle">04 DRIVE ASSEMBLY</text>
         <text x="38" y="500" fontSize="11">CONCEPT DRAWING · NOT TO SCALE</text>
       </g>
+      <path className="hero-scan-line" d="M38 0H622" stroke="#a83520" strokeWidth="2"/>
+      <g className="hero-signal-pulse" fill="#b23a21"><circle cx="568" cy="97" r="5"/><circle cx="77" cy="193" r="5"/><circle cx="594" cy="273" r="5"/></g>
     </svg>
   )
 }
 
 export function Welcome() {
+  const [motionPaused,setMotionPaused]=useState(false)
   return (
-    <div className="welcome-page welcome-cinematic">
+    <div className={'welcome-page welcome-cinematic'+(motionPaused?' motion-paused':'')}>
       <a className="welcome-skip" href="#entry-main">Skip to content</a>
       <header className="welcome-header">
         <a className="welcome-wordmark" href="/welcome" aria-label="CodnBots welcome">
@@ -84,7 +89,7 @@ export function Welcome() {
           <figure className="welcome-figure">
             <div className="welcome-figure-header"><span>FIELD NOTES / 001</span><span>MECHANICAL SYSTEMS <ArrowDownRight size={15} aria-hidden="true"/></span></div>
             <WorkshopDrawing/>
-            <figcaption><span>FROM COMPONENT TO CONCEPT.</span><span>CODNBOTS / LEARNING BY MAKING</span></figcaption>
+            <figcaption><span>CONTINUOUS SYSTEM STUDY / CONCEPT</span><button type="button" className="hero-motion-toggle" aria-pressed={motionPaused} onClick={()=>setMotionPaused(v=>!v)}>{motionPaused?'Resume motion':'Pause motion'}</button></figcaption>
           </figure>
         </section>
         <SystemsDemonstration/>
