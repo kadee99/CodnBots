@@ -395,7 +395,7 @@ with sync_playwright() as p:
         section.get_by_role("button",name="Slide design").click()
         panel.get_by_role("button",name="Learning objectives",exact=False).click()
         expect(page.get_by_role("dialog")).to_have_count(0)
-        expect(section.get_by_label("Block heading").last).to_have_value("By the end of this lesson")
+        expect(section.get_by_label("Lecture heading").last).to_have_value("By the end of this lesson")
         expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
         print("PASS custom arena save/reload, ready template, designed image and editable lesson component",flush=True)
         context.close()

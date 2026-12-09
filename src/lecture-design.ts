@@ -74,6 +74,6 @@ export function renderGraphic(draft:GraphicDraft):string{
   }else{
     body=card(0,45,180,276,300)+card(1,342,180,276,300)+card(2,639,180,276,300)+text(480,515,'PREDICT → OBSERVE → EXPLAIN',16,52,1,'middle',muted)
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600"><rect width="960" height="600" fill="'+bg+'"/><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="'+accent+'"/></marker></defs><g font-family="Arial,sans-serif"><path d="M36 38H924M36 562H924" stroke="'+muted+'"/>'+text(42,70,'CODNBOTS / TEACHING GRAPHIC',16,60,1,'start',accent)+text(42,116,title,32,48,2,'start')+body+text(42,584,'FIELD STUDIO • EDITABLE SOURCE IN DESIGN TOOL / STATIC INSERTION',13,88,1,'start',muted)+'</g></svg>'
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600"><rect width="960" height="600" fill="'+bg+'"/><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="'+accent+'"/></marker></defs><g font-family="Arial,sans-serif"><path d="M36 38H924M36 562H924" stroke="'+muted+'"/>'+text(42,70,'CODNBOTS / TEACHING GRAPHIC',16,60,1,'start',accent)+text(42,116,title,32,48,2,'start')+body+text(42,584,'FIELD STUDIO • CONCEPT GRAPHIC / STATIC INSERTION',13,88,1,'start',muted)+'</g></svg>'
 }
 export const graphicCaption=(draft:GraphicDraft)=>draft.title.slice(0,70)+': '+draft.items.map(s=>s.slice(0,80)).join(' · ')+'. Concept teaching graphic.'
