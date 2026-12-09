@@ -573,8 +573,11 @@ with sync_playwright() as p:
         recovery=json.loads(Path(event.value.path()).read_text())
         assert recovery["workspace"]["grades"][0]["subjects"][0]["lectures"][0]["sections"][0]["blocks"][0]["content"]=="Unsaved conflicting edit"
         assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") is None
-        page.once("dialog",lambda dialog:dialog.accept())
+        accept_leave=lambda dialog:dialog.accept()
+        page.on("dialog",accept_leave)
         page.get_by_role("button",name="Account",exact=True).click()
+        expect(page.get_by_role("heading",name="Account access")).to_be_visible()
+        page.remove_listener("dialog",accept_leave)
         page.get_by_label("Transfer Read only").get_by_role("link",name="View server lectures").click()
         expect(page.get_by_role("heading",name="Read only")).to_be_visible()
         expect(page.get_by_text("Server original",exact=True)).to_be_visible()

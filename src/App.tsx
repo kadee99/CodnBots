@@ -327,7 +327,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       for(const key of ['grade','subject','lecture','section','capture','new'])url.searchParams.delete(key)
       if(g&&s&&l){url.searchParams.set('grade',g.id);url.searchParams.set('subject',s.id);url.searchParams.set('lecture',l.id);if(section)url.searchParams.set('section',section.id)}
       window.history.replaceState(null,'',url.pathname+url.search+url.hash)
-      setManage(null);setConfirmDelete(false);setNotice(edit.kind==='delete'?'Item deleted. Saved visuals remain in the asset library.':edit.kind==='duplicate'?'Independent copy created.':'Changes saved to curriculum.')
+      setManage(null);setConfirmDelete(false);setNotice(edit.kind==='delete'?'Item deleted. Saved visuals remain in the asset library.':edit.kind==='duplicate'?'Independent copy created.':serverWorkspace?'Curriculum updated. Save to server to persist.':'Changes saved to curriculum.')
     }catch(cause){setManageError(cause instanceof Error?cause.message:'Unable to change this item.')}
   }
   function alterBlock(id:string,action:'duplicate'|-1|1){
@@ -925,7 +925,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
         </div>
         <div className="topbar-actions">
           <span className={`save-indicator ${saveState}`}>
-            {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
+            {(serverWorkspace?remoteBusy:saveState==='saving') ? <LoaderCircle size={13} className="spin" /> : saveState==='saved'?<Check size={13}/>:null}
             {serverWorkspace?(remoteBusy?'Saving to server':saveState==='saved'?'Server revision '+serverRevision:'Unsaved server edits'):(saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved')}
           </span>
           {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy} onClick={returnToAccount}>Account</button>:<button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>}

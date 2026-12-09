@@ -4,7 +4,8 @@ export type ServerWorkspace={id:string;name:string;role:'owner'|'editor'|'viewer
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const jpeg=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/
 export class WorkspaceAccessError extends Error{
-  constructor(message:string,readonly status:number){super(message)}
+  readonly status:number
+  constructor(message:string,status:number){super(message);this.status=status}
 }
 const messages:Record<number,string>={401:'Your session has expired. Return to account access.',403:'Your account cannot access this workspace.',404:'Workspace unavailable or access revoked.',409:'The server workspace changed. Download your edits before reopening it.',413:'The workspace is too large for this storage version.',400:'The server rejected the curriculum. Check names, text and JPEG size limits.'}
 function failure(status:number){return new WorkspaceAccessError(messages[status]??'Server workspace unavailable. Keep a backup of your edits.',status)}
@@ -14,7 +15,7 @@ export async function openServerWorkspace(id:string,signal:AbortSignal,request:t
   const account=await request('/api/account',{signal,credentials:'same-origin',cache:'no-store'})
   if(!account.ok)throw failure(account.status)
   const data=await account.json()
-  const member=Array.isArray(data?.workspaces)?data.workspaces.find((w:Record<string,unknown>)=>w&&w.id===id&&typeof w.name==='string'&&['owner','editor','viewer'].includes(String(w.role))):null
+  const member=Array.isArray(data?.workspaces)?data.workspaces.find((w:Record<string,unknown>)=>w&&w.id===id&&typeof w.name==='string'&&typeof w.role==='string'&&['owner','editor','viewer'].includes(w.role)):null
   if(!member)throw failure(404)
   const response=await request(path,{signal,credentials:'same-origin',cache:'no-store'})
   if(!response.ok)throw failure(response.status)
