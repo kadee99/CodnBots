@@ -526,6 +526,61 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         print("PASS account transfer UI with synthetic server: explicit consent, viewer read-only, conflict, download and unchanged local data",flush=True)
         context.close()
+        # Server Studio browser contract: synthetic session/repository responses.
+        context=browser.new_context(viewport={"width":1440,"height":900},reduced_motion="reduce",accept_downloads=True)
+        page=context.new_page()
+        wid="70000000-0000-4000-8000-000000000001"
+        viewer="70000000-0000-4000-8000-000000000002"
+        payload={"grades":[{"id":"g","name":"Server grade","ageRange":"","learningScope":"","subjects":[{"id":"s","name":"Robotics","description":"","lectures":[{"id":"l","title":"Server lesson","updatedAt":"2026-12-09T00:00:00.000Z","sections":[{"id":"sec","title":"Section","blocks":[{"id":"b","type":"text","content":"Server original"}]}]}]}]}],"mediaAssets":[]}
+        state={"revision":3,"curriculum":payload,"conflict":False}
+        saves=[]
+        page.route("**/api/account",lambda route:route.fulfill(json={"workspaces":[{"id":wid,"name":"Teacher workspace","role":"editor"},{"id":viewer,"name":"Read only","role":"viewer"}]}))
+        def server_editor(route):
+            if route.request.method=="GET":
+                route.fulfill(json={"revision":state["revision"],"curriculum":state["curriculum"]})
+            else:
+                body=route.request.post_data_json
+                saves.append(body)
+                if state["conflict"] or body["revision"]!=state["revision"]:
+                    route.fulfill(status=409,json={"error":"Conflict"})
+                else:
+                    state["revision"]+=1
+                    state["curriculum"]=body["curriculum"]
+                    route.fulfill(json={"revision":state["revision"]})
+        page.route("**/api/workspaces/"+wid+"/curriculum",server_editor)
+        page.route("**/api/workspaces/"+viewer+"/curriculum",lambda route:route.fulfill(json={"revision":3,"curriculum":payload}))
+        page.goto(URL+"/account")
+        page.get_by_label("Transfer Teacher workspace").get_by_role("link",name="Open server Studio").click()
+        expect(page.get_by_role("heading",level=1)).to_have_text("Server lesson")
+        expect(page.get_by_role("button",name="Drafts",exact=True)).to_be_disabled()
+        expect(page.get_by_role("button",name="Block Lab",exact=True)).to_be_disabled()
+        expect(page.get_by_role("button",name="Save to server")).to_be_disabled()
+        page.get_by_label("Lecture text").fill("Saved server edit")
+        assert not saves
+        page.get_by_role("button",name="Save to server").click()
+        expect(page.locator(".save-indicator")).to_have_text("Server revision 4")
+        assert len(saves)==1 and saves[0]["revision"]==3
+        page.reload()
+        expect(page.get_by_label("Lecture text")).to_have_value("Saved server edit")
+        state["conflict"]=True
+        page.get_by_label("Lecture text").fill("Unsaved conflicting edit")
+        page.get_by_role("button",name="Save to server").click()
+        expect(page.get_by_role("alert")).to_contain_text("Saving is blocked")
+        expect(page.get_by_label("Lecture text")).to_have_value("Unsaved conflicting edit")
+        expect(page.get_by_role("button",name="Save to server")).to_be_disabled()
+        with page.expect_download() as event:
+            page.get_by_role("button",name="Download backup").click()
+        recovery=json.loads(Path(event.value.path()).read_text())
+        assert recovery["workspace"]["grades"][0]["subjects"][0]["lectures"][0]["sections"][0]["blocks"][0]["content"]=="Unsaved conflicting edit"
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") is None
+        page.once("dialog",lambda dialog:dialog.accept())
+        page.get_by_role("button",name="Account",exact=True).click()
+        page.get_by_label("Transfer Read only").get_by_role("link",name="View server lectures").click()
+        expect(page.get_by_role("heading",name="Read only")).to_be_visible()
+        expect(page.get_by_text("Server original",exact=True)).to_be_visible()
+        expect(page.get_by_role("button",name="Save to server")).to_have_count(0)
+        print("PASS server Studio synthetic session: save, reload, conflict preservation, backup, viewer and local isolation",flush=True)
+        context.close()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
         page = context.new_page()
         page.goto(URL + "/")

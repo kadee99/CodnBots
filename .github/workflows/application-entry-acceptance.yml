@@ -6,6 +6,8 @@ on:
       - 'src/Welcome.tsx'
       - 'src/AccountPage.tsx'
       - 'src/WorkspaceTransfer.tsx'
+      - 'src/ServerStudio.tsx'
+      - 'src/server-workspace*'
       - 'server/media*'
       - 'server/curriculum*'
       - 'src/account-page.css'

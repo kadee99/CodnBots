@@ -47,6 +47,7 @@ import { sectionPresets } from './lecture-design'
 import { PROGRAM_KEY } from './robot-program-storage'
 import { createProgramSnapshots, type ProgramSnapshot } from './robot-program-snapshot'
 import './fieldbook.css'
+import {saveServerWorkspace,WorkspaceAccessError,type ServerWorkspace} from './server-workspace'
 
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
@@ -153,8 +154,8 @@ function ModalSurface({ labelId, onDismiss, children }: { labelId: string; onDis
   )
 }
 
-function App() {
-  const [initial] = useState(initializeWorkspace)
+function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
+  const [initial] = useState(()=>serverWorkspace?{workspace:serverWorkspace.curriculum,error:''}:initializeWorkspace())
   const [workspace, setWorkspace] = useState(initial.workspace)
   const [selection] = useState(() => resolveStudioSelection(initial.workspace, window.location.search))
   const [activeGradeId, setActiveGradeId] = useState(selection.gradeId)
@@ -163,10 +164,14 @@ function App() {
   const [activeSectionId, setActiveSectionId] = useState(selection.sectionId)
   const [saveStatus, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
   const [lastPersistedWorkspace,setLastPersistedWorkspace]=useState(initial.workspace)
+  const [serverRevision,setServerRevision]=useState(serverWorkspace?.revision??0)
+  const [remoteBusy,setRemoteBusy]=useState(false)
+  const [remoteBlocked,setRemoteBlocked]=useState(false)
+  const remoteLock=useRef(false)
   const saveState:SaveState=saveStatus==='error'?'error':saveStatus==='saved'&&workspace===lastPersistedWorkspace?'saved':'saving'
   const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
-  const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
+  const [assistantOpen, setAssistantOpen] = useState(() => !serverWorkspace&&window.matchMedia('(min-width: 1100px)').matches)
   const draftingDeskRef=useRef<HTMLElement>(null)
   const draftsToggleRef=useRef<HTMLButtonElement>(null)
   const jumpToDesk=useRef(false)
@@ -181,7 +186,7 @@ function App() {
   const [confirmDelete,setConfirmDelete]=useState(false)
   const [manageError,setManageError]=useState('')
   const [saveRetry,setSaveRetry]=useState(0)
-  const [captureIntent] = useState(() => new URLSearchParams(window.location.search).get('capture') === 'program')
+  const [captureIntent] = useState(() => !serverWorkspace&&new URLSearchParams(window.location.search).get('capture') === 'program')
   const [initialCapture] = useState(() => {
     const opened = captureIntent && !initial.error && !selection.unavailable && !!selection.sectionId
     let snapshots: ProgramSnapshot[] = []
@@ -234,7 +239,7 @@ function App() {
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
 
-  const navigationLocked = saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog || !!manage
+  const navigationLocked = remoteBusy || saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog || !!manage
   const labHref = activeGrade && activeSubject && activeLecture && activeSection ? lectureDestinationHref('/block-lab', { gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id, sectionId: activeSection.id }) : '/block-lab'
 
   const draftMatchesSection = !!draftTarget && draftTarget.gradeId === activeGrade?.id &&
@@ -253,7 +258,7 @@ function App() {
   }, [activeGrade, activeSubject, activeLecture, activeSection])
 
   useEffect(() => {
-    if (initial.error) return
+    if (initial.error||serverWorkspace) return
     const timeout = window.setTimeout(() => {
       try {
         saveWorkspace(workspace)
@@ -266,9 +271,10 @@ function App() {
       }
     }, 350)
     return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error, selection.unavailable, saveRetry])
+  }, [workspace, initial.error, selection.unavailable, saveRetry,serverWorkspace])
 
   useEffect(() => {
+    if(serverWorkspace)return
     let active = true
     fetch('/api/health')
       .then((response) => {
@@ -284,7 +290,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [])
+  }, [serverWorkspace])
 
   useEffect(() => {
     if (!notice) return
@@ -350,6 +356,7 @@ function App() {
     draftingDeskRef.current?.focus({preventScroll:true})
   },[assistantOpen])
   function toggleDraftingDesk(){
+    if(serverWorkspace)return
     if(assistantOpen){closeDraftingDesk();return}
     jumpToDesk.current=window.matchMedia('(max-width: 760px)').matches
     setAssistantOpen(true)
@@ -357,6 +364,32 @@ function App() {
   function closeDraftingDesk(){
     setAssistantOpen(false)
     if(window.matchMedia('(max-width: 760px)').matches)draftsToggleRef.current?.focus()
+  }
+
+  async function persistServer(){
+    if(!serverWorkspace||remoteLock.current||remoteBlocked||workspace===lastPersistedWorkspace)return
+    const snapshot=workspace
+    remoteLock.current=true;setRemoteBusy(true);setSaveState('saving')
+    try{
+      const next=await saveServerWorkspace(serverWorkspace.id,serverRevision,snapshot)
+      setServerRevision(next);setLastPersistedWorkspace(snapshot);setSaveState('saved')
+      setNotice('Server confirmed revision '+next+'.')
+    }catch(error){
+      setSaveState('error')
+      // A validation rejection is safe to correct. Any uncertain outcome,
+      // authorization failure or revision conflict requires reopening.
+      if(!(error instanceof WorkspaceAccessError)||![400,413].includes(error.status))setRemoteBlocked(true)
+      setNotice(error instanceof Error?error.message:'Server save failed.')
+    }finally{remoteLock.current=false;setRemoteBusy(false)}
+  }
+  function downloadCurrentWorkspace(){
+    const url=URL.createObjectURL(new Blob([JSON.stringify({format:'codnbots-workspace-backup',schemaVersion:'1.0',exportedAt:new Date().toISOString(),source:serverWorkspace?'server-workspace':'browser-local',workspace},null,2)],{type:'application/json'}))
+    const link=document.createElement('a');link.href=url;link.download='codnbots-current-workspace.json';document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+  function returnToAccount(){
+    if(remoteBusy)return
+    if(workspace!==lastPersistedWorkspace&&!window.confirm('Leave without saving these server workspace edits? Download a backup first if needed.'))return
+    window.location.assign('/account')
   }
 
   function chooseGrade(grade: Grade) {
@@ -627,6 +660,7 @@ function App() {
   }
 
   function loadProgramSnapshots() {
+    if(serverWorkspace)return
     setProgramSnapshots([])
     setSnapshotIndex(0)
     setSnapshotError('')
@@ -787,6 +821,7 @@ function App() {
 
   async function requestDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if(serverWorkspace)return
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) {
       setNotice('Select or create a lecture section before asking for a draft.')
       return
@@ -879,7 +914,7 @@ function App() {
             <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
           </svg>
           <span className="brand-name">CodnBots</span>
-          <span className="product-name">FIELD STUDIO</span>
+          <span className="product-name">{serverWorkspace?'SERVER STUDIO':'FIELD STUDIO'}</span>
         </div>
         <div className="topbar-center">
           <span className="crumb-muted">Workspace</span>
@@ -891,14 +926,14 @@ function App() {
         <div className="topbar-actions">
           <span className={`save-indicator ${saveState}`}>
             {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
-            {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
+            {serverWorkspace?(remoteBusy?'Saving to server':saveState==='saved'?'Server revision '+serverRevision:'Unsaved server edits'):(saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved')}
           </span>
-          <button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>
+          {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy} onClick={returnToAccount}>Account</button>:<button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>}
         </div>
       </header>
       <div className="studio-navigation">
-        <ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>
-        {navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
+        {serverWorkspace?<div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>Private server workspace · revision {serverRevision} · {serverWorkspace.role}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?'Saving…':'Save to server'}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>Download backup</button>{remoteBlocked&&<p role="alert">Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.</p>}<p>Changes stay in memory until saved. AI and local Block Lab links are disabled in server mode.</p></div>:<ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>}
+        {!serverWorkspace&&navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
       </div>
 
       <div className="studio-layout">
@@ -1016,9 +1051,9 @@ function App() {
               ))}
             </nav>
           )}
-          {saveState==='error'&&<div className="save-recovery-actions"><p>Autosave failed. Your changes are still in memory.</p><button type="button" className="cancel-button" onClick={()=>{setSaveState('saving');setSaveRetry(n=>n+1)}}>Retry save</button><button type="button" className="cancel-button" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'codnbots-workspace-backup',schemaVersion:'1.0',exportedAt:new Date().toISOString(),source:'browser-local',workspace},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='codnbots-unsaved-workspace.json';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Download current workspace</button></div>}
+          {!serverWorkspace&&saveState==='error'&&<div className="save-recovery-actions"><p>Autosave failed. Your changes are still in memory.</p><button type="button" className="cancel-button" onClick={()=>{setSaveState('saving');setSaveRetry(n=>n+1)}}>Retry save</button><button type="button" className="cancel-button" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'codnbots-workspace-backup',schemaVersion:'1.0',exportedAt:new Date().toISOString(),source:'browser-local',workspace},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='codnbots-unsaved-workspace.json';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Download current workspace</button></div>}
           <div className="sidebar-spacer" />
-          <div className="sidebar-footer"><span>Workspace stored in this browser.</span></div>
+          <div className="sidebar-footer"><span>{serverWorkspace?'Server workspace · explicit save':'Workspace stored in this browser.'}</span></div>
         </aside>
 
         <main className="main-workspace">
@@ -1029,7 +1064,7 @@ function App() {
             </div>
             <div className="toolbar-actions">
               <button className="toolbar-action studio-quick-create" type="button" onClick={startNewLecture}><Plus size={15} aria-hidden="true"/><span>New lecture</span></button>
-              <button className="toolbar-action studio-lab-launch" type="button" disabled={navigationLocked} onClick={() => window.location.assign(labHref)}><Code2 size={15} aria-hidden="true"/><span>Block Lab</span></button>
+              <button className="toolbar-action studio-lab-launch" type="button" disabled={!!serverWorkspace||navigationLocked} onClick={() => window.location.assign(labHref)}><Code2 size={15} aria-hidden="true"/><span>Block Lab</span></button>
               <button
                 className="toolbar-action"
                 type="button"
@@ -1050,7 +1085,7 @@ function App() {
               >
                 <Code2 size={15} /> Capture workspace
               </button>
-              <button className="toolbar-action assistant-toggle" ref={draftsToggleRef} type="button" aria-expanded={assistantOpen} aria-controls={assistantOpen?'drafting-desk':undefined} onClick={toggleDraftingDesk}>
+              <button className="toolbar-action assistant-toggle" ref={draftsToggleRef} disabled={!!serverWorkspace} type="button" aria-expanded={assistantOpen} aria-controls={assistantOpen?'drafting-desk':undefined} onClick={toggleDraftingDesk}>
                 <BookOpen size={15} /> <span>Drafts</span>
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
@@ -1480,7 +1515,7 @@ function App() {
               <button type="button" className="asset-source" disabled={!activeSection} onClick={() => snippetInputRef.current?.click()}>
                 <FileImage size={22} /><span><strong>Upload workspace screenshot</strong><small>Use an existing screenshot as a build-stage illustration</small></span><ChevronRight size={16} />
               </button>
-              <button type="button" className="asset-source" disabled={!activeSection || plateBusy || saveState === 'error'} onClick={loadProgramSnapshots}>
+              <button type="button" className="asset-source" disabled={!!serverWorkspace||!activeSection || plateBusy || saveState === 'error'} onClick={loadProgramSnapshots}>
                 <Code2 size={22} /><span><strong>Saved Block Lab program</strong><small>Preview a static snapshot of your saved blocks and simulated path</small></span><ChevronRight size={16} />
               </button>
             </div>

@@ -362,3 +362,5 @@
   .studio-app .export-button{min-height:44px}
   .studio-app .modal-field input,.studio-app .modal-field textarea,.studio-app .design-fields input,.studio-app .design-fields select{font-size:16px}
 }
+
+.server-studio-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--rule);background:var(--paper)}.server-studio-controls>div{display:grid;gap:4px;flex:1;min-width:180px;overflow-wrap:anywhere}.server-studio-controls small,.server-studio-controls p{font-size:12px;color:var(--muted)}.server-studio-controls p{margin:0;flex-basis:100%}.server-studio-controls p[role=alert]{color:var(--signal);font-weight:700}.server-studio-controls button{min-height:40px}

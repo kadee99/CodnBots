@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react'
 import {inspectWorkspaceBackup,type BackupPreview} from './workspace-backup'
 import type {WorkspaceState} from './domain'
+import {serverStudioHref} from './server-workspace'
 const MAX_BYTES=7000000
 type ServerSnapshot={revision:number;curriculum:WorkspaceState}
 type Preview={workspace:WorkspaceState;summary:BackupPreview}
@@ -61,7 +62,7 @@ export function WorkspaceTransfer({id,name,role}:{id:string;name:string;role:str
     link.href=href;link.download='codnbots-server-workspace.json';document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(href),1000)
   }
   return <section className="workspace-transfer" aria-label={'Transfer '+name}>
-    <h3>{name}</h3><p>Server curriculum · {role}. The local editor remains separate.</p>
+    <h3>{name}</h3><p>Server curriculum · {role}. The local editor remains separate.</p><a className="welcome-overview-link" href={serverStudioHref(id)}>{role==='viewer'?'View server lectures':'Open server Studio'}</a>
     <button type="button" className="account-retry" disabled={busy} onClick={()=>void refresh()}>Check server curriculum</button>
     {snapshot&&<><p>Revision {snapshot.revision} · {snapshot.curriculum.grades.length} grades · {snapshot.curriculum.mediaAssets.length} saved visuals</p><button type="button" className="account-retry" disabled={busy} onClick={download}>Download server backup</button></>}
     {canImport&&<div className="transfer-import"><p>Import is available only into a never-saved, empty workspace. Select a previously downloaded browser backup. No data is uploaded until you confirm.</p>
