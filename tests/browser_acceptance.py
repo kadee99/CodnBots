@@ -283,7 +283,11 @@ with sync_playwright() as p:
                 expect(desk).to_be_focused()
                 tab.get_by_role("button",name="Return to lecture controls").click()
                 expect(tab.get_by_role("button",name="Drafts",exact=True)).to_be_focused()
-                assert tab.get_by_role("button",name="Drafts",exact=True).evaluate("(el) => getComputedStyle(el).outlineStyle") != "none"
+                # Pointer focus need not trigger :focus-visible; verify keyboard focus separately.
+                tab.keyboard.press("Tab")
+                tab.keyboard.press("Shift+Tab")
+                expect(tab.get_by_role("button",name="Drafts",exact=True)).to_be_focused()
+                assert tab.get_by_role("button",name="Drafts",exact=True).evaluate("(el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'")
                 tab.screenshot(path=str(OUT / "mobile-inline-drafting.png"),full_page=True)
             tab.get_by_role("button", name="Close AI panel").click()
             tab.get_by_label("Jump to section").select_option(index=1)

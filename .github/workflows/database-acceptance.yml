@@ -1,0 +1,39 @@
+name: PostgreSQL foundation acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'db/**'
+      - 'server/account*'
+      - '.github/workflows/database-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: codnbots
+        options: >-
+          --health-cmd "pg_isready -U postgres -d codnbots"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migration and least-privilege grants
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'CREATE ROLE codnbots_runtime NOLOGIN'
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/001_accounts_workspaces.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/runtime-grants.sql
+      - name: Exercise real PostgreSQL authorization and conflicts
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/accounts_workspaces.sql

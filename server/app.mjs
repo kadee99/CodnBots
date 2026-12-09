@@ -101,6 +101,7 @@ export function createAppServer({
   outputDirectory = resolve('dist'),
   maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES,
   generationLimiter = createGenerationLimiter(),
+  accountApi = null,
 } = {}) {
   return createServer(async (request, response) => {
     let pathname
@@ -108,6 +109,18 @@ export function createAppServer({
       pathname = new URL(request.url, 'http://localhost').pathname
     } catch {
       sendJson(response, 400, { error: 'Request path is invalid.' })
+      return
+    }
+
+    // Account endpoints are reserved, but deliberately disabled in the public local demo.
+    if (pathname === '/api/account' || pathname.startsWith('/api/workspaces/')) {
+      if (!accountApi) {sendJson(response,503,{error:'Account service is not configured.'});return}
+      const handled=await accountApi({
+        request,pathname,
+        readJson:()=>readJson(request,maxRequestBytes),
+        sendJson:(status,payload)=>sendJson(response,status,payload),
+      })
+      if(!handled)sendJson(response,404,{error:'API route not found.'})
       return
     }
 
