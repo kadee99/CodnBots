@@ -2082,10 +2082,6 @@
     display: none;
   }
 
-  .grade-group:not(:has(.grade-row.active)) {
-    display: none;
-  }
-
   .subject-list {
     display: flex;
     gap: 4px;
@@ -3206,10 +3202,6 @@
     display: initial;
   }
 
-  .grade-group:not(:has(.grade-row.active)) {
-    display: none;
-  }
-
   .subject-list {
     display: flex;
     gap: 6px;
@@ -3385,8 +3377,12 @@
   }
 
   .assistant-panel {
-    top: 58px;
-    width: min(100%, 380px);
+    position: static;
+    width: auto;
+    min-height: 540px;
+    border-top: 1px solid #d5e3ec;
+    border-left: 0;
+    box-shadow: none;
   }
 
   .section-location {
