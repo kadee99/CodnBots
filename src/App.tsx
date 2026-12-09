@@ -41,6 +41,7 @@ import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCa
 import { loadWorkspace, saveWorkspace, STORAGE_KEY } from './storage'
 import { lectureDestinationHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
 import { ApplicationNav } from './ApplicationNav'
+import {editCurriculum,findItem,stepBlock,type Target,type Edit} from './curriculum-edit'
 import { LectureDesignPanel } from './LectureDesignPanel'
 import { sectionPresets } from './lecture-design'
 import { PROGRAM_KEY } from './robot-program-storage'
@@ -168,6 +169,13 @@ function App() {
   const [dialog, setDialog] = useState<DialogKind>(() => guidedCreate ? !selection.gradeId ? 'grade' : !selection.subjectId ? 'subject' : 'lecture' : null)
   const [formName, setFormName] = useState('')
   const [formDetail, setFormDetail] = useState('')
+  const [manage,setManage]=useState<Target|null>(null)
+  const [manageName,setManageName]=useState('')
+  const [manageDetail,setManageDetail]=useState('')
+  const [manageScope,setManageScope]=useState('')
+  const [confirmDelete,setConfirmDelete]=useState(false)
+  const [manageError,setManageError]=useState('')
+  const [saveRetry,setSaveRetry]=useState(0)
   const [captureIntent] = useState(() => new URLSearchParams(window.location.search).get('capture') === 'program')
   const [initialCapture] = useState(() => {
     const opened = captureIntent && !initial.error && !selection.unavailable && !!selection.sectionId
@@ -221,7 +229,7 @@ function App() {
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
 
-  const navigationLocked = saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog
+  const navigationLocked = saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog || !!manage
   const labHref = activeGrade && activeSubject && activeLecture && activeSection ? lectureDestinationHref('/block-lab', { gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id, sectionId: activeSection.id }) : '/block-lab'
 
   const draftMatchesSection = !!draftTarget && draftTarget.gradeId === activeGrade?.id &&
@@ -252,7 +260,7 @@ function App() {
       }
     }, 350)
     return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error, selection.unavailable])
+  }, [workspace, initial.error, selection.unavailable, saveRetry])
 
   useEffect(() => {
     let active = true
@@ -282,6 +290,48 @@ function App() {
     (total, section) => total + section.blocks.length,
     0,
   ) ?? 0
+
+  const managed=manage?findItem(workspace,manage):null
+  const manageKind=manage?.sectionId?'section':manage?.lectureId?'lecture':manage?.subjectId?'subject':'grade'
+  const manageDisabled=isGenerating||!!draft.trim()||!!prompt.trim()||plateBusy
+  function openManage(target:Target){
+    const item=findItem(workspace,target)
+    if(!item||manageDisabled)return
+    setManage(target);setManageName(item.name);setManageDetail('ageRange' in item.item?item.item.ageRange:'description' in item.item?item.item.description:'')
+    setManageScope('learningScope' in item.item?item.item.learningScope:'');setConfirmDelete(false);setManageError('')
+  }
+  function applyManage(edit:Edit){
+    if(!manage||manageDisabled)return
+    try{
+      const result=editCurriculum(workspace,manage,edit)
+      const t=result.selection
+      const g=result.workspace.grades.find(g=>g.id===t?.gradeId)
+      const s=g?.subjects.find(s=>s.id===t?.subjectId)??g?.subjects[0]
+      const l=s?.lectures.find(l=>l.id===t?.lectureId)??s?.lectures.at(-1)
+      const section=l?.sections.find(s=>s.id===t?.sectionId)??l?.sections[0]
+      setWorkspace(result.workspace);setSaveState('saving')
+      setActiveGradeId(g?.id??'');setActiveSubjectId(s?.id??'');setActiveLectureId(l?.id??'');setActiveSectionId(section?.id??'')
+      setManage(null);setConfirmDelete(false);setNotice(edit.kind==='delete'?'Item deleted. Saved visuals remain in the asset library.':edit.kind==='duplicate'?'Independent copy created.':'Changes saved to curriculum.')
+    }catch(cause){setManageError(cause instanceof Error?cause.message:'Unable to change this item.')}
+  }
+  function alterBlock(id:string,action:'duplicate'|-1|1){
+    if(!activeSection)return
+    updateActiveLecture(l=>({...l,updatedAt:new Date().toISOString(),sections:l.sections.map(s=>{
+      if(s.id!==activeSection.id)return s
+      if(action!=='duplicate')return {...s,blocks:stepBlock(s.blocks,id,action)}
+      const index=s.blocks.findIndex(b=>b.id===id)
+      if(index<0)return s
+      const blocks=[...s.blocks];blocks.splice(index+1,0,{...blocks[index],id:createId()});return {...s,blocks}
+    })}))
+  }
+
+  useEffect(()=>{
+    if(saveState==='saved'&&!draft.trim()&&!prompt.trim()&&!isGenerating)return
+    if(initial.error)return
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
+    window.addEventListener('beforeunload',warn)
+    return ()=>window.removeEventListener('beforeunload',warn)
+  },[saveState,draft,prompt,isGenerating,initial.error])
 
   function chooseGrade(grade: Grade) {
     const subject = grade.subjects[0]
@@ -859,6 +909,7 @@ function App() {
                   <span>{grade.name}</span>
                   <ChevronDown size={14} />
                 </button>
+                {grade.id===activeGrade?.id&&<button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id})}>Manage grade <MoreHorizontal size={14}/></button>}
                 {grade.id === activeGrade?.id && (
                   <div className="subject-list">
                     {grade.subjects.map((subject) => (
@@ -887,6 +938,7 @@ function App() {
                         </div>
                         {subject.id === activeSubject?.id && (
                           <div className="lecture-list">
+                            <button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id,subjectId:subject.id})}>Manage subject <MoreHorizontal size={14}/></button>
                             {subject.lectures.map((lecture, index) => (
                               <button
                                 type="button"
@@ -898,6 +950,7 @@ function App() {
                                 <span>{lecture.title}</span>
                               </button>
                             ))}
+                            {activeLecture&&<button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id,subjectId:subject.id,lectureId:activeLecture.id})}>Manage lecture <MoreHorizontal size={14}/></button>}
                             {!subject.lectures.length && (
                               <button
                                 type="button"
@@ -937,6 +990,7 @@ function App() {
               ))}
             </nav>
           )}
+          {saveState==='error'&&<div className="save-recovery-actions"><p>Autosave failed. Your changes are still in memory.</p><button type="button" className="cancel-button" onClick={()=>{setSaveState('saving');setSaveRetry(n=>n+1)}}>Retry save</button><button type="button" className="cancel-button" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'codnbots-workspace-backup',schemaVersion:'1.0',exportedAt:new Date().toISOString(),source:'browser-local',workspace},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='codnbots-unsaved-workspace.json';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Download current workspace</button></div>}
           <div className="sidebar-spacer" />
           <div className="sidebar-footer"><span>Workspace stored in this browser.</span></div>
         </aside>
@@ -1134,6 +1188,7 @@ function App() {
                               disabled={index === activeLecture.sections.length - 1}
                               onClick={(event) => { event.stopPropagation(); reorderSection(1) }}
                             ><ArrowDown size={14} /></button>
+                            <button type="button" className="icon-button" aria-label="Manage section" title="Rename, duplicate or delete section" disabled={manageDisabled} onClick={event=>{event.stopPropagation();if(activeGrade&&activeSubject&&activeLecture)openManage({gradeId:activeGrade.id,subjectId:activeSubject.id,lectureId:activeLecture.id,sectionId:section.id})}}><MoreHorizontal size={16}/></button>
                           </div>
                         )}
                       </div>
@@ -1201,9 +1256,12 @@ function App() {
                             {block.type === 'divider' && <div className="divider-block"><span>SECTION BREAK</span></div>}
                             {block.type === 'spacer' && <div className="spacer-block"><span>Space</span></div>}
                             {section.id === activeSection?.id && (
-                              <button className="delete-block" type="button" aria-label="Remove block" onClick={() => deleteBlock(block.id)}>
-                                <X size={14} />
-                              </button>
+                              <div className="block-edit-actions">
+                                <button type="button" aria-label="Move block up" title="Move up" disabled={section.blocks[0]?.id===block.id} onClick={()=>alterBlock(block.id,-1)}><ArrowUp size={13}/></button>
+                                <button type="button" aria-label="Move block down" title="Move down" disabled={section.blocks.at(-1)?.id===block.id} onClick={()=>alterBlock(block.id,1)}><ArrowDown size={13}/></button>
+                                <button type="button" aria-label="Duplicate block" title="Duplicate block" onClick={()=>alterBlock(block.id,'duplicate')}><Plus size={13}/></button>
+                                <button type="button" aria-label="Remove block" title="Remove block" onClick={()=>deleteBlock(block.id)}><X size={14}/></button>
+                              </div>
                             )}
                           </div>
                         ))}
@@ -1301,6 +1359,7 @@ function App() {
                   <p className="draft-target-note" role="status">This draft belongs to “{draftTarget.sectionTitle}” in “{draftTarget.lectureTitle}”. Return to that section to insert it.</p>
                 )}
                 <button type="button" className="insert-draft-button" disabled={!draftMatchesSection} onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
+                <button type="button" className="regenerate-button" onClick={()=>{setDraft('');setDraftTarget(null);setPrompt('')}}>Discard draft</button>
                 <button type="button" className="regenerate-button" disabled={isGenerating || !draftMatchesSection} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
@@ -1335,6 +1394,20 @@ function App() {
       <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
       <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
       </>}
+
+      {manage&&managed&&<ModalSurface labelId="manage-title" onDismiss={()=>setManage(null)}>
+        <form className="modal-card" onSubmit={e=>{e.preventDefault();applyManage({kind:'rename',name:manageName,detail:manageDetail,scope:manageScope})}}>
+          <span className="modal-eyebrow">Curriculum management</span><h2 id="manage-title">Manage {manageKind}</h2>
+          <p>{managed.name}</p>
+          <label className="modal-field"><span>Name</span><input data-initial-focus value={manageName} maxLength={160} onChange={e=>setManageName(e.target.value)} required/></label>
+          {manageKind==='grade'&&<><label className="modal-field"><span>Age range</span><input value={manageDetail} onChange={e=>setManageDetail(e.target.value)}/></label><label className="modal-field"><span>Learning scope</span><textarea value={manageScope} onChange={e=>setManageScope(e.target.value)}/></label></>}
+          {manageKind==='subject'&&<label className="modal-field"><span>Description</span><textarea value={manageDetail} onChange={e=>setManageDetail(e.target.value)}/></label>}
+          {manageError&&<p role="alert">{manageError}</p>}
+          <div className="modal-actions"><button className="cancel-button" type="button" onClick={()=>setManage(null)}>Cancel</button><button className="export-button" type="submit" disabled={!manageName.trim()}>Save changes</button></div>
+          <div className="manage-extra"><button type="button" className="cancel-button" onClick={()=>applyManage({kind:'duplicate'})}>Duplicate {manageKind}</button>
+          {!confirmDelete?<button type="button" className="danger-action" onClick={()=>setConfirmDelete(true)}>Delete {manageKind}</button>:<div className="manage-confirm"><p><strong>Permanently delete “{managed.name}”?</strong> {manageKind==='grade'?'All subjects, lectures and sections in this grade will be removed.':manageKind==='subject'?'All lectures and sections in this subject will be removed.':manageKind==='lecture'?'All sections and content in this lecture will be removed.':'All blocks in this section will be removed.'} Saved library visuals are kept. Download a workspace backup first if needed.</p><button type="button" className="cancel-button" onClick={()=>setConfirmDelete(false)}>Keep item</button><button type="button" className="danger-action" onClick={()=>applyManage({kind:'delete'})}>Confirm deletion</button></div>}</div>
+        </form>
+      </ModalSurface>}
 
       {dialog && (
         <ModalSurface key={dialog} labelId="create-title" onDismiss={dismissCreate}>
@@ -1418,12 +1491,12 @@ function App() {
                 <label className="asset-search">Find a saved visual<input type="search" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} placeholder="Search by filename or type" /></label>
                 <div className="asset-grid">
                   {workspace.mediaAssets.filter((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())).map((asset) => (
-                    <button className="asset-card" type="button" key={asset.id} disabled={!activeSection} onClick={() => insertAsset(asset)}>
+                    <div key={asset.id} className="saved-asset-entry"><button className="asset-card" type="button" disabled={!activeSection} onClick={() => insertAsset(asset)}>
                       <img src={asset.src} alt="" />
                       <span>{asset.name}</span>
                       <small>{asset.kind === 'snippet' ? 'Workspace snapshot' : 'Image'}</small>
                       <span className="asset-insert-label">Insert <Plus size={12} /></span>
-                    </button>
+                    </button><button className="remove-saved-asset" type="button" aria-label={'Remove saved visual '+asset.name} onClick={()=>{if(!window.confirm('Remove this saved visual from the library? Images already inserted into lectures will remain.'))return;setSaveState('saving');setWorkspace(w=>({...w,mediaAssets:w.mediaAssets.filter(item=>item.id!==asset.id)}))}}>Remove saved copy</button></div>
                   ))}
                 </div>
                 {!workspace.mediaAssets.some((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())) && <p className="asset-empty">No matching visuals. Try another search.</p>}

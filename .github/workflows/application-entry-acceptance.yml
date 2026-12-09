@@ -14,6 +14,7 @@ on:
       - 'src/robot-presets.ts'
       - 'src/LectureDesignPanel.tsx'
       - 'src/lecture-design*'
+      - 'src/curriculum-edit*'
       - 'src/robot-lab.css'
       - 'src/robot-program*'
       - 'src/fieldbook.css'

@@ -64,6 +64,7 @@ export function RobotLab() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+  function replaceProgram(next:RobotBlock[],nextArena:ArenaId=arenaId){if(dirty&&!window.confirm('Replace the unsaved program? Download or save it first if you need it.'))return;setArenaId(nextArena);edit(next)}
   function clearTrace() { setRunning(false); setFrames([]); setCursor(0); setError('') }
   function edit(next: RobotBlock[]) { clearTrace(); setBlocks(next) }
   function add(kind: Command) {
@@ -159,9 +160,9 @@ export function RobotLab() {
       <div className="lab-columns">
         <section className="lab-palette" aria-label="Block palette"><h2>01 / Commands</h2><p>Choose a block to add it. Close every Repeat or If with End group.</p>
           {commands.map(c => <button key={c.kind} type="button" className={'lab-block lab-' + c.category.toLowerCase()} disabled={running || blocks.length >= 100} onClick={() => add(c.kind)}><span>{c.label}</span><b>+</b></button>)}
-          <div className="lab-presets"><h3>Ready-made programs</h3><label>Program template<select aria-label="Program template" value={presetId} disabled={running} onChange={e=>setPresetId(e.target.value)}>{presets.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><p>{presets.find(p=>p.id===presetId)?.description} Loading replaces the current blocks and arena; the saved copy is unchanged.</p><button className="lab-secondary" disabled={running} onClick={()=>{const p=presets.find(p=>p.id===presetId)!;setArenaId(p.arenaId);edit(p.blocks())}}>Load template</button></div>
-          <button className="lab-secondary" disabled={running} onClick={() => {setArenaId('practice');edit(exampleProgram())}}>Load square example</button>
-          <button className="lab-secondary" disabled={running} onClick={() => edit([])}>Clear program</button>
+          <div className="lab-presets"><h3>Ready-made programs</h3><label>Program template<select aria-label="Program template" value={presetId} disabled={running} onChange={e=>setPresetId(e.target.value)}>{presets.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><p>{presets.find(p=>p.id===presetId)?.description} Loading replaces the current blocks and arena; the saved copy is unchanged.</p><button className="lab-secondary" disabled={running} onClick={()=>{const p=presets.find(p=>p.id===presetId)!;replaceProgram(p.blocks(),p.arenaId)}}>Load template</button></div>
+          <button className="lab-secondary" disabled={running} onClick={() => {replaceProgram(exampleProgram(),'practice')}}>Load square example</button>
+          <button className="lab-secondary" disabled={running} onClick={() => replaceProgram([])}>Clear program</button>
         </section>
         <section className="lab-program" aria-label="Program blocks"><div className="lab-heading"><h2>02 / Program</h2><span>{blocks.length} blocks</span></div>
           <p>Drag to reorder, or use the arrow buttons. Movement, Repeat and While accept values 1–9. While rechecks the front cell before each bounded iteration.</p>

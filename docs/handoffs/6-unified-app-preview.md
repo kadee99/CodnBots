@@ -40,3 +40,6 @@
 - Studio → Block Lab passes validated grade/subject/lecture/section IDs, Save & preview returns to the exact section and opens the existing snapshot preview. No auto-insertion or arbitrary return URL. Invalid target remains local and explicit.
 - Studio validates saved workspace before editing; unreadable data opens recovery guidance and is not autosaved over. No production restore/migration or comprehensive concurrency guarantee.
 - Prior snapshot head e0e48bd6: 91/91 tests, quality gate 48126501631, entry 48126501581 and Studio 48126501564 all green. New workflow CI pending. No main merge, teammate branch changes or final visual approval.
+
+## Basic editor management and reliability audit (2026-12-09)
+- Selected grade/subject/lecture/section management: rename, deep duplicate (fresh nested IDs), delete with explicit descendant warning and nearest surviving selection. Retains saved library assets; allows empty curriculum and empty lectures. Block keyboard move/duplicate controls, saved-asset removal (keeps embedded copies), discard AI draft, failed-save retry and current-memory workspace download, beforeunload warning. Block Lab preset/clear protects unsaved changes. No production database or full undo history. Prior head bb137eef passed all three workflows (48341224738, 48341224776, 48341224909). New CI pending.
