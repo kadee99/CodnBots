@@ -1,12 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import './systems-demonstration.css'
 
 export function SystemsDemonstration() {
   const [sequence,setSequence]=useState(0)
-  return <section className="systems-demo" aria-labelledby="systems-title">
-    <div className="systems-head"><div><p>TECHNICAL DEMONSTRATION / 01</p><h2 id="systems-title">Anatomy of a decision.</h2></div><button type="button" onClick={()=>setSequence(s=>s+1)}><RotateCcw size={16} aria-hidden="true"/> Replay assembly</button></div>
-    <div className="systems-stage" key={sequence}>
+  const [entered,setEntered]=useState(false)
+  const stageRef=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const stage=stageRef.current
+    if(!stage)return
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){setEntered(true);observer.disconnect()}
+    },{threshold:.18})
+    observer.observe(stage)
+    return ()=>observer.disconnect()
+  },[])
+  return <section className={'systems-demo'+(entered?' systems-entered':'')} aria-labelledby="systems-title">
+    <div className="systems-head"><div><p>TECHNICAL DEMONSTRATION / 01</p><h2 id="systems-title">Anatomy of a decision.</h2></div><button type="button" onClick={()=>{setEntered(true);setSequence(s=>s+1)}}><RotateCcw size={16} aria-hidden="true"/> Replay assembly</button></div>
+    <div className="systems-stage" ref={stageRef}><div className="systems-animation" key={sequence}>
       <svg viewBox="0 0 1120 580" role="img" aria-labelledby="systems-svg-title systems-svg-desc">
         <title id="systems-svg-title">Animated technical model of an autonomous robot</title><desc id="systems-svg-desc">A conceptual rover chassis, drive wheels, controller, distance sensor and sensing beam assemble above an isometric grid. Signal lines illustrate sensing, computing and actuation. This is illustrative, not hardware telemetry.</desc>
         <defs>
@@ -47,7 +58,7 @@ export function SystemsDemonstration() {
         <path className="sys-sweep" d="M30 0H1090" stroke="#c4e1a5" strokeWidth="1.5" opacity="0"/>
       </svg>
       <div className="systems-strip" aria-label="Conceptual signal pipeline"><span>01 INPUT</span><span>02 LOGIC</span><span>03 OUTPUT</span><span>04 FEEDBACK</span></div>
-    </div>
+    </div></div>
     <div className="systems-modules">
       <article><small>01 / SENSOR SIGNAL</small><svg viewBox="0 0 240 76" aria-hidden="true"><path d="M0 38H240" stroke="#7c8778" strokeDasharray="3 5"/><path className="sys-wave" d="M0 38H28V10H56V38H92V10H120V38H156V10H184V38H240" stroke="#d9b67d" strokeWidth="3" fill="none"/></svg><strong>Measure the environment.</strong><p>Translate a sensor input into a decision.</p></article>
       <article><small>02 / PROGRAM TRACE</small><div className="sys-trace" aria-hidden="true"><span>IF PATH CLEAR</span><span>MOVE FORWARD</span><span>ELSE: TURN</span></div><strong>Give the robot logic.</strong><p>Build bounded loops and conditions in Block Lab.</p></article>

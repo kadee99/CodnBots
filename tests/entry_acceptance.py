@@ -362,6 +362,8 @@ with sync_playwright() as p:
         page.goto(URL + "/")
         assert page.locator(".welcome-line>span").first.evaluate("(el) => getComputedStyle(el).animationName") == "entry-type"
         expect(page.get_by_role("heading",name="Anatomy of a decision.")).to_be_visible()
+        page.locator(".systems-stage").scroll_into_view_if_needed()
+        expect(page.locator(".systems-demo")).to_have_class(__import__("re").compile("systems-entered"))
         assert page.locator(".sys-chassis").evaluate("(el) => getComputedStyle(el).animationName") == "sys-assemble"
         page.get_by_role("button",name="Replay assembly").click()
         assert page.locator(".sys-chassis").evaluate("(el) => getComputedStyle(el).animationName") == "sys-assemble"

@@ -38,3 +38,5 @@
 - Optional arenaId in existing v1 JSON; old files default to practice. Save/import, simulator, lecture snapshots use same arena and computed mission status. Existing one-local-save limitation remains; no hardware API.
 - Original large animated SVG rover assembly, signal sweep, annotated sensor/controller/drive sequence, replay and three small signal/program/navigation animations. Responsive and reduced-motion support, no external assets. Concept model, not live telemetry. No final visual approval.
 - Prior unified head 3e7edf76: quality, Studio, entry workflows passed (48128395692, 48128395686, 48128395761). New mission and landing quality/browser checks pending. No main merge or teammate changes.
+
+- Main assembly animation is paused until its stage enters the viewport (IntersectionObserver), with manual replay and reduced-motion static fallback. Intermediate arena-only head a0020beb: npm ci (0 reported vulnerabilities), lint (0 warnings/errors), 100/100 tests across 13 files and build; both existing browser suites passed (48321094711, 48321094649, 48321094790). New expanded browser assertions and landing motion awaiting final-head CI.
