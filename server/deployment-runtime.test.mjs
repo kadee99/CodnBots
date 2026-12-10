@@ -27,7 +27,7 @@ async function start(accountApi, getAiStatus = vi.fn()) {
 function fixture(overrides = {}) {
   const adapter = {
     query: vi.fn(async (sql) => {
-      if (sql === 'SELECT 1 AS ready') return { rows: [{ ready: 1 }] }
+      if (sql.includes('AS ready;')) return { rows: [{ ready: true }] }
       if (sql.includes('issue_session')) return { rows: [{ issued: true }] }
       return { rows: [] }
     }),
@@ -63,6 +63,12 @@ describe('explicit deployment composition', () => {
 
   it('fails closed and cleans up when database connectivity fails', async () => {
     const { adapter, loadAdapter } = fixture({ query: vi.fn().mockRejectedValue(Error('private connection string')) })
+    await expect(configureDeployment({ env: config, loadAdapter })).rejects.toThrow(/Account runtime initialization failed/)
+    expect(adapter.close).toHaveBeenCalledOnce()
+  })
+
+  it('rejects an unsafe database role or missing migrations', async () => {
+    const { adapter, loadAdapter } = fixture({ query: vi.fn().mockResolvedValue({ rows: [{ ready: false }] }) })
     await expect(configureDeployment({ env: config, loadAdapter })).rejects.toThrow(/Account runtime initialization failed/)
     expect(adapter.close).toHaveBeenCalledOnce()
   })
