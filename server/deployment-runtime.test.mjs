@@ -88,6 +88,29 @@ describe('explicit deployment composition', () => {
     } finally { await runtime.close() }
   })
 
+  it('denies session issuance on login and a second issuance on callback', async () => {
+    const { adapter, loadAdapter } = fixture({
+      handleAuth: vi.fn(async ({ pathname, response, issueSession }) => {
+        const identity = { issuer: 'fixture', subject: 'user' }
+        if (pathname === '/api/account/login') {
+          await expect(issueSession(identity)).rejects.toThrow(/not permitted/)
+        } else {
+          await issueSession(identity)
+          await expect(issueSession(identity)).rejects.toThrow(/not permitted/)
+        }
+        response.writeHead(204)
+        response.end()
+      }),
+    })
+    const runtime = await configureDeployment({ env: config, loadAdapter })
+    try {
+      const base = await start(runtime.accountApi)
+      expect((await fetch(base + '/api/account/login')).status).toBe(204)
+      expect((await fetch(base + '/api/account/callback')).status).toBe(204)
+      expect(adapter.query.mock.calls.filter(([sql]) => sql.startsWith('SELECT codnbots.issue_session'))).toHaveLength(1)
+    } finally { await runtime.close() }
+  })
+
   it('allows only the trusted adapter to invoke session issuance', async () => {
     const { adapter, loadAdapter } = fixture({
       handleAuth: vi.fn(async ({ pathname, response, issueSession }) => {
