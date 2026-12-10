@@ -25,11 +25,13 @@ export async function configureDeployment({
   const aiOptions = { apiKey: env.AI_API_KEY ?? '', baseUrl: env.AI_BASE_URL ?? '', model: env.AI_MODEL || undefined }
   if (draftMode !== 'disabled' && getAiProviderMode(aiOptions) !== draftMode) throw new Error('Workspace drafting configuration does not match requested mode.')
   const drafting = draftMode === 'disabled' ? null : { mode: draftMode, generateDraft: createAiProvider(aiOptions) }
-  const module = await loadAdapter(adapterPath)
+  let module
+  try { module = await loadAdapter(adapterPath) } catch { throw new Error('Account adapter could not be loaded.') }
   if (typeof module.createAdapter !== 'function') throw new Error('Account adapter must export createAdapter.')
-  const adapter = await module.createAdapter({ origin })
+  let adapter
+  try { adapter = await module.createAdapter({ origin }) } catch { throw new Error('Account adapter initialization failed.') }
   if (typeof adapter?.query !== 'function' || typeof adapter?.handleAuth !== 'function' || typeof adapter?.close !== 'function') {
-    if (typeof adapter?.close === 'function') await adapter.close()
+    if (typeof adapter?.close === 'function') { try { await adapter.close() } catch { /* Do not expose adapter errors. */ } }
     throw new Error('Account adapter requires query, handleAuth and close.')
   }
   try {
@@ -58,9 +60,9 @@ export async function configureDeployment({
       }
       return true
     }
-    return { mode, accountApi, close: () => adapter.close() }
-  } catch (error) {
-    try { await adapter.close() } catch { /* Preserve original startup failure. */ }
-    throw error
+    return { mode, accountApi, close: async () => adapter.close() }
+  } catch {
+    try { await adapter.close() } catch { /* Do not expose adapter errors. */ }
+    throw new Error('Account runtime initialization failed. Verify database connectivity and configuration.')
   }
 }
