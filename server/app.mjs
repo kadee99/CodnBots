@@ -85,6 +85,7 @@ function serveStatic(request, response, outputDirectory) {
   }
   response.writeHead(200, {
     'Content-Type': mimeTypes[extname(file)] ?? 'application/octet-stream',
+    ...(extname(file) === '.html' ? { 'Cache-Control': 'no-store' } : {}),
     'X-Content-Type-Options': 'nosniff',
   })
   if (request.method === 'HEAD') {
@@ -103,7 +104,11 @@ export function createAppServer({
   generationLimiter = createGenerationLimiter(),
   accountApi = null,
 } = {}) {
-  return createServer(async (request, response) => {
+  return createServer({ requestTimeout: 30_000, headersTimeout: 10_000, maxHeaderSize: 16_384 }, async (request, response) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('X-Frame-Options', 'DENY')
+    response.setHeader('Referrer-Policy', 'no-referrer')
+    response.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     let pathname
     try {
       pathname = new URL(request.url, 'http://localhost').pathname
@@ -173,7 +178,7 @@ export function createAppServer({
           sendJson(response, error.statusCode, { error: error.message })
           return
         }
-        console.error('Draft generation failed unexpectedly:', error)
+        console.error('Draft generation failed unexpectedly.')
         sendJson(response, 500, { error: 'Draft generation failed unexpectedly. Please try again.' })
       }
       return
