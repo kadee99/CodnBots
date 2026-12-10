@@ -28,7 +28,7 @@ function fixture(overrides = {}) {
   const adapter = {
     query: vi.fn(async (sql) => {
       if (sql.includes('AS ready;')) return { rows: [{ ready: true }] }
-      if (sql.includes('issue_session')) return { rows: [{ issued: true }] }
+      if (sql.startsWith('SELECT codnbots.issue_session')) return { rows: [{ issued: true }] }
       return { rows: [] }
     }),
     close: vi.fn(async () => {}),
@@ -128,7 +128,7 @@ describe('explicit deployment composition', () => {
       expect(response.status).toBe(204)
       expect(response.headers.get('set-cookie')).toMatch(/^__Host-codnbots_session=[a-f0-9]{64};/)
       expect(response.headers.get('set-cookie')).toContain('Secure')
-      const issuance = adapter.query.mock.calls.find(([sql]) => sql.includes('issue_session'))
+      const issuance = adapter.query.mock.calls.find(([sql]) => sql.startsWith('SELECT codnbots.issue_session'))
       expect(issuance[1].slice(0, 2)).toEqual(['verified-fixture', 'fixture-user'])
       expect(issuance[1][2]).not.toBe(response.headers.get('set-cookie').split('=')[1].split(';')[0])
     } finally { await runtime.close() }
