@@ -1,0 +1,66 @@
+import { isAbsolute } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { createAccountRuntime } from './account-runtime.mjs'
+import { createAiProvider, getAiProviderMode } from './ai-provider.mjs'
+
+// Only operator-controlled configuration is accepted; never load an adapter
+// named by a browser request. The adapter must be reviewed by the deployer.
+export async function configureDeployment({
+  env = process.env,
+  loadAdapter = path => import(pathToFileURL(path).href),
+} = {}) {
+  const mode = env.CODNBOTS_RUNTIME ?? 'demo'
+  if (!['demo', 'account'].includes(mode)) throw new Error('Invalid CODNBOTS_RUNTIME.')
+  if (mode === 'demo') return { mode, accountApi: null }
+  const origin = env.CODNBOTS_ORIGIN
+  let url
+  try { url = new URL(origin) } catch { throw new Error('Exact HTTPS CODNBOTS_ORIGIN required.') }
+  if (url.protocol !== 'https:' || url.origin !== origin) throw new Error('Exact HTTPS CODNBOTS_ORIGIN required.')
+  const adapterPath = env.CODNBOTS_ACCOUNT_ADAPTER
+  if (!adapterPath || !isAbsolute(adapterPath)) throw new Error('Absolute account adapter path required.')
+  const draftMode = env.CODNBOTS_WORKSPACE_DRAFTING ?? 'disabled'
+  if (!['disabled', 'demo', 'ai'].includes(draftMode)) throw new Error('Invalid workspace drafting mode.')
+  const lifetimeSeconds = Number(env.CODNBOTS_SESSION_SECONDS ?? 1800)
+  if (!Number.isInteger(lifetimeSeconds) || lifetimeSeconds < 60 || lifetimeSeconds > 28800) throw new Error('Invalid session lifetime.')
+  const aiOptions = { apiKey: env.AI_API_KEY ?? '', baseUrl: env.AI_BASE_URL ?? '', model: env.AI_MODEL || undefined }
+  if (draftMode !== 'disabled' && getAiProviderMode(aiOptions) !== draftMode) throw new Error('Workspace drafting configuration does not match requested mode.')
+  const drafting = draftMode === 'disabled' ? null : { mode: draftMode, generateDraft: createAiProvider(aiOptions) }
+  const module = await loadAdapter(adapterPath)
+  if (typeof module.createAdapter !== 'function') throw new Error('Account adapter must export createAdapter.')
+  const adapter = await module.createAdapter({ origin })
+  if (typeof adapter?.query !== 'function' || typeof adapter?.handleAuth !== 'function' || typeof adapter?.close !== 'function') {
+    if (typeof adapter?.close === 'function') await adapter.close()
+    throw new Error('Account adapter requires query, handleAuth and close.')
+  }
+  try {
+    // This verifies reachability only, not migration completeness or privileges.
+    const probe = await adapter.query('SELECT 1 AS ready', [])
+    if (probe?.rows?.[0]?.ready !== 1) throw new Error('Invalid database readiness response.')
+    const runtime = createAccountRuntime({ query: adapter.query, origin, lifetimeSeconds, drafting })
+    const accountApi = async context => {
+      if (!['/api/account/login', '/api/account/callback'].includes(context.pathname)) return runtime.accountApi(context)
+      try {
+        // Adapter owns the provider flow, including state, PKCE, nonce and
+        // verified claims. No public endpoint accepts issuer/subject directly.
+        await adapter.handleAuth({
+          request: context.request,
+          pathname: context.pathname,
+          response: context.response,
+          issueSession: identity => runtime.sessionService.issueAfterVerifiedIdentity(identity, context.request),
+        })
+        if (!context.response.writableEnded) {
+          if (context.response.headersSent) context.response.destroy()
+          else context.sendJson(503, { error: 'Identity service unavailable.' })
+        }
+      } catch {
+        if (context.response.headersSent) context.response.destroy()
+        else context.sendJson(503, { error: 'Identity service unavailable.' })
+      }
+      return true
+    }
+    return { mode, accountApi, close: () => adapter.close() }
+  } catch (error) {
+    try { await adapter.close() } catch { /* Preserve original startup failure. */ }
+    throw error
+  }
+}
