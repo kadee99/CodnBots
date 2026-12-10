@@ -38,9 +38,12 @@ export async function configureDeployment({
     // This verifies reachability only, not migration completeness or privileges.
     const probe = await adapter.query('SELECT 1 AS ready', [])
     if (probe?.rows?.[0]?.ready !== 1) throw new Error('Invalid database readiness response.')
-    const runtime = createAccountRuntime({ query: adapter.query, origin, lifetimeSeconds, drafting })
+    const runtime = createAccountRuntime({ query: (sql, parameters) => adapter.query(sql, parameters), origin, lifetimeSeconds, drafting })
     const accountApi = async context => {
+      if (context.pathname === '/api/account') context.response.setHeader('X-CodnBots-Sign-In', 'enabled')
       if (!['/api/account/login', '/api/account/callback'].includes(context.pathname)) return runtime.accountApi(context)
+      context.response.setHeader('Cache-Control', 'no-store')
+      context.response.setHeader('Referrer-Policy', 'no-referrer')
       try {
         // Adapter owns the provider flow, including state, PKCE, nonce and
         // verified claims. No public endpoint accepts issuer/subject directly.
