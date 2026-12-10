@@ -1,7 +1,10 @@
 import { isAbsolute } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { createAccountRuntime } from './account-runtime.mjs'
 import { createAiProvider, getAiProviderMode } from './ai-provider.mjs'
+
+const readinessSql = readFileSync(new URL('../db/runtime-readiness.sql', import.meta.url), 'utf8')
 
 // Only operator-controlled configuration is accepted; never load an adapter
 // named by a browser request. The adapter must be reviewed by the deployer.
@@ -35,9 +38,9 @@ export async function configureDeployment({
     throw new Error('Account adapter requires query, handleAuth and close.')
   }
   try {
-    // This verifies reachability only, not migration completeness or privileges.
-    const probe = await adapter.query('SELECT 1 AS ready', [])
-    if (probe?.rows?.[0]?.ready !== 1) throw new Error('Invalid database readiness response.')
+    // Verify the required function grants and reject direct access to application tables.
+    const probe = await adapter.query(readinessSql, [])
+    if (probe?.rows?.[0]?.ready !== true) throw new Error('Invalid database readiness response.')
     const runtime = createAccountRuntime({ query: (sql, parameters) => adapter.query(sql, parameters), origin, lifetimeSeconds, drafting })
     const accountApi = async context => {
       if (context.pathname === '/api/account') context.response.setHeader('X-CodnBots-Sign-In', 'enabled')
