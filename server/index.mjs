@@ -7,6 +7,9 @@ import { configureDeployment } from './deployment-runtime.mjs'
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const port = Number(process.env.PORT ?? 8787)
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT.')
+// The local preview must never expose an unauthenticated AI endpoint to the LAN.
+const host = '127.0.0.1'
 const deployment = await configureDeployment()
 const generateDraft = createAiProvider()
 const server = createAppServer({
@@ -16,8 +19,8 @@ const server = createAppServer({
   outputDirectory: join(projectRoot, 'dist'),
 })
 
-server.listen(port, () => {
-  console.log(`CodnBots server ready at http://localhost:${port} (${deployment.mode} runtime)`)
+server.listen(port, host, () => {
+  console.log(`CodnBots server ready at http://${host}:${port} (${deployment.mode} runtime)`)
 })
 
 server.on('close', () => {
