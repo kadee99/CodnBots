@@ -47,6 +47,7 @@ export async function configureDeployment({
       if (!['/api/account/login', '/api/account/callback'].includes(context.pathname)) return runtime.accountApi(context)
       context.response.setHeader('Cache-Control', 'no-store')
       context.response.setHeader('Referrer-Policy', 'no-referrer')
+      let issued = false
       try {
         // Adapter owns the provider flow, including state, PKCE, nonce and
         // verified claims. No public endpoint accepts issuer/subject directly.
@@ -54,7 +55,11 @@ export async function configureDeployment({
           request: context.request,
           pathname: context.pathname,
           response: context.response,
-          issueSession: identity => runtime.sessionService.issueAfterVerifiedIdentity(identity, context.request),
+          issueSession: async identity => {
+            if (context.pathname !== '/api/account/callback' || issued) throw new Error('Session issuance not permitted.')
+            issued = true
+            return runtime.sessionService.issueAfterVerifiedIdentity(identity, context.request)
+          },
         })
         if (!context.response.writableEnded) {
           if (context.response.headersSent) context.response.destroy()
