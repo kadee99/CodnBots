@@ -113,10 +113,10 @@ export function createAppServer({
     }
 
     // Account endpoints are reserved, but deliberately disabled in the public local demo.
-    if (pathname === '/api/account' || pathname === '/api/account/logout' || pathname.startsWith('/api/workspaces/')) {
+    if (pathname === '/api/account' || pathname === '/api/account/logout' || pathname === '/api/account/login' || pathname === '/api/account/callback' || pathname.startsWith('/api/workspaces/')) {
       if (!accountApi) {sendJson(response,503,{error:'Account service is not configured.'});return}
       const handled=await accountApi({
-        request,pathname,
+        request,pathname,response,
         readJson:()=>readJson(request,pathname.endsWith('/curriculum')?Math.max(maxRequestBytes,7500000):maxRequestBytes),
         sendJson:(status,payload,headers)=>sendJson(response,status,payload,headers),
       })
@@ -134,6 +134,7 @@ export function createAppServer({
     }
 
     if (pathname === '/api/ai/status') {
+      if (accountApi) {sendJson(response,403,{error:'Use authorized workspace drafting instead.'});return}
       if (request.method !== 'GET') {
         sendJson(response, 405, { error: 'Method not allowed.' })
         return
