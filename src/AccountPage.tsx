@@ -4,17 +4,18 @@ import './welcome.css'
 import './account-page.css'
 import {WorkspaceTransfer} from './WorkspaceTransfer'
 type Workspace={id:string;name:string;role:'owner'|'editor'|'viewer'}
-type Status={kind:'loading'|'unavailable'|'signed-out'|'restricted'|'error'}|{kind:'signed-in';workspaces:Workspace[]}
+type Status={kind:'loading'|'unavailable'|'restricted'|'error'}|{kind:'signed-out';signInEnabled:boolean}|{kind:'signed-in';workspaces:Workspace[];signInEnabled:boolean}
 async function readAccount(signal:AbortSignal):Promise<Status>{
   const response=await fetch('/api/account',{credentials:'same-origin',cache:'no-store',signal})
   if(response.status===503)return {kind:'unavailable'}
-  if(response.status===401)return {kind:'signed-out'}
+  const signInEnabled=response.headers.get('X-CodnBots-Sign-In')==='enabled'
+  if(response.status===401)return {kind:'signed-out',signInEnabled}
   if(response.status===403)return {kind:'restricted'}
   if(!response.ok)return {kind:'error'}
   const data:unknown=await response.json()
   if(!data||typeof data!=='object'||!('workspaces' in data)||!Array.isArray(data.workspaces))return {kind:'error'}
   const workspaces=data.workspaces.filter((w):w is Workspace=>!!w&&typeof w==='object'&&typeof w.id==='string'&&typeof w.name==='string'&&['owner','editor','viewer'].includes(w.role))
-  return {kind:'signed-in',workspaces}
+  return {kind:'signed-in',workspaces,signInEnabled}
 }
 export function AccountPage(){
   const [status,setStatus]=useState<Status>({kind:'loading'})
@@ -32,7 +33,7 @@ export function AccountPage(){
     try{
       const response=await fetch('/api/account/logout',{method:'POST',credentials:'same-origin'})
       if(!response.ok)throw Error('Could not sign out. Try again.')
-      setStatus({kind:'signed-out'});setNotice('Your server session has been revoked.')
+      setStatus({kind:'signed-out',signInEnabled:status.kind==='signed-in'&&status.signInEnabled});setNotice('Your server session has been revoked.')
     }catch{setNotice('Could not confirm sign-out. Try again.')}
     finally{setBusy(false)}
   }
@@ -45,13 +46,14 @@ export function AccountPage(){
         <div aria-live="polite">
           {status.kind==='loading'&&<p>Checking account service…</p>}
           {status.kind==='unavailable'&&<><h3>Account service not configured</h3><p>The local preview is available without signing in. A real identity service and database connection are needed before account access can be enabled.</p></>}
-          {status.kind==='signed-out'&&<><h3>Not signed in</h3><p>No verified server session was found. Provider sign-in has not been connected to this preview.</p></>}
+          {status.kind==='signed-out'&&<><h3>Not signed in</h3><p>{status.signInEnabled?'No verified server session was found. Continue to the configured identity provider to sign in.':'No verified server session was found. Provider sign-in has not been connected to this preview.'}</p></>}
           {status.kind==='restricted'&&<><h3>Account unavailable</h3><p>Your identity does not have an active application account. Contact the deployment administrator.</p></>}
           {status.kind==='error'&&<><h3>Could not check account access</h3><p>Retry the server connection. No credentials are collected on this page.</p></>}
           {status.kind==='signed-in'&&<><h3>Verified server session</h3><p>{status.workspaces.length} assigned workspaces. These memberships are server-provided; the local editor has not been migrated.</p>{status.workspaces.length>0&&<ul className="account-memberships">{status.workspaces.map(w=><li key={w.id}><strong>{w.name}</strong><span>{w.role}</span></li>)}</ul>}</>}
         </div>
         {notice&&<p role="status">{notice}</p>}
         {status.kind==='signed-in'?<button className="welcome-primary" disabled={busy} onClick={()=>void logout()}>{busy?'Signing out…':'Sign out'}</button>:<button className="account-retry" type="button" disabled={status.kind==='loading'||busy} onClick={retry}><RefreshCw size={16}/> Check again</button>}
+        {status.kind==='signed-out'&&status.signInEnabled&&<a className="welcome-primary" href="/api/account/login">Sign in with identity provider <ArrowRight size={16}/></a>}
         <a className="welcome-overview-link" href="/studio">Continue local demo <ArrowRight size={16}/></a>
       </section>
       {status.kind==='signed-in'&&status.workspaces.map(w=><WorkspaceTransfer key={w.id} id={w.id} name={w.name} role={w.role}/>)}
