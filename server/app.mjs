@@ -147,6 +147,7 @@ export function createAppServer({
     }
 
     if (pathname === '/api/generate') {
+      if(accountApi){sendJson(response,403,{error:'Use authorized workspace drafting instead.'});return}
       if (request.method !== 'POST') {
         sendJson(response, 405, { error: 'Method not allowed.' })
         return

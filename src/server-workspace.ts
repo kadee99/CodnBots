@@ -1,6 +1,6 @@
 import type {WorkspaceState} from './domain'
 import {summarizeWorkspace} from './workspace-overview'
-export type ServerWorkspace={id:string;name:string;role:'owner'|'editor'|'viewer';revision:number;curriculum:WorkspaceState}
+export type ServerWorkspace={id:string;name:string;role:'owner'|'editor'|'viewer';revision:number;curriculum:WorkspaceState;draftMode?:'ai'|'demo'}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const jpeg=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/
 export class WorkspaceAccessError extends Error{
@@ -26,7 +26,7 @@ export async function openServerWorkspace(id:string,signal:AbortSignal,request:t
   // Never render a server-provided external image URL or active SVG.
   const images=[...c.mediaAssets.map(a=>a.src),...c.grades.flatMap(g=>g.subjects.flatMap(s=>s.lectures.flatMap(l=>l.sections.flatMap(sec=>sec.blocks.filter(b=>b.type==='image'||b.type==='snippet').map(b=>b.src)))))]
   if(images.some(src=>typeof src!=='string'||src.length>1400000||!jpeg.test(src)))throw failure(503)
-  return {id,name:member.name,role:member.role,revision:snapshot.revision,curriculum:c}
+  return {id,name:member.name,role:member.role,revision:snapshot.revision,curriculum:c,...(data.workspaceDraftMode==='ai'||data.workspaceDraftMode==='demo'?{draftMode:data.workspaceDraftMode}:{})}
 }
 export async function saveServerWorkspace(id:string,revision:number,curriculum:WorkspaceState,request:typeof fetch=fetch):Promise<number>{
   if(!Number.isInteger(revision)||revision<0||revision>=2147483647)throw failure(400)

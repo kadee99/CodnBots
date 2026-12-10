@@ -17,7 +17,7 @@ export function validateDocumentWrite(payload) {
 // No browser-provided account ID, role, or identity headers are trusted.
 // verifyIdentity must validate a real provider credential/session before
 // returning {issuer,subject}. Without it the account API is unavailable.
-export function createAccountApi({ verifyIdentity, repository, origin, logoutSession = null } = {}) {
+export function createAccountApi({ verifyIdentity, repository, origin, logoutSession = null, workspaceDrafts = null } = {}) {
   if (typeof verifyIdentity !== 'function' || !repository || !origin) throw new TypeError('Verified identity, repository and origin required.')
   const parsedOrigin = new URL(origin)
   if (parsedOrigin.origin !== origin || !['https:', 'http:'].includes(parsedOrigin.protocol) ||
@@ -25,7 +25,7 @@ export function createAccountApi({ verifyIdentity, repository, origin, logoutSes
   return async ({ request, pathname, readJson, sendJson }) => {
     const accountRoute = pathname === '/api/account'
     const logoutRoute = pathname === '/api/account/logout'
-    const match = /^\/api\/workspaces\/([^/]+)\/(document|curriculum)$/.exec(pathname)
+    const match = /^\/api\/workspaces\/([^/]+)\/(document|curriculum|draft)$/.exec(pathname)
     if (!accountRoute && !match && !logoutRoute) return false
     if(logoutRoute){
       if(request.method!=='POST'){sendJson(405,{error:'Method not allowed.'});return true}
@@ -35,11 +35,12 @@ export function createAccountApi({ verifyIdentity, repository, origin, logoutSes
       catch{sendJson(503,{error:'Could not revoke session. Try again.'})}
       return true
     }
-    if (accountRoute ? request.method !== 'GET' : !['GET', 'PUT'].includes(request.method)) {
+    const draftRoute=match?.[2]==='draft'
+    if (accountRoute ? request.method !== 'GET' : draftRoute ? request.method !== 'POST' : !['GET', 'PUT'].includes(request.method)) {
       sendJson(405, {error:'Method not allowed.'}); return true
     }
     if (match && !UUID.test(match[1])) { sendJson(400,{error:'Invalid workspace identifier.'});return true }
-    if (request.method === 'PUT' && (request.headers.origin !== origin || request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')) {
+    if ((request.method === 'PUT'||draftRoute) && (request.headers.origin !== origin || request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')) {
       sendJson(403,{error:'Same-origin JSON request required.'});return true
     }
     try {
@@ -52,9 +53,17 @@ export function createAccountApi({ verifyIdentity, repository, origin, logoutSes
       if (!UUID.test(accountId ?? '')) {sendJson(403,{error:'Account unavailable.'});return true}
       if (accountRoute) {
         const workspaces = await repository.listWorkspaces(accountId)
-        sendJson(200,{workspaces:workspaces.map(({id,name,role})=>({id,name,role}))});return true
+        sendJson(200,{workspaces:workspaces.map(({id,name,role})=>({id,name,role})),...(workspaceDrafts?{workspaceDraftMode:workspaceDrafts.mode}:{})});return true
       }
       const workspaceId=match[1]
+      if(draftRoute){
+        if(!workspaceDrafts){sendJson(503,{error:'Server drafting is not configured.'});return true}
+        const result=await workspaceDrafts.run({repository,accountId,workspaceId,payload:await readJson(),stillAuthenticated:async()=>{
+          const current=await verifyIdentity(request)
+          return current?.issuer===identity.issuer&&current?.subject===identity.subject&&await repository.resolveAccount(current)===accountId
+        }})
+        sendJson(result.status,result.payload,result.headers);return true
+      }
       const curriculumRoute=match[2]==='curriculum'
       if(curriculumRoute){
         if(request.method==='GET'){

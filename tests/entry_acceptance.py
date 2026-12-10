@@ -584,6 +584,30 @@ with sync_playwright() as p:
         expect(page.get_by_role("button",name="Save to server")).to_have_count(0)
         print("PASS server Studio synthetic session: save, reload, conflict preservation, backup, viewer and local isolation",flush=True)
         context.close()
+        # Explicitly enabled authenticated drafting: synthetic HTTP provider
+        # response; the backend unit suite checks server-owned context.
+        context=browser.new_context(viewport={"width":1440,"height":900},reduced_motion="reduce")
+        page=context.new_page()
+        page.route("**/api/account",lambda route:route.fulfill(json={"workspaceDraftMode":"demo","workspaces":[{"id":wid,"name":"Draft classroom","role":"editor"}]}))
+        page.route("**/api/workspaces/"+wid+"/curriculum",lambda route:route.fulfill(json={"revision":3,"curriculum":payload}))
+        draft_calls=[]
+        def draft_response(route):
+            draft_calls.append(route.request.post_data_json)
+            route.fulfill(json={"revision":3,"content":"Reviewed synthetic lesson draft","mode":"demo"})
+        page.route("**/api/workspaces/"+wid+"/draft",draft_response)
+        page.goto(URL+"/server-studio?workspace="+wid)
+        page.get_by_role("button",name="Drafts",exact=True).click()
+        page.get_by_label("Draft instructions").fill("Explain movement")
+        page.get_by_role("button",name="Generate draft").click()
+        expect(page.get_by_text("Reviewed synthetic lesson draft",exact=True)).to_be_visible()
+        assert draft_calls==[{"revision":3,"gradeId":"g","subjectId":"s","lectureId":"l","sectionId":"sec","prompt":"Explain movement"}]
+        page.get_by_role("button",name="Insert into canvas").click()
+        expect(page.get_by_label("Lecture text").last).to_have_value("Reviewed synthetic lesson draft")
+        page.get_by_label("Draft instructions").fill("New request")
+        expect(page.get_by_role("button",name="Generate draft")).to_be_disabled()
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") is None
+        print("PASS authorized draft UI sends saved revision and identifiers, inserts only on teacher approval, requires save before next draft",flush=True)
+        context.close()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
         page = context.new_page()
         page.goto(URL + "/")

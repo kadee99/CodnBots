@@ -170,7 +170,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   const remoteLock=useRef(false)
   const saveState:SaveState=saveStatus==='error'?'error':saveStatus==='saved'&&workspace===lastPersistedWorkspace?'saved':'saving'
   const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
-  const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
+  const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>(serverWorkspace?serverWorkspace.draftMode??'offline':'demo')
   const [assistantOpen, setAssistantOpen] = useState(() => !serverWorkspace&&window.matchMedia('(min-width: 1100px)').matches)
   const draftingDeskRef=useRef<HTMLElement>(null)
   const draftsToggleRef=useRef<HTMLButtonElement>(null)
@@ -356,7 +356,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     draftingDeskRef.current?.focus({preventScroll:true})
   },[assistantOpen])
   function toggleDraftingDesk(){
-    if(serverWorkspace)return
+    if(serverWorkspace&&!serverWorkspace.draftMode)return
     if(assistantOpen){closeDraftingDesk();return}
     jumpToDesk.current=window.matchMedia('(max-width: 760px)').matches
     setAssistantOpen(true)
@@ -387,8 +387,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     const link=document.createElement('a');link.href=url;link.download='codnbots-current-workspace.json';document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
   function returnToAccount(){
-    if(remoteBusy)return
-    if(workspace!==lastPersistedWorkspace&&!window.confirm('Leave without saving these server workspace edits? Download a backup first if needed.'))return
+    if(remoteBusy||isGenerating)return
+    if((workspace!==lastPersistedWorkspace||!!draft.trim()||!!prompt.trim())&&!window.confirm('Leave without saving these server workspace edits? Download a backup first if needed.'))return
     window.location.assign('/account')
   }
 
@@ -821,7 +821,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
 
   async function requestDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if(serverWorkspace)return
+    if(serverWorkspace&&(!serverWorkspace.draftMode||remoteBlocked||saveState!=='saved'||remoteBusy)){setNotice('Save the server curriculum before drafting.');return}
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) {
       setNotice('Select or create a lecture section before asking for a draft.')
       return
@@ -838,18 +838,20 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     setIsGenerating(true)
     setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request, sectionTitle: target.sectionTitle }])
     try {
-      const response = await fetch('/api/generate', {
+      const response = await fetch(serverWorkspace?'/api/workspaces/'+encodeURIComponent(serverWorkspace.id)+'/draft':'/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        credentials:'same-origin',
+        body: JSON.stringify(serverWorkspace?{revision:serverRevision,gradeId:target.gradeId,subjectId:target.subjectId,lectureId:target.lectureId,sectionId:target.sectionId,prompt:request}:{
           prompt: request,
           context: lectureContext,
           sectionTitle: activeSection.title,
         }),
       })
-      const result = (await response.json()) as { content?: string; error?: string; mode?: 'ai' | 'demo' }
+      const result = (await response.json()) as { content?: string; error?: string; mode?: 'ai' | 'demo';revision?:number }
       if (!response.ok) throw new Error(result.error || 'Draft generation failed.')
       if (!result.content) throw new Error('The drafting service returned an empty response.')
+      if(serverWorkspace&&(result.revision!==serverRevision||result.mode!==serverWorkspace.draftMode))throw new Error('Server draft revision or mode mismatch. Reopen before drafting.')
       setDraft(result.content)
       setApiMode(result.mode ?? 'demo')
       setMessages((previous) => [
@@ -864,6 +866,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       ])
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Draft generation failed.'
+      if(serverWorkspace)setPrompt(current=>current||request)
       setMessages((previous) => [...previous, { id: createId(), role: 'assistant', content: message }])
       setNotice(message)
     } finally {
@@ -872,7 +875,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   }
 
   function insertDraft() {
-    if (!draft.trim() || !draftMatchesSection) return
+    if (!draft.trim() || !draftMatchesSection || (serverWorkspace&&(remoteBlocked||saveState!=='saved'||remoteBusy))) return
     addBlock('text', draft.trim())
     setDraft('')
     setDraftTarget(null)
@@ -928,11 +931,11 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
             {(serverWorkspace?remoteBusy:saveState==='saving') ? <LoaderCircle size={13} className="spin" /> : saveState==='saved'?<Check size={13}/>:null}
             {serverWorkspace?(remoteBusy?'Saving to server':saveState==='saved'?'Server revision '+serverRevision:'Unsaved server edits'):(saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved')}
           </span>
-          {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy} onClick={returnToAccount}>Account</button>:<button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>}
+          {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy||isGenerating} onClick={returnToAccount}>Account</button>:<button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>}
         </div>
       </header>
       <div className="studio-navigation">
-        {serverWorkspace?<div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>Private server workspace · revision {serverRevision} · {serverWorkspace.role}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?'Saving…':'Save to server'}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>Download backup</button>{remoteBlocked&&<p role="alert">Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.</p>}<p>Changes stay in memory until saved. AI and local Block Lab links are disabled in server mode.</p></div>:<ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>}
+        {serverWorkspace?<div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>Private server workspace · revision {serverRevision} · {serverWorkspace.role}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||isGenerating||!!draft.trim()||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?'Saving…':'Save to server'}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>Download backup</button>{remoteBlocked&&<p role="alert">Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.</p>}<p>Changes stay in memory until saved. {serverWorkspace.draftMode?'Drafts use the saved revision only.':'Server drafting is not configured.'} Local Block Lab links are disabled in server mode.</p></div>:<ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>}
         {!serverWorkspace&&navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
       </div>
 
@@ -1085,7 +1088,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
               >
                 <Code2 size={15} /> Capture workspace
               </button>
-              <button className="toolbar-action assistant-toggle" ref={draftsToggleRef} disabled={!!serverWorkspace} type="button" aria-expanded={assistantOpen} aria-controls={assistantOpen?'drafting-desk':undefined} onClick={toggleDraftingDesk}>
+              <button className="toolbar-action assistant-toggle" ref={draftsToggleRef} disabled={!!serverWorkspace&&!serverWorkspace.draftMode} type="button" aria-expanded={assistantOpen} aria-controls={assistantOpen?'drafting-desk':undefined} onClick={toggleDraftingDesk}>
                 <BookOpen size={15} /> <span>Drafts</span>
               </button>
               <button className="export-button" type="button" onClick={exportLecture}>
@@ -1419,9 +1422,9 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                 {draftTarget && !draftMatchesSection && (
                   <p className="draft-target-note" role="status">This draft belongs to “{draftTarget.sectionTitle}” in “{draftTarget.lectureTitle}”. Return to that section to insert it.</p>
                 )}
-                <button type="button" className="insert-draft-button" disabled={!draftMatchesSection} onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
+                <button type="button" className="insert-draft-button" disabled={!draftMatchesSection||!!serverWorkspace&&(remoteBlocked||saveState!=='saved'||remoteBusy)} onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
                 <button type="button" className="regenerate-button" onClick={()=>{setDraft('');setDraftTarget(null);setPrompt('')}}>Discard draft</button>
-                <button type="button" className="regenerate-button" disabled={isGenerating || !draftMatchesSection} onClick={() => {
+                <button type="button" className="regenerate-button" disabled={!!serverWorkspace||isGenerating || !draftMatchesSection} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
@@ -1441,12 +1444,12 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                   <span className={`ai-mode ${apiMode}`}>
                     <span /> {apiMode === 'ai' ? 'Live AI' : apiMode === 'offline' ? 'Offline' : 'Demo mode'}
                   </span>
-                  <button className="send-prompt" type="submit" disabled={!prompt.trim() || isGenerating || !activeSection} aria-label="Generate draft">
+                  <button className="send-prompt" type="submit" disabled={!prompt.trim() || isGenerating || !activeSection || !!serverWorkspace&&(saveState!=='saved'||remoteBusy||remoteBlocked)} aria-label="Generate draft">
                     {isGenerating ? <LoaderCircle size={15} className="spin" /> : <>Draft <Send size={14} /></>}
                   </button>
                 </div>
               </form>
-              <p className="ai-disclaimer">Review drafts before inserting.</p>
+              <p className="ai-disclaimer">{serverWorkspace?'Save first. Only saved text from this workspace is sent to its configured drafting provider. Review before inserting.':'Review drafts before inserting.'}</p>
             </div>
           </aside>
         ) : null}

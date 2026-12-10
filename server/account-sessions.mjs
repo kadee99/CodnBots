@@ -59,9 +59,9 @@ export function createSessionService({repository,origin,lifetimeSeconds=1800}={}
     },
   }
 }
-export function createSessionAccountApi({sessionService,repository,origin}){
+export function createSessionAccountApi({sessionService,repository,origin,workspaceDrafts=null}){
   return createAccountApi({
     verifyIdentity:request=>sessionService.verifyIdentity(request),
-    logoutSession:request=>sessionService.logout(request),repository,origin,
+    logoutSession:request=>sessionService.logout(request),repository,origin,workspaceDrafts,
   })
 }
