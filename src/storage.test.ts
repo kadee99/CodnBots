@@ -37,7 +37,10 @@ describe('workspace storage', () => {
     expect(loadWorkspace()).toEqual(workspace)
   })
 
-  it('rejects malformed nested lecture data instead of exposing an invalid workspace', () => {
+  it.each([
+    ['an unsupported string', 'unknown'],
+    ['an array containing a supported type', ['text']],
+  ])('rejects a block with %s instead of exposing an invalid workspace', (_description, blockType) => {
     localStorage.setItem(
       'codnbots-workspace-v1',
       JSON.stringify({
@@ -61,7 +64,7 @@ describe('workspace storage', () => {
                       {
                         id: 'section',
                         title: 'Section',
-                        blocks: [{ id: 'block', type: 'unknown', content: '' }],
+                        blocks: [{ id: 'block', type: blockType, content: '' }],
                       },
                     ],
                   },

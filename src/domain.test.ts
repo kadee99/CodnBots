@@ -4,6 +4,7 @@ import {
   createLectureExport,
   createSkeleton,
   getPreviousLectures,
+  isDraftTargetActive,
   insertBlockIntoSection,
   moveBlockBefore,
   moveBlockToEnd,
@@ -43,6 +44,23 @@ describe('lecture authoring domain', () => {
     expect(moveBlockToEnd(blocks, 'c')).toBe(blocks)
     expect(moveBlockToEnd(blocks, 'missing')).toBe(blocks)
     expect(blocks.map((block) => block.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('keeps a draft active only for its original grade, subject, lecture, and section', () => {
+    const target = {
+      gradeId: 'grade-1',
+      subjectId: 'subject-1',
+      lectureId: 'lecture-1',
+      sectionId: 'section-1',
+      sectionTitle: 'Original section',
+    }
+
+    expect(isDraftTargetActive(target, target)).toBe(true)
+    expect(isDraftTargetActive(null, target)).toBe(false)
+    expect(isDraftTargetActive(target, { ...target, gradeId: 'grade-2' })).toBe(false)
+    expect(isDraftTargetActive(target, { ...target, subjectId: 'subject-2' })).toBe(false)
+    expect(isDraftTargetActive(target, { ...target, lectureId: 'lecture-2' })).toBe(false)
+    expect(isDraftTargetActive(target, { ...target, sectionId: 'section-2' })).toBe(false)
   })
 
   it('moves sections one place and leaves invalid or boundary moves unchanged', () => {

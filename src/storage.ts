@@ -11,7 +11,8 @@ function isContentBlock(value: unknown): boolean {
   if (!isRecord(value)) return false
   return (
     typeof value.id === 'string' &&
-    ['text', 'heading', 'image', 'snippet', 'divider', 'spacer'].includes(String(value.type)) &&
+    typeof value.type === 'string' &&
+    ['text', 'heading', 'image', 'snippet', 'divider', 'spacer'].includes(value.type) &&
     typeof value.content === 'string' &&
     (value.caption === undefined || typeof value.caption === 'string') &&
     (value.src === undefined || typeof value.src === 'string')

@@ -34,6 +34,7 @@ import {
   createLectureExport,
   createSkeleton,
   getPreviousLectures,
+  isDraftTargetActive,
   insertBlockIntoSection,
   moveBlockBefore,
   moveBlockToEnd,
@@ -41,6 +42,7 @@ import {
   updateLectureInWorkspace,
   type BlockKind,
   type ContentBlock,
+  type DraftTarget,
   type Grade,
   type Lecture,
   type LectureSection,
@@ -54,13 +56,6 @@ import './App.css'
 type SaveState = 'saved' | 'saving' | 'error'
 type DialogKind = 'grade' | 'subject' | 'lecture' | null
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; isDemo?: boolean }
-type DraftTarget = {
-  gradeId: string
-  subjectId: string
-  lectureId: string
-  sectionId: string
-  sectionTitle: string
-}
 
 const blockKinds: { type: BlockKind; label: string; icon: typeof FilePlus2 }[] = [
   { type: 'text', label: 'Text', icon: FilePlus2 },
@@ -165,12 +160,12 @@ function App() {
   const activeSection =
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
-  const draftTargetIsActive =
-    !!draftTarget &&
-    activeGrade?.id === draftTarget.gradeId &&
-    activeSubject?.id === draftTarget.subjectId &&
-    activeLecture?.id === draftTarget.lectureId &&
-    activeSection?.id === draftTarget.sectionId
+  const draftTargetIsActive = isDraftTargetActive(draftTarget, {
+    gradeId: activeGrade?.id,
+    subjectId: activeSubject?.id,
+    lectureId: activeLecture?.id,
+    sectionId: activeSection?.id,
+  })
 
   const lectureContext = useMemo(() => {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) return ''
@@ -1132,7 +1127,7 @@ function App() {
                   onClick={insertDraft}
                   disabled={!draftTargetIsActive}
                 ><Check size={14} /> Insert into canvas</button>
-                <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
+                <button type="button" className="regenerate-button" disabled={!draftTargetIsActive || isGenerating} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
               </div>

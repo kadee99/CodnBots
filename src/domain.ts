@@ -56,6 +56,27 @@ export interface LectureContext {
   previousLectures: Lecture[]
 }
 
+export interface DraftTarget {
+  gradeId: string
+  subjectId: string
+  lectureId: string
+  sectionId: string
+  sectionTitle: string
+}
+
+export function isDraftTargetActive(
+  target: DraftTarget | null,
+  active: Partial<Pick<DraftTarget, 'gradeId' | 'subjectId' | 'lectureId' | 'sectionId'>>,
+): boolean {
+  return (
+    target !== null &&
+    target.gradeId === active.gradeId &&
+    target.subjectId === active.subjectId &&
+    target.lectureId === active.lectureId &&
+    target.sectionId === active.sectionId
+  )
+}
+
 export const createId = () => crypto.randomUUID()
 
 export function updateLectureInWorkspace(
