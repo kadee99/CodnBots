@@ -48,3 +48,13 @@ Restart `npm run dev` after changing `.env`. The AI panel should report **Live A
 - **Slow or out-of-memory model:** use a model/quantization that fits available hardware; the app's upstream timeout is 45 seconds by default.
 
 Never expose the LM Studio server to the network for this local test. This setup is for developer testing only and is not the production AI/provider decision.
+
+## Optional provider readiness check (no inference)
+
+CodnBots can start with the model server offline. The existing `GET /api/health` reports the configured mode, not connectivity. Use `GET /api/ai/status` on the CodnBots server (or through the Vite proxy) to probe the configured provider:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8787/api/ai/status
+```
+
+The response contains only `mode` and `status`. Status values: `not-configured` (demo), `model-listed`, `model-not-listed`, `unauthorized`, `unavailable`, or `unverified` (including providers without a compatible model-list endpoint). The probe sends no teacher prompt and does not generate a draft. A model being listed does not establish that inference works; test a real draft later. A provider can recover on the next request without restarting CodnBots; changing environment configuration requires restarting CodnBots. The existing generation endpoint works independently of this optional probe.
