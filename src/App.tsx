@@ -911,13 +911,16 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
-        <div className="brand-lockup">
-          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M15 7H8L4 11v10l4 4h7v-4H10l-2-2v-6l2-2h5z" fill="currentColor" stroke="none" />
-            <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
-          </svg>
-          <span className="brand-name">CodnBots</span>
-          <span className="product-name">{serverWorkspace?'SERVER STUDIO':'FIELD STUDIO'}</span>
+        <div className="topbar-leading">
+          <div className="brand-lockup">
+            <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M15 7H8L4 11v10l4 4h7v-4H10l-2-2v-6l2-2h5z" fill="currentColor" stroke="none" />
+              <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
+            </svg>
+            <span className="brand-name">CodnBots</span>
+            <span className="product-name">{serverWorkspace?'SERVER STUDIO':'FIELD STUDIO'}</span>
+          </div>
+          {!serverWorkspace && <div className="studio-topbar-nav"><ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/></div>}
         </div>
         <div className="topbar-center">
           <span className="crumb-muted">Workspace</span>
@@ -934,10 +937,10 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
           {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy||isGenerating} onClick={returnToAccount}>Account</button>:<button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>}
         </div>
       </header>
-      <div className="studio-navigation">
-        {serverWorkspace?<div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>Private server workspace · revision {serverRevision} · {serverWorkspace.role}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||isGenerating||!!draft.trim()||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?'Saving…':'Save to server'}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>Download backup</button>{remoteBlocked&&<p role="alert">Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.</p>}<p>Changes stay in memory until saved. {serverWorkspace.draftMode?'Drafts use the saved revision only.':'Server drafting is not configured.'} Local Block Lab links are disabled in server mode.</p></div>:<ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>}
-        {!serverWorkspace&&navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
-      </div>
+      {serverWorkspace && <div className="studio-navigation">
+        <div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>Private server workspace · revision {serverRevision} · {serverWorkspace.role}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||isGenerating||!!draft.trim()||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?'Saving…':'Save to server'}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>Download backup</button>{remoteBlocked&&<p role="alert">Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.</p>}<p>Changes stay in memory until saved. {serverWorkspace.draftMode?'Drafts use the saved revision only.':'Server drafting is not configured.'} Local Block Lab links are disabled in server mode.</p></div>
+      </div>}
+      {!serverWorkspace&&navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
 
       <div className="studio-layout">
         <aside className="sidebar">
