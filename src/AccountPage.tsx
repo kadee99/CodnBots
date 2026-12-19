@@ -1,5 +1,6 @@
 import { useEffect,useState } from 'react'
 import { ArrowLeft,ArrowRight,LockKeyhole,RefreshCw } from 'lucide-react'
+import { ThemeToggle } from './ThemeToggle'
 import './welcome.css'
 import './account-page.css'
 import {WorkspaceTransfer} from './WorkspaceTransfer'
@@ -38,7 +39,7 @@ export function AccountPage(){
     finally{setBusy(false)}
   }
   return <div className="welcome-page account-page">
-    <header className="welcome-header"><a className="welcome-wordmark" href="/">CODNBOTS <small>ACCOUNT ACCESS</small></a><nav aria-label="Account navigation"><a href="/">Home</a><a href="/workspace">Local workspace</a></nav></header>
+    <header className="welcome-header"><a className="welcome-wordmark" href="/">CODNBOTS <small>ACCOUNT ACCESS</small></a><nav aria-label="Account navigation"><a href="/">Home</a><a href="/workspace">Local workspace</a><ThemeToggle/></nav></header>
     <main className="account-main">
       <div className="account-intro"><p className="welcome-kicker">IDENTITY / WORKSPACE ACCESS</p><h1>Account access<span>.</span></h1><p>Server-verified accounts and membership information are kept separate from the browser-local teaching preview.</p><a className="welcome-overview-link" href="/"><ArrowLeft size={16}/> Back to home</a></div>
       <section className="account-status" aria-labelledby="account-status-title">
