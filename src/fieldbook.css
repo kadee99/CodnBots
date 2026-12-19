@@ -364,3 +364,63 @@
 }
 
 .server-studio-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--rule);background:var(--paper)}.server-studio-controls>div{display:grid;gap:4px;flex:1;min-width:180px;overflow-wrap:anywhere}.server-studio-controls small,.server-studio-controls p{font-size:12px;color:var(--muted)}.server-studio-controls p{margin:0;flex-basis:100%}.server-studio-controls p[role=alert]{color:var(--signal);font-weight:700}.server-studio-controls button{min-height:40px}
+
+
+/* Responsive navigation layout for the Field Studio header. */
+@media (max-width: 1400px) {
+  .studio-app .topbar {
+    height: auto;
+    min-height: 76px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .studio-app .topbar-leading {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .studio-app .studio-topbar-nav {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .studio-app .studio-topbar-nav .application-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, 560px);
+  }
+  .studio-app .topbar-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+  .studio-app .topbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: 680px) {
+  .studio-app .topbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .studio-app .topbar-leading,
+  .studio-app .studio-topbar-nav {
+    width: 100%;
+  }
+  .studio-app .topbar-center {
+    display: none;
+  }
+  .studio-app .topbar-actions {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
