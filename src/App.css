@@ -3874,3 +3874,63 @@
     min-height: 44px;
   }
 }
+
+
+/* Keep the Studio navigation visible when the header gets constrained. */
+@media (max-width: 1400px) {
+  .topbar {
+    height: auto;
+    min-height: 66px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+
+  .topbar-leading {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .studio-topbar-nav {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .studio-topbar-nav .application-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, 560px);
+  }
+
+  .topbar-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+
+  .topbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 680px) {
+  .topbar {
+    height: auto;
+    min-height: 56px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar-leading,
+  .studio-topbar-nav {
+    width: 100%;
+  }
+
+  .topbar-center {
+    display: none;
+  }
+
+  .topbar-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
