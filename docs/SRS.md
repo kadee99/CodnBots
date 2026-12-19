@@ -294,3 +294,44 @@ The creator can:
 - The real workspace capture integration and asset-library interface depend on the host platform.
 - Browser-local storage in the current demo is not shared/cloud persistence. The current demo AI mode must not be described as a live provider response unless independently verified.
 - Requirements must be tested against the actual integrated application; this document defines expected behavior and does not itself claim implementation completion.
+
+
+## 10. Implementation and Verification Status
+
+This section summarizes the current implementation and verification status of the backend components. It distinguishes between functionality that has been implemented, functionality tested in isolation, and work that still requires production configuration or integration testing.
+
+| Component | Current Status |
+|---|---|
+| Authentication and user accounts | Account architecture, session management, and logout are implemented. Live authentication provider integration is pending. |
+| Database and lecture persistence | PostgreSQL schema, curriculum persistence, lecture saving, and revision conflict handling are implemented and tested using an isolated PostgreSQL database. |
+| Backend APIs | Account management, curriculum retrieval, saving, and AI generation APIs are implemented and tested. |
+| AI provider integration | Server-side integration is implemented, with demo mode available. Live provider configuration and testing are pending. |
+| Media and snapshot storage | Image and snapshot storage, private PostgreSQL storage, and workspace backup/import are implemented. Production object storage is pending. |
+| Authorization | Owner, editor, and viewer permissions, workspace isolation, and access validation are implemented and tested. |
+| Automated CI | The development team reports that all four automated CI workflows are passing. |
+
+### 10.1 Remaining Integration Work
+
+The following activities remain outstanding:
+
+- Live authentication provider configuration and testing.
+- Live AI provider configuration and testing.
+- Production object storage configuration.
+- End-to-end verification of lecture persistence and revision handling.
+- Integrated authorization testing.
+- Media and snapshot workflow acceptance testing.
+- Final application acceptance testing against the documented requirements.
+
+### 10.2 Verification Notes
+
+The implementation status of a component does not necessarily indicate that its complete application workflow has passed acceptance testing.
+
+Components tested using isolated environments should undergo integration testing with the complete application before being considered fully verified.
+
+The test matrix in `docs/test-matrix.md` provides the corresponding test cases and verification status.
+
+### 10.3 Implementation Reference
+
+The backend implementation and handoff are available in Pull Request #24 on the `lead/unified-app-preview` branch.
+
+The implementation information in this section is based on the development team's reported backend status.
