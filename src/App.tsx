@@ -34,14 +34,20 @@ import {
   createLectureExport,
   createSkeleton,
   getPreviousLectures,
+  isDraftTargetActive,
+  insertBlockIntoSection,
+  moveBlockBefore,
+  moveBlockToEnd,
+  moveSectionBy,
+  updateLectureInWorkspace,
   type BlockKind,
   type ContentBlock,
+  type DraftTarget,
   type Grade,
   type Lecture,
   type LectureSection,
   type MediaAsset,
   type Subject,
-  type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
 import { loadWorkspace, saveWorkspace } from './storage'
@@ -66,35 +72,6 @@ function initializeWorkspace() {
       workspace: structuredClone(starterWorkspace),
       error: error instanceof Error ? error.message : 'The saved workspace could not be loaded.',
     }
-  }
-}
-
-function updateLectureInWorkspace(
-  workspace: WorkspaceState,
-  gradeId: string,
-  subjectId: string,
-  lectureId: string,
-  update: (lecture: Lecture) => Lecture,
-): WorkspaceState {
-  return {
-    ...workspace,
-    grades: workspace.grades.map((grade) =>
-      grade.id !== gradeId
-        ? grade
-        : {
-            ...grade,
-            subjects: grade.subjects.map((subject) =>
-              subject.id !== subjectId
-                ? subject
-                : {
-                    ...subject,
-                    lectures: subject.lectures.map((lecture) =>
-                      lecture.id === lectureId ? update(lecture) : lecture,
-                    ),
-                  },
-            ),
-          },
-    ),
   }
 }
 
@@ -136,6 +113,7 @@ function resizeImage(file: File): Promise<string> {
 function App() {
   const [initial] = useState(initializeWorkspace)
   const [workspace, setWorkspace] = useState(initial.workspace)
+  const [recoveryConfirmed, setRecoveryConfirmed] = useState(!initial.error)
   const [activeGradeId, setActiveGradeId] = useState(initial.workspace.grades[0]?.id ?? '')
   const [activeSubjectId, setActiveSubjectId] = useState(
     initial.workspace.grades[0]?.subjects[0]?.id ?? '',
@@ -147,7 +125,7 @@ function App() {
     initial.workspace.grades[0]?.subjects[0]?.lectures.at(-1)?.sections[0]?.id ?? '',
   )
   const [saveState, setSaveState] = useState<SaveState>(initial.error ? 'error' : 'saved')
-  const [notice, setNotice] = useState(initial.error)
+  const [notice, setNotice] = useState('')
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>('demo')
   const [assistantOpen, setAssistantOpen] = useState(true)
   const [showAddMenu, setShowAddMenu] = useState(false)
@@ -166,6 +144,7 @@ function App() {
   const [prompt, setPrompt] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [draft, setDraft] = useState('')
+  const [draftTarget, setDraftTarget] = useState<DraftTarget | null>(null)
   const [draggedBlockId, setDraggedBlockId] = useState('')
   const [dragOverBlockId, setDragOverBlockId] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -181,6 +160,12 @@ function App() {
   const activeSection =
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
+  const draftTargetIsActive = isDraftTargetActive(draftTarget, {
+    gradeId: activeGrade?.id,
+    subjectId: activeSubject?.id,
+    lectureId: activeLecture?.id,
+    sectionId: activeSection?.id,
+  })
 
   const lectureContext = useMemo(() => {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) return ''
@@ -194,18 +179,27 @@ function App() {
   }, [activeGrade, activeSubject, activeLecture, activeSection])
 
   useEffect(() => {
+    if (!recoveryConfirmed) return
+
     const timeout = window.setTimeout(() => {
       try {
-        saveWorkspace(workspace)
+        saveWorkspace(workspace, {
+          loadFailed: Boolean(initial.error),
+          confirmOverwrite: recoveryConfirmed,
+        })
         setSaveState('saved')
-        if (!initial.error) setNotice('')
-      } catch {
+        setNotice('')
+      } catch (error) {
         setSaveState('error')
-        setNotice('Autosave is unavailable. Export a copy of your lecture before leaving.')
+        setNotice(
+          error instanceof Error
+            ? `Autosave is unavailable: ${error.message}`
+            : 'Autosave is unavailable. Export a copy of your lecture before leaving.',
+        )
       }
     }, 350)
     return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error])
+  }, [workspace, recoveryConfirmed, initial.error])
 
   useEffect(() => {
     let active = true
@@ -255,7 +249,6 @@ function App() {
   function chooseLecture(lecture: Lecture) {
     setActiveLectureId(lecture.id)
     setActiveSectionId(lecture.sections[0]?.id ?? '')
-    setDraft('')
   }
 
   function updateActiveLecture(update: (lecture: Lecture) => Lecture) {
@@ -320,31 +313,38 @@ function App() {
     }))
   }
 
+  function reorderActiveSectionBlocks(reorder: (blocks: ContentBlock[]) => ContentBlock[]) {
+    if (!activeSection) return
+    updateActiveLecture((lecture) => {
+      const section = lecture.sections.find((item) => item.id === activeSection.id)
+      if (!section) return lecture
+      const blocks = reorder(section.blocks)
+      if (blocks === section.blocks) return lecture
+      return {
+        ...lecture,
+        updatedAt: new Date().toISOString(),
+        sections: lecture.sections.map((item) =>
+          item.id === section.id ? { ...item, blocks } : item,
+        ),
+      }
+    })
+  }
+
   function moveBlock(blockId: string, targetId: string) {
-    if (!activeSection || blockId === targetId) return
-    updateActiveLecture((lecture) => ({
-      ...lecture,
-      sections: lecture.sections.map((section) => {
-        if (section.id !== activeSection.id) return section
-        const blocks = [...section.blocks]
-        const from = blocks.findIndex((block) => block.id === blockId)
-        const to = blocks.findIndex((block) => block.id === targetId)
-        if (from < 0 || to < 0) return section
-        blocks.splice(to, 0, ...blocks.splice(from, 1))
-        return { ...section, blocks }
-      }),
-    }))
+    if (blockId === targetId) return
+    reorderActiveSectionBlocks((blocks) => moveBlockBefore(blocks, blockId, targetId))
+  }
+
+  function moveBlockToFinalPosition(blockId: string) {
+    reorderActiveSectionBlocks((blocks) => moveBlockToEnd(blocks, blockId))
   }
 
   function reorderSection(direction: -1 | 1) {
     if (!activeLecture || !activeSection) return
-    const from = activeLecture.sections.findIndex((section) => section.id === activeSection.id)
-    const to = from + direction
-    if (to < 0 || to >= activeLecture.sections.length) return
     updateActiveLecture((lecture) => {
-      const sections = [...lecture.sections]
-      sections.splice(to, 0, ...sections.splice(from, 1))
-      return { ...lecture, sections }
+      const sections = moveSectionBy(lecture.sections, activeSection.id, direction)
+      if (sections === lecture.sections) return lecture
+      return { ...lecture, updatedAt: new Date().toISOString(), sections }
     })
   }
 
@@ -545,6 +545,7 @@ function App() {
     }
     updateActiveLecture((lecture) => ({
       ...lecture,
+      updatedAt: new Date().toISOString(),
       sections: lecture.sections.map((section) =>
         section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
       ),
@@ -576,8 +577,16 @@ function App() {
     }
     if (!prompt.trim() || isGenerating) return
     const request = prompt.trim()
+    const target: DraftTarget = {
+      gradeId: activeGrade.id,
+      subjectId: activeSubject.id,
+      lectureId: activeLecture.id,
+      sectionId: activeSection.id,
+      sectionTitle: activeSection.title,
+    }
     setPrompt('')
     setDraft('')
+    setDraftTarget(target)
     setIsGenerating(true)
     setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request }])
     try {
@@ -615,8 +624,25 @@ function App() {
 
   function insertDraft() {
     if (!draft.trim()) return
-    addBlock('text', draft.trim())
+    if (!draftTarget || !draftTargetIsActive) {
+      setNotice(
+        `This draft was written for “${draftTarget?.sectionTitle ?? 'another section'}”. Switch to that section to insert it.`,
+      )
+      return
+    }
+    const block: ContentBlock = { id: createId(), type: 'text', content: draft.trim() }
+    setSaveState('saving')
+    setWorkspace((previous) =>
+      updateLectureInWorkspace(
+        previous,
+        draftTarget.gradeId,
+        draftTarget.subjectId,
+        draftTarget.lectureId,
+        (lecture) => insertBlockIntoSection(lecture, draftTarget.sectionId, block),
+      ),
+    )
     setDraft('')
+    setDraftTarget(null)
     setNotice('Draft inserted. It is now yours to edit.')
   }
 
@@ -630,9 +656,26 @@ function App() {
     }))
   }
 
+  function confirmWorkspaceReplacement() {
+    try {
+      saveWorkspace(workspace, { loadFailed: true, confirmOverwrite: true })
+      setRecoveryConfirmed(true)
+      setSaveState('saved')
+      setNotice('')
+    } catch (error) {
+      setSaveState('error')
+      setNotice(
+        error instanceof Error
+          ? `Workspace replacement failed: ${error.message}`
+          : 'Workspace replacement failed. The saved workspace was not changed.',
+      )
+    }
+  }
+
   const selectedSectionIndex = activeLecture?.sections.findIndex(
     (section) => section.id === activeSection?.id,
   ) ?? -1
+  const displayedSaveState = recoveryConfirmed ? saveState : 'error'
 
   return (
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
@@ -651,9 +694,13 @@ function App() {
           <span className="crumb-current">{activeLecture?.title ?? 'New lecture'}</span>
         </div>
         <div className="topbar-actions">
-          <span className={`save-indicator ${saveState}`}>
-            {saveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
-            {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved'}
+          <span className={`save-indicator ${displayedSaveState}`}>
+            {displayedSaveState === 'saving' ? <LoaderCircle size={13} className="spin" /> : <Check size={13} />}
+            {displayedSaveState === 'saving'
+              ? 'Saving'
+              : displayedSaveState === 'error'
+                ? 'Not saved'
+                : 'All changes saved'}
           </span>
           <button className="avatar-button" type="button" title="Project lead: kadee99">K</button>
         </div>
@@ -749,13 +796,8 @@ function App() {
                       </div>
                     ))}
                     <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                      <Plus size={14} /> Add a subject
+                      <Plus size={14} /> {grade.subjects.length ? 'Add a subject' : 'Add the first subject'}
                     </button>
-                    {!grade.subjects.length && (
-                      <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                        <Plus size={14} /> Add the first subject
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
@@ -796,6 +838,21 @@ function App() {
               </button>
             </div>
           </div>
+
+          {initial.error && !recoveryConfirmed && (
+            <div className="workspace-recovery-banner" role="alert">
+              <div className="workspace-recovery-copy">
+                <strong>Saved workspace could not be loaded</strong>
+                <span>
+                  Your saved data has not been changed. You are viewing a temporary starter workspace;
+                  edits will not be saved unless you choose to replace the saved workspace.
+                </span>
+              </div>
+              <button type="button" onClick={confirmWorkspaceReplacement}>
+                Replace saved workspace
+              </button>
+            </div>
+          )}
 
           {notice && (
             <div className={`notice-banner ${saveState === 'error' ? 'notice-error' : ''}`} role="status">
@@ -937,6 +994,24 @@ function App() {
                             )}
                           </div>
                         ))}
+                        {section.id === activeSection?.id && draggedBlockId && (
+                          <div
+                            className={`block-end-drop-zone ${dragOverBlockId === 'end' ? 'active' : ''}`}
+                            onDragOver={(event) => {
+                              event.preventDefault()
+                              setDragOverBlockId('end')
+                            }}
+                            onDragLeave={() => setDragOverBlockId('')}
+                            onDrop={(event) => {
+                              event.preventDefault()
+                              moveBlockToFinalPosition(draggedBlockId)
+                              setDraggedBlockId('')
+                              setDragOverBlockId('')
+                            }}
+                          >
+                            Drop to move to the final position
+                          </div>
+                        )}
                         {section.id === activeSection?.id && (
                           <div className="add-block-row">
                             <div className="add-menu-wrap">
@@ -1041,8 +1116,18 @@ function App() {
             </div>
             {draft && (
               <div className="draft-actions">
-                <button type="button" className="insert-draft-button" onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
-                <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
+                {!draftTargetIsActive && (
+                  <p role="status">
+                    This draft is for “{draftTarget?.sectionTitle ?? 'another section'}”. Switch to that section to insert it.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="insert-draft-button"
+                  onClick={insertDraft}
+                  disabled={!draftTargetIsActive}
+                ><Check size={14} /> Insert into canvas</button>
+                <button type="button" className="regenerate-button" disabled={!draftTargetIsActive || isGenerating} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
