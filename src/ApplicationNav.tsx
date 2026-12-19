@@ -1,4 +1,5 @@
 import { Home, LayoutDashboard, BookOpen, Blocks } from 'lucide-react'
+import { ThemeToggle } from './ThemeToggle'
 import './application-nav.css'
 
 type Destination = 'home' | 'workspace' | 'studio' | 'lab'
@@ -24,5 +25,6 @@ export function ApplicationNav({ current, studioHref = '/studio', labHref = '/bl
       if (locked || (id === 'studio' && studioUnavailable)) return <button type="button" disabled key={id} title={locked ? 'Finish saving or resolve the current draft first.' : 'Preserve unreadable workspace data before opening Studio.'}>{content}</button>
       return <a href={target} key={id}>{content}</a>
     })}
+    <ThemeToggle />
   </nav>
 }
