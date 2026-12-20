@@ -72,6 +72,11 @@ npm.cmd run build
 - AI context and prompt instructions support repetition avoidance and grade-level adaptation, but cannot guarantee perfect output; content-quality evaluation is still required.
 - PRs #30 and #31 are duplicate uploads of the same `CodenBots SRS.pdf` file, not completed issue #3 documentation PRs. This branch contains the actual SRS, test matrix, and handoff deliverables. The duplicate PRs should be reviewed/closed by the project lead; they are not used as the issue #3 delivery.
 
+## Source-review findings added during follow-up
+
+- The mobile breakpoint (`max-width: 680px`) hides `.lecture-list`, `.add-lecture-button`, and `.add-subject-link` in `src/App.css`. In the reviewed `src/App.tsx`, no alternate mobile lecture selection/creation control was identified. This is a likely blocker for the mobile lecture workflow; confirm in a real browser before recording UX-002 as pass.
+- `createSkeleton()` creates four sections with instructional hint sentences as their initial text blocks. This is documented as a product decision question because the PRD asks for placeholders and the project lead must confirm whether these hints qualify.
+
 ## Open questions / blockers
 
 1. Confirm whether predefined skeleton hint text satisfies the PRD's placeholder requirement.
