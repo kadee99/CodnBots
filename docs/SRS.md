@@ -1,27 +1,27 @@
 # Software Requirements Specification (SRS)
-## CodenBots — AI Lecture Generation Tool
+## CodnBots — AI Lecture Generation Tool
 
 | Field | Detail |
 |---|---|
-| Project | CodenBots |
+| Project | CodnBots |
 | Module | AI Lecture Generation Tool (Lecture Creation) |
 | Course | SE-200 Software Engineering, BESE-16B |
 | Instructor | Dr. Mehvish Rashid |
 | Prepared by | Kareem Azzam, Hassan Ghazi, Muhammad Shahmeer Shaheedi, Maryam Ateeq |
-| Source | Supplied CodenBots AI Lecture Generation Tool PRD and approved 13-page SRS PDF |
+| Source | Supplied CodnBots AI Lecture Generation Tool PRD and approved 13-page SRS PDF |
 
 ## 1. Introduction
 
 ### 1.1 Purpose
-This SRS defines the functional and non-functional requirements for the CodenBots AI Lecture Generation Tool. It is the reference for implementation, testing, review, and evaluation.
+This SRS defines the functional and non-functional requirements for the CodnBots AI Lecture Generation Tool. It is the reference for implementation, testing, review, and evaluation.
 
 ### 1.2 Scope
 The tool helps teachers and content creators build structured lectures in a canvas-based editor with section-level AI assistance. It covers lecture creation, curriculum organization, editing, AI drafting and refinement, image and workspace-snippet insertion, automatic saving, failure recovery, and standardized export.
 
-The tool exports a lecture file for upload to the CodenBots platform. It does not publish lectures directly. The wider CodenBots public website and Arabic localization module are outside this module's scope.
+The tool exports a lecture file for upload to the CodnBots platform. It does not publish lectures directly. The wider CodnBots public website and Arabic localization module are outside this module's scope.
 
 ### 1.3 Intended audience
-Developers, project supervisors and instructors, teachers, curriculum designers, content contributors, testers/QA personnel, and CodenBots stakeholders.
+Developers, project supervisors and instructors, teachers, curriculum designers, content contributors, testers/QA personnel, and CodnBots stakeholders.
 
 ### 1.4 Definitions
 - **Canvas:** Visual editor used to create and arrange lecture content.
@@ -33,15 +33,15 @@ Developers, project supervisors and instructors, teachers, curriculum designers,
 - **AI prompt panel:** Interface for requesting AI-generated content.
 - **Workspace snippet:** Static visual capture of the current workspace state.
 - **Asset library:** Collection of images and visual resources available for insertion.
-- **Export:** Generation of a standard CodenBots lecture file.
+- **Export:** Generation of a standard CodnBots lecture file.
 - **Human-in-the-loop:** User reviews and controls AI output before insertion.
 - **Auto-save:** Continuous background saving of changes during a session.
 - **p95:** 95th percentile; 95% of measured operations complete within the stated time.
 
 ### 1.5 References
-- CodenBots project proposal.
-- CodenBots AI Lecture Generation Tool Product Requirement Document (PRD).
-- Supplied 13-page CodenBots SRS PDF.
+- CodnBots project proposal.
+- CodnBots AI Lecture Generation Tool Product Requirement Document (PRD).
+- Supplied 13-page CodnBots SRS PDF.
 
 ## 2. Overall description
 
@@ -65,7 +65,7 @@ Objectives:
 - Insert images and static workspace snippets.
 - Reorder blocks using drag and drop.
 - Save changes automatically and handle save failures/conflicts.
-- Validate and export a standard CodenBots lecture file.
+- Validate and export a standard CodnBots lecture file.
 
 ### 2.3 User classes
 | User class | Description |
@@ -75,10 +75,10 @@ Objectives:
 | Content contributor | Prepares standardized lectures while following the fixed platform design. |
 
 ### 2.4 Operating environment
-The tool runs within the CodenBots platform and interacts with curriculum data, the lecture canvas, an AI generation service, an active workspace for snippet capture, image upload/asset library facilities, and the export mechanism.
+The tool runs within the CodnBots platform and interacts with curriculum data, the lecture canvas, an AI generation service, an active workspace for snippet capture, image upload/asset library facilities, and the export mechanism.
 
 ### 2.5 Constraints
-- All lectures follow the CodenBots output standard; creators cannot customize visual design.
+- All lectures follow the CodnBots output standard; creators cannot customize visual design.
 - Lectures are exported and uploaded; the tool does not publish directly.
 - Workspace snippet capture requires an active, running workspace.
 - Image uploads are limited to PNG, JPEG, or WebP and a maximum size of 5 MB.
@@ -89,7 +89,7 @@ The tool runs within the CodenBots platform and interacts with curriculum data, 
 3. The AI component is available when requested; AI failure behavior is defined by FR-015 and FR-016.
 4. The workspace is active during snippet capture; otherwise FR-020 applies.
 5. The creator reviews AI content before insertion.
-6. The standard CodenBots lecture format is available for export.
+6. The standard CodnBots lecture format is available for export.
 
 ## 3. System architecture
 
@@ -102,7 +102,7 @@ The tool runs within the CodenBots platform and interacts with curriculum data, 
 | Workspace Snippet | Captures the active workspace as a static visual block. |
 | Image Management | Uploads/selects images, validates them, and inserts them. |
 | Auto-Save | Saves changes and detects save failures and version conflicts. |
-| Export | Validates the lecture and generates the standard CodenBots file. |
+| Export | Validates the lecture and generates the standard CodnBots file. |
 
 ### 3.2 Component interaction
 1. The creator creates or opens a lecture.
@@ -132,7 +132,7 @@ The tool runs within the CodenBots platform and interacts with curriculum data, 
 | UR-10 | Rearrange content blocks using drag and drop. |
 | UR-11 | Preview the lecture in its final standardized format. |
 | UR-12 | Continue working after progress has been automatically saved. |
-| UR-13 | Export the completed lecture as a standard CodenBots lecture file. |
+| UR-13 | Export the completed lecture as a standard CodnBots lecture file. |
 | UR-14 | Receive clear failure information and retry/recover without losing work. |
 
 ### 4.2 Non-functional user requirements
@@ -164,9 +164,9 @@ The output standard fixes colors, typography, section layout and spacing, snippe
 | FR-008 | Workspace snippet capture | Insert Snippet shall capture the active workspace's current visual state and insert it as a static block at the selected position. The workspace must be active and running. |
 | FR-009 | Image insertion | The user shall be able to upload an image or select one from the asset library and place it at the selected position, subject to FR-019. |
 | FR-010 | Canvas reordering | Blocks shall be rearrangeable by drag and drop, after which the preview updates. |
-| FR-011 | Standardized design | All lectures shall use fixed CodenBots colors, typography, layout, spacing, and image placement. Creator-controlled visual customization shall not be available. |
+| FR-011 | Standardized design | All lectures shall use fixed CodnBots colors, typography, layout, spacing, and image placement. Creator-controlled visual customization shall not be available. |
 | FR-012 | Automatic saving | Changes shall be saved continuously during the session while preserving lecture organization and content. Failure/conflict behavior is defined in FR-017 and FR-018. |
-| FR-013 | Lecture export | The system shall export a completed lecture in the standard CodenBots file format. It shall not publish directly to the platform. Pre-export checks are defined in FR-021. |
+| FR-013 | Lecture export | The system shall export a completed lecture in the standard CodnBots file format. It shall not publish directly to the platform. Pre-export checks are defined in FR-021. |
 | FR-014 | Grade-appropriate content | AI shall adjust vocabulary and complexity to the assigned grade and use curriculum context to avoid repeating concepts already covered. |
 
 ### 5.1.1 Error handling and edge cases
@@ -207,7 +207,7 @@ Targets below are proposed in the supplied SRS and require verification during t
 | User interface | Provides lecture canvas, section selection, AI panel, content insertion, image and snippet controls, export controls, error status, and save indicator. |
 | AI interface | Sends prompts and lecture context; receives draft content for review/insertion; reports errors and timeouts. |
 | Workspace interface | Captures the active workspace as a static visual element and reports inactive/disconnected state. |
-| Export interface | Generates a standard CodenBots lecture file. |
+| Export interface | Generates a standard CodnBots lecture file. |
 
 ## 6. System models
 

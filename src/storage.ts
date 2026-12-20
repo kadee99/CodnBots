@@ -12,7 +12,7 @@ function isContentBlock(value: unknown): boolean {
   return (
     typeof value.id === 'string' &&
     typeof value.type === 'string' &&
-    ['text', 'heading', 'image', 'snippet', 'divider', 'spacer'].includes(value.type) &&
+    ['text', 'heading', 'subheading', 'image', 'snippet', 'divider', 'spacer'].includes(value.type) &&
     typeof value.content === 'string' &&
     (value.caption === undefined || typeof value.caption === 'string') &&
     (value.src === undefined || typeof value.src === 'string')

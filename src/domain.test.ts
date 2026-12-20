@@ -3,7 +3,7 @@ import {
   buildLectureContext,
   createLectureExport,
   createSkeleton,
-  getPreviousLectures,
+  getPreviousLectures, lectureVersion, nextLectureTime,
   isDraftTargetActive,
   insertBlockIntoSection,
   moveBlockBefore,
@@ -112,6 +112,15 @@ describe('lecture authoring domain', () => {
     expect(updated.updatedAt).toBe('2026-01-02T00:00:00.000Z')
     expect(lecture.sections[0].blocks).not.toContain(block)
     expect(insertBlockIntoSection(lecture, 'missing-section', block)).toBe(lecture)
+  })
+
+  it('excludes later lectures and advances versions across simultaneous edits', () => {
+    const subject = starterWorkspace.grades[0].subjects[0]
+    const first = subject.lectures[0]
+    expect(getPreviousLectures(subject, first.id)).toEqual([])
+    expect(getPreviousLectures(subject, 'missing')).toEqual([])
+    expect(getPreviousLectures(subject, subject.lectures[1].id)).toEqual([first])
+    expect(Date.parse(nextLectureTime(first, first.updatedAt))).toBe(lectureVersion(first) + 1)
   })
 
   it('includes curriculum, prior lecture, and active-section context', () => {

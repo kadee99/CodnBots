@@ -30,7 +30,7 @@ import {
   createSkeleton,
   updateLectureInWorkspace, isDraftTargetActive, insertBlockIntoSection,
   moveBlockBefore, moveBlockToEnd, moveSectionBy,
-  getPreviousLectures,
+  getPreviousLectures, lectureVersion,
   type BlockKind,
   type ContentBlock,
   type Grade,
@@ -427,7 +427,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       type,
       content:
         content ||
-        (type === 'heading'
+        (type === 'heading' || type === 'subheading'
           ? t('New idea')
           : type === 'text'
             ? t('Start writing here, or ask CodnBots for a first draft.')
@@ -815,7 +815,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       ])
       const issues = activeLecture.sections.filter(section =>
         !section.title.trim() || !section.blocks.length || section.blocks.some(block =>
-          block.type === 'text' || block.type === 'heading'
+          block.type === 'text' || block.type === 'heading' || block.type === 'subheading'
             ? !block.content.trim() || placeholders.has(block.content.trim())
             : (block.type === 'image' || block.type === 'snippet') && !block.src
         )).map((section, index) => section.title || t('Untitled section') + ' ' + (index + 1))
@@ -848,7 +848,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     }
     if (!prompt.trim() || isGenerating || (draft && !draftMatchesSection)) return
     const request = prompt.trim()
-    const previousDraft = draft
+    const previousDraft = draft.trim()
+    const revisionText = previousDraft ? '\n\nPrevious draft to revise:\n' + previousDraft : ''
     setEditingDraft(false)
     const target: DraftTarget = {
       gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id,
@@ -865,9 +866,9 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
         headers: { 'Content-Type': 'application/json' },
         credentials:'same-origin',
         signal: AbortSignal.timeout(30000),
-        body: JSON.stringify(serverWorkspace?{revision:serverRevision,gradeId:target.gradeId,subjectId:target.subjectId,lectureId:target.lectureId,sectionId:target.sectionId,prompt:request}:{
+        body: JSON.stringify(serverWorkspace?{revision:serverRevision,gradeId:target.gradeId,subjectId:target.subjectId,lectureId:target.lectureId,sectionId:target.sectionId,prompt:request,...(previousDraft ? {previousDraft} : {})}:{
           prompt: request,
-          context: previousDraft ? lectureContext + '\n\nPrevious draft to revise:\n' + previousDraft : lectureContext,
+          context: lectureContext.slice(0, 50000 - revisionText.length) + revisionText,
           sectionTitle: activeSection.title,
         }),
       })
@@ -891,7 +892,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Draft generation failed.'
       setDraftFailure(last => ({prompt:request, count:last.prompt === request ? last.count + 1 : 1}))
-      setDraft(previousDraft)
+      setDraft(draft)
+      if (draft) setEditingDraft(true)
       setPrompt(current => current || request)
       setMessages((previous) => [...previous, { id: createId(), role: 'assistant', content: message }])
       setNotice(message)
@@ -927,6 +929,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   function navigateToSection(sectionId: string) {
     if (!activeLecture?.sections.some((section) => section.id === sectionId)) return
     setActiveSectionId(sectionId)
+    if (!serverWorkspace || serverWorkspace.draftMode) setAssistantOpen(true)
     document.getElementById(`lecture-section-${sectionId}`)?.scrollIntoView({ block: 'start' })
   }
 
@@ -1175,7 +1178,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                     <span className="lecture-time">{t("Lecture")}</span>
                   </div>
                   <h1>{activeLecture?.title ?? t('Create a lecture')}</h1>
-                  {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} {t("sections ·")} {currentBlockCount} {t("blocks")}</p>}
+                  {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} {t("sections ·")} {currentBlockCount} {t("blocks")} · {t("Version")} {lectureVersion(activeLecture)}</p>}
                 </div>
                 {showRoboticsIllustration && (
                   <figure className="field-study">
@@ -1326,10 +1329,10 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                                 onChange={(event) => updateBlock(block.id, { content: event.target.value })}
                               />
                             )}
-                            {block.type === 'heading' && (
+                            {(block.type === 'heading' || block.type === 'subheading') && (
                               <input dir="auto"
-                                className="heading-block-editor"
-                                aria-label={t("Lecture heading")}
+                                className={block.type === 'heading' ? "heading-block-editor" : "heading-block-editor subheading-block-editor"}
+                                aria-label={block.type === 'heading' ? t("Lecture heading") : t("Lecture subheading")}
                                 value={block.content}
                                 onFocus={() => setActiveSectionId(section.id)}
                                 onChange={(event) => updateBlock(block.id, { content: event.target.value })}
@@ -1382,6 +1385,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                             <span className="block-insert-label">{t("Add content")}</span>
                             <button className="add-block-button" type="button" onClick={() => addBlock('text')}><FilePlus2 size={16} /> {t("Text")}</button>
                             <button className="add-block-button" type="button" onClick={() => addBlock('heading')}><BookOpen size={16} /> {t("Heading")}</button>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('subheading')}><BookOpen size={16} /> {t("Subheading")}</button>
                             <button className="add-block-button" type="button" onClick={openAssetLibrary}><ImagePlus size={16} /> {t("Visual")}</button>
                             <button className="add-block-button" type="button" onClick={openSlideDesigner}><Plus size={16}/> {t("Slide design")}</button>
                             <details className="layout-blocks">
@@ -1467,7 +1471,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
             </div>
             {(draft || editingDraft) && (
               <div className="draft-actions">
-                {editingDraft && <textarea className="review-draft" dir="auto" aria-label={t('Edit draft')} rows={4}
+                {editingDraft && <textarea className="review-draft" maxLength={20000} dir="auto" aria-label={t('Edit draft')} rows={4}
                   disabled={!draftMatchesSection} value={draft} onChange={event => setDraft(event.target.value)} />}
                 <button type="button" className="regenerate-button" disabled={!draftMatchesSection || !draft.trim()}
                   onClick={() => setEditingDraft(value => !value)}>{t(editingDraft ? 'Done editing' : 'Edit draft')}</button>
@@ -1476,8 +1480,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                 )}
                 <button type="button" className="insert-draft-button" disabled={!draft.trim()||!draftMatchesSection||!!serverWorkspace&&(remoteBlocked||saveState!=='saved'||remoteBusy)} onClick={insertDraft}><Check size={14} /> {t("Insert into canvas")}</button>
                 <button type="button" className="regenerate-button" onClick={()=>{setEditingDraft(false);setDraft('');setDraftTarget(null);setPrompt('');setDraftFailure({prompt:'',count:0})}}>{t("Discard draft")}</button>
-                <button type="button" className="regenerate-button" disabled={!!serverWorkspace||isGenerating || !draftMatchesSection} onClick={() => {
-                  setPrompt(t('Refine this draft to make it clearer and more engaging for this grade.'))
+                <button type="button" className="regenerate-button" disabled={!draft.trim() || isGenerating || !draftMatchesSection} onClick={() => {
+                  setPrompt(t('Return the complete revised draft. Keep its meaning and make it clearer and more engaging for this grade.'))
                 }}><RefreshCw size={13} /> {t("Refine")}</button>
               </div>
             )}
@@ -1486,7 +1490,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
               <form className="prompt-form" onSubmit={requestDraft}>
                 <label className="prompt-label" htmlFor="ai-prompt">{t("Draft instructions")}</label>
                 <textarea dir="auto"
-                  id="ai-prompt"
+                  id="ai-prompt" maxLength={4000}
                   placeholder={t("Describe what this section should explain.")}
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}

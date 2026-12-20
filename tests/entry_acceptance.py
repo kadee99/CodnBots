@@ -14,6 +14,7 @@ def check_language_switch(browser):
     try:
         page = context.new_page()
         page.goto(URL + "/")
+        page.wait_for_function("document.querySelector('.welcome-mark-image')?.naturalWidth === 256")
         root = page.locator("html")
         expect(root).to_have_attribute("lang", "en")
         page.get_by_role("button", name="Switch to dark mode").click()
@@ -102,7 +103,14 @@ def check_recovery(browser):
         page.get_by_role("button", name="Insert into canvas").click()
         expect(page.locator(".selected-section .text-block-editor").last).to_have_value("Reviewed text")
         expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
-        page.locator('input[type=file]').first.set_input_files({"name":"bad.gif","mimeType":"image/gif","buffer":b"invalid"})
+        upload = page.locator('input[type=file]').first
+        before_images = page.locator(".media-image-wrap img").count()
+        upload.set_input_files({"name":"broken.png","mimeType":"image/png","buffer":b"corrupt"})
+        expect(page.get_by_text("The selected image could not be opened.")).to_be_visible()
+        upload.set_input_files({"name":"large.webp","mimeType":"image/webp","buffer":bytes(5000001)})
+        expect(page.get_by_text("Choose a PNG, JPEG or WebP file of 5 MB or less.")).to_be_visible()
+        expect(page.locator(".media-image-wrap img")).to_have_count(before_images)
+        upload.set_input_files({"name":"bad.gif","mimeType":"image/gif","buffer":b"invalid"})
         expect(page.get_by_text("Choose a PNG, JPEG or WebP file of 5 MB or less.")).to_be_visible()
         current = page.evaluate("localStorage.getItem('codnbots-workspace-v1')")
         page.evaluate("v => localStorage.setItem('codnbots-workspace-v1', v)", current.replace("Recover this text", "Updated elsewhere"))
@@ -733,6 +741,10 @@ with sync_playwright() as p:
         page.get_by_role("button",name="Generate draft").click()
         expect(page.get_by_text("Reviewed synthetic lesson draft",exact=True)).to_be_visible()
         assert draft_calls==[{"revision":3,"gradeId":"g","subjectId":"s","lectureId":"l","sectionId":"sec","prompt":"Explain movement"}]
+        page.get_by_role("button", name="Refine", exact=True).click()
+        page.get_by_role("button", name="Generate draft").click()
+        expect(page.get_by_text("Reviewed synthetic lesson draft", exact=True)).to_have_count(2)
+        assert draft_calls[-1]["previousDraft"] == "Reviewed synthetic lesson draft"
         page.get_by_role("button",name="Insert into canvas").click()
         expect(page.get_by_label("Lecture text").last).to_have_value("Reviewed synthetic lesson draft")
         page.get_by_label("Draft instructions").fill("New request")

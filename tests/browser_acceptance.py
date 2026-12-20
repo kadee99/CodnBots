@@ -57,6 +57,8 @@ with sync_playwright() as p:
         selected.get_by_label("Lecture text").last.fill("Synthetic acceptance text")
         selected.get_by_role("button", name="Heading", exact=True).click()
         selected.get_by_label("Lecture heading").last.fill("Acceptance heading")
+        selected.get_by_role("button", name="Subheading", exact=True).click()
+        selected.get_by_label("Lecture subheading").last.fill("Test the sensor")
         selected.locator(".layout-blocks summary").click()
         selected.get_by_role("button", name="Divider", exact=True).click()
         expect(selected.locator(".divider-block")).to_have_count(1)
@@ -138,10 +140,15 @@ with sync_playwright() as p:
         expect(page.locator(".demo-caption").last).to_contain_text("Demo")
         original = page.locator(".chat-message.assistant .chat-bubble p").last.inner_text()
         assert "Explain the purpose of a sensor" in original
+        edited = original + " " + "sensor " * 800 + "final teacher edit"
+        page.get_by_role("button", name="Edit draft").click()
+        page.get_by_role("textbox", name="Edit draft").fill("  " + edited + "  ")
         page.get_by_role("button", name="Refine", exact=True).click()
         with page.expect_request("**/api/generate") as revision:
             page.get_by_role("button", name="Generate draft").click()
-        assert original in revision.value.post_data_json["context"]
+        sent = revision.value.post_data_json
+        assert sent["context"].endswith(edited) and sent["context"].count(edited) == 1
+        assert len(sent["prompt"]) <= 4000 and original not in sent["prompt"]
         expect(page.get_by_role("button", name="Insert into canvas")).to_be_visible()
         print("PASS refinement includes the previous draft for teacher review", flush=True)
         before = selected.locator(".text-block-editor").count()
@@ -181,6 +188,7 @@ with sync_playwright() as p:
         assert sum(b["type"] == "image" and b.get("src", "").startswith("data:image/jpeg") for b in sensor_plates) == 8
         blocks = exported["lecture"]["sections"][2]["blocks"]
         assert any(b.get("content") == "Synthetic acceptance text" for b in blocks)
+        assert any(b["type"] == "subheading" and b["content"] == "Test the sensor" for b in blocks)
         assert any(b.get("caption") == "Acceptance sensor caption" for b in blocks)
         assert sum(b["type"] == "image" and b.get("src", "").startswith("data:image/jpeg") for b in blocks) == 3
         print("PASS demo draft insertion and exported embedded media", flush=True)

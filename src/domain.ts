@@ -1,4 +1,4 @@
-export type BlockKind = 'text' | 'heading' | 'image' | 'snippet' | 'divider' | 'spacer'
+export type BlockKind = 'text' | 'heading' | 'subheading' | 'image' | 'snippet' | 'divider' | 'spacer'
 
 export interface ContentBlock {
   id: string
@@ -79,6 +79,18 @@ export function isDraftTargetActive(
 
 export const createId = () => crypto.randomUUID()
 
+// Keep the existing on-disk contract. The millisecond value is the lecture version.
+export function lectureVersion(lecture: Lecture): number {
+  return Date.parse(lecture.updatedAt) || 0
+}
+
+export function nextLectureTime(lecture: Lecture, now: string): string {
+  const previous = lectureVersion(lecture)
+  const proposed = Date.parse(now)
+  if (previous >= 8640000000000000) return now
+  return new Date(Math.max(previous + 1, proposed || Date.now())).toISOString()
+}
+
 export function updateLectureInWorkspace(
   workspace: WorkspaceState,
   gradeId: string,
@@ -98,7 +110,8 @@ export function updateLectureInWorkspace(
           lectures: subject.lectures.map((lecture) => {
             if (lecture.id !== lectureId) return lecture
             updated = true
-            return update(lecture)
+            const next = update(lecture)
+            return next === lecture ? lecture : { ...next, updatedAt: nextLectureTime(lecture, next.updatedAt) }
           }),
         }
       }),
@@ -184,18 +197,19 @@ export function createSkeleton(topic: string, localize: (label: string) => strin
 }
 
 export function getPreviousLectures(subject: Subject, activeLectureId: string): Lecture[] {
-  return subject.lectures.filter((lecture) => lecture.id !== activeLectureId)
+  const index = subject.lectures.findIndex(lecture => lecture.id === activeLectureId)
+  return index > 0 ? subject.lectures.slice(0, index) : []
 }
 
 export function buildLectureContext(context: LectureContext): string {
   const previous = context.previousLectures.length
-    ? context.previousLectures
+    ? context.previousLectures.slice(-4)
         .map((lecture) => {
           const sections = lecture.sections
             .map((section) => {
               const content = section.blocks
-                .filter((block) => block.type === 'text' || block.type === 'heading')
-                .map((block) => block.content)
+                .filter((block) => block.type === 'text' || block.type === 'heading' || block.type === 'subheading')
+                .map((block) => block.content.slice(0, 600))
                 .filter(Boolean)
                 .join('\n')
               return `${section.title}: ${content}`
@@ -206,19 +220,19 @@ export function buildLectureContext(context: LectureContext): string {
         .join('\n\n')
     : 'No earlier lectures are available in this subject.'
 
-  const current = context.lecture.sections
+  const current = [context.section, ...context.lecture.sections.filter(s => s.id !== context.section.id)]
     .map((section) => {
-      const content = section.blocks.map((block) => block.content).filter(Boolean).join('\n')
+      const content = section.blocks.filter(block => ['text', 'heading', 'subheading'].includes(block.type)).map(block => block.content.slice(0, 12000)).filter(Boolean).join('\n')
       return `${section.title}: ${content}`
     })
     .join('\n')
 
   return [
-    `Grade: ${context.grade.name} (${context.grade.ageRange}). Learning scope: ${context.grade.learningScope}`,
-    `Subject: ${context.subject.name}. ${context.subject.description}`,
-    `Previous lectures:\n${previous}`,
-    `Current lecture: ${context.lecture.title}\n${current}`,
+    `Grade: ${context.grade.name} (${context.grade.ageRange}). Learning scope: ${context.grade.learningScope.slice(0, 1200)}`,
+    `Subject: ${context.subject.name}. ${context.subject.description.slice(0, 1200)}`,
     `Selected section: ${context.section.title}`,
+    `Current lecture: ${context.lecture.title}\n${current.slice(0, 15000)}`,
+    `Previous lectures:\n${previous.slice(-10000)}`,
   ].join('\n\n')
 }
 

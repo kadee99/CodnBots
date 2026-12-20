@@ -1,8 +1,8 @@
-# CodenBots Test Matrix
+# CodnBots Test Matrix
 
 ## 1. Purpose
 
-This document defines the test cases used to verify the functional requirements, backend functionality, and integration requirements of CodenBots.
+This document defines the test cases used to verify the functional requirements, backend functionality, and integration requirements of CodnBots.
 
 The test matrix provides a record of completed testing, pending integration tests, and outstanding acceptance tests.
 
@@ -46,7 +46,7 @@ The following statuses are based on the backend implementation update provided b
 | BE-004 | AI provider integration | Server-side integration is implemented. Demo mode is available. Live provider configuration and testing are pending. |
 | BE-005 | Media and snapshot storage | Image and snapshot storage, private PostgreSQL storage, and workspace backup/import are implemented. Production object storage is pending. |
 | BE-006 | Authorization | Owner, editor, and viewer permissions, workspace isolation, and access validation are implemented and tested. |
-| BE-007 | Automated CI | Check the workflow results on the current [PR head](https://github.com/kadee99/CondBots/pull/24/checks) for the exact revision under review. |
+| BE-007 | Automated CI | Check the workflow results on the current [PR head](https://github.com/kadee99/CodnBots/pull/24/checks) for the exact revision under review. |
 
 ## 5. Integration Test Matrix
 
@@ -62,7 +62,7 @@ The following statuses are based on the backend implementation update provided b
 
 ## 6. Continuous Integration
 
-Check the workflow results on the current [PR head](https://github.com/kadee99/CondBots/pull/24/checks) for the exact revision under review.
+Check the workflow results on the current [PR head](https://github.com/kadee99/CodnBots/pull/24/checks) for the exact revision under review.
 
 Passing CI workflows provide evidence that the configured automated checks are successful. They do not independently confirm that every functional requirement or production integration has passed acceptance testing.
 
@@ -78,10 +78,30 @@ On 20 December 2026 the integration run exercised the compiled preview in Chromi
 
 The local run used an esbuild bundle and a TypeScript check. GitHub Actions is the source for the locked npm build, lint, unit and PostgreSQL results.
 
-## 8. Open acceptance items
+## 8. Definition of Done
 
-- FR-004 and FR-005 need a separate subheading type across the shared data contract and a decision about automatically opening the drafting panel on small screens.
-- FR-014 through FR-016 need live output quality and timeout evaluation. Server drafting uses saved context and limits revision features.
-- FR-017 and FR-018 have local retries and protection against a changed workspace. Server saves remain explicit. Revisions apply to workspaces, with per-lecture versioning still open.
-- FR-019 through FR-021 need additional file, native screen capture and operating-system download failure tests.
-- Complete live identity, PostgreSQL, media retention, provider, platform import, human visual, accessibility and non-functional acceptance before a production release.
+Maryam's [13 acceptance scenarios and reproduction steps](https://github.com/kadee99/CodnBots/blob/ec2e5e834de597f963380c29c767a260d753ace1/docs/test-matrix.md) from #35 use a different numbering scheme. This table maps those scenarios to the [integrated SRS](SRS.md) and tests above. Use the workflow results for the exact commit being assessed.
+
+| Scenario | Integrated requirement | How to verify | Evidence or remaining check |
+|---|---|---|---|
+| DOD-01 | FR-001 | TC-002 · Create a topic | Check the four empty teaching sections and prompts |
+| DOD-02 | FR-003, FR-004, FR-011 | TC-003 · Change text, headings and subheadings | Compare the preview with exported block order |
+| DOD-03 | FR-005 | TC-004 · Navigate to a different section | Check the drafting target. On phones the desk sits below the canvas |
+| DOD-04 | FR-006 | TC-005 · Inspect a draft request | The first lesson must exclude later ones and other subjects |
+| DOD-05 | FR-007 | TC-006–008 · Edit, refine and insert | A long edit must survive revision. Only Insert changes the canvas |
+| DOD-06 | FR-008, FR-020 | TC-009 · Save and insert a Block Lab snapshot | Also exercise native capture, denial and cancellation on the presentation machine |
+| DOD-07 | FR-009, FR-019 | TC-010 · Upload or reuse a visual | Reject GIF, damaged PNG and oversized WebP without adding a block |
+| DOD-08 | FR-010 | TC-011 · Change order | Verify pointer dragging on the presentation machine as well as move buttons |
+| DOD-09 | FR-012, FR-017, FR-018 | TC-012 · Reload, then edit a stale tab | Check backup and reload. Server saves are explicit |
+| DOD-10 | FR-013, FR-021 | TC-013 · Export a lesson with images | Inspect JSON. Platform import needs an independent check |
+| DOD-11 | FR-002 | TC-001 · Reopen from Workspace | Check grade, subject and lesson identity after reload |
+| DOD-12 | FR-014 | TC-005 · Draft a related lesson | A teacher must compare live output with earlier material for repetition |
+| DOD-13 | FR-014 | TC-006 · Use the same prompt for two grades | A teacher must assess vocabulary and complexity with the live provider |
+
+## 9. Open acceptance items
+
+- FR-005 uses explicit section navigation to open the desk. Inline editing preserves the teacher's focus. Verify this interaction on touch screens.
+- FR-014 through FR-016 need live output quality and timeout evaluation. Protected requests select saved curriculum on the server and may include a teacher-edited draft.
+- FR-017 and FR-018 use a numeric lecture version derived from the saved UTC timestamp. Conflict detection protects the whole workspace. Independent concurrent merges are outside the current editor.
+- FR-019 through FR-021 still need device-level capture, unavailable assets and operating-system download failure checks.
+- Complete live identity, database deployment, media retention, provider, platform import, human visual, accessibility and non-functional acceptance before a production release.

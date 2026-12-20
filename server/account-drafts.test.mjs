@@ -24,6 +24,22 @@ async function fixture({role='editor',mode='demo',limiter,enabled=true}={}){
   return {repo,verify,generate,post,url}
 }
 describe('authorized server drafts',()=>{
+  it('keeps a full teacher revision separate from the short prompt and trusted curriculum',async()=>{
+    const {generate,post}=await fixture()
+    const previousDraft='x'.repeat(19995)+'end'
+    for(const invalid of [null,42,{},'  ','a'.repeat(20001)]){
+      expect((await post({...payload,previousDraft:invalid})).status).toBe(400)
+    }
+    expect((await post({...payload,previousDraft,context:'forged'})).status).toBe(400)
+    expect(generate).not.toHaveBeenCalled()
+    expect((await post({...payload,previousDraft:' '+previousDraft+' '})).status).toBe(200)
+    const request=generate.mock.calls[0][0]
+    expect(request.prompt).toBe(payload.prompt)
+    expect(request.context.endsWith(previousDraft)).toBe(true)
+    expect(request.context).toContain('TARGET_TEXT')
+    expect(request.context).not.toContain('SECRET')
+    expect(request.context.length).toBeLessThanOrEqual(50000)
+  })
   it('builds bounded context from stored selected and earlier text only',()=>{
     const context=buildStoredDraftContext(curriculum,payload)
     expect(context.context).toContain('TARGET_TEXT')

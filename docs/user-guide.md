@@ -23,7 +23,7 @@ The Workspace index uses browser-local data. It is not a shared cloud curriculum
 Open a lecture from Workspace or select one in Studio's curriculum panel. The Studio view contains the curriculum hierarchy, lecture section outline and selected section's editing canvas.
 
 - Select a section in the outline to edit that part of the lecture.
-- Add or edit content blocks in the canvas and use the editor controls to arrange them.
+- Use **Heading** for a main idea and **Subheading** for a smaller point. Move the blocks into the order you want. The version under the title changes with each edit.
 - The toolbar provides **Block Lab**, **Asset library**, **Capture workspace**, **Drafts** and **Export lecture**.
 - Check the save status before leaving. If a save problem appears, preserve your work and follow the recovery message rather than clearing browser storage.
 
@@ -130,6 +130,8 @@ A working account screen does not prove that an external identity provider, prod
 For technical requirements and test coverage, use the repository's SRS, test matrix and deployment handoff.
 
 ## 10. Visual walkthrough
+
+The screenshots predate the new logo and subheading control.
 
 These captures use the built-in example curriculum. Numbered outlines identify controls.
 

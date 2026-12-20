@@ -113,6 +113,7 @@
 .content-block.drag-target { border-top: 3px solid var(--signal); }
 .text-block-editor,.heading-block-editor,.media-caption { width: 100%; min-width: 0; color: var(--ink); border: 0; background: transparent; padding: 4px 0; display: block; }
 .text-block-editor { font: 16px/1.65 Georgia, "Times New Roman", serif; resize: vertical; min-height: 55px; }
+.heading-block-editor.subheading-block-editor { font-size: 16px; font-weight: 600; }
 .heading-block-editor { font-size: 19px; font-weight: 700; line-height: 1.4; }
 .media-caption { font-size: 12px; line-height: 1.5; resize: vertical; min-height: 45px; color: var(--muted); }
 .drag-handle,.delete-block { position: absolute; background: transparent; color: var(--muted); border: 0; display: grid; place-items: center; width: 26px; min-height: 28px; padding: 4px; top: 8px; }

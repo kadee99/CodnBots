@@ -38,6 +38,7 @@ jobs:
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/002_account_sessions.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/003_curriculum.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/004_private_media.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/005_subheading.sql
           docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/runtime-grants.sql
       - name: Exercise real PostgreSQL authorization and conflicts
         env:
