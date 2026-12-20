@@ -166,6 +166,7 @@ function App() {
   const [prompt, setPrompt] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [draft, setDraft] = useState('')
+  const [refinementDraft, setRefinementDraft] = useState('')
   const [draggedBlockId, setDraggedBlockId] = useState('')
   const [dragOverBlockId, setDragOverBlockId] = useState('')
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -576,8 +577,10 @@ function App() {
     }
     if (!prompt.trim() || isGenerating) return
     const request = prompt.trim()
+    const draftToRefine = refinementDraft.trim()
     setPrompt('')
     setDraft('')
+    setRefinementDraft('')
     setIsGenerating(true)
     setMessages((previous) => [...previous, { id: createId(), role: 'user', content: request }])
     try {
@@ -588,6 +591,7 @@ function App() {
           prompt: request,
           context: lectureContext,
           sectionTitle: activeSection.title,
+          ...(draftToRefine ? { draftToRefine } : {}),
         }),
       })
       const result = (await response.json()) as { content?: string; error?: string; mode?: 'ai' | 'demo' }
@@ -1044,6 +1048,7 @@ function App() {
                 <button type="button" className="insert-draft-button" onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
                 <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
                   setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
+                  setRefinementDraft(draft)
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
             )}
