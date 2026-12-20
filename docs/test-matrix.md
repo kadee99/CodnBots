@@ -25,12 +25,12 @@ This matrix maps every Definition of Done (DoD) item in the supplied *CodnBots A
 | DOD-02 | Canvas renders a live CodnBots-standard preview in real time. | FR-004, NFR-002, NFR-003 | TC-003, TC-004 | Code evidence present; manual verification pending. |
 | DOD-03 | Select any section and open its AI prompt panel. | FR-005, FR-006 | TC-005 | Code evidence present; manual verification pending. |
 | DOD-04 | AI panel has grade, subject, previous-lecture, and current-lecture context before generation. | FR-007, NFR-006 | TC-006, AT-002 | Context builder and API tests exist; completeness of all subject concepts and browser flow need verification. |
-| DOD-05 | Prompt, refine, and insert AI content into any section. | FR-008, FR-009, NFR-001 | TC-007, TC-008, TC-009, AT-003 | Demo and provider paths exist; manual end-to-end verification pending. |
+| DOD-05 | Prompt, refine, and insert AI content into any section. | FR-008, FR-009, NFR-001 | TC-007, TC-008, TC-009 | Demo and provider paths exist; manual end-to-end verification pending. |
 | DOD-06 | Insert a live parallel-workspace snippet at any canvas position. | FR-011 | TC-010 | Static capture/upload path documented; real parallel workspace integration is an external dependency. |
 | DOD-07 | Insert uploaded or library images at any position. | FR-012 | TC-011 | Code evidence present; manual upload/library/placement verification pending. |
 | DOD-08 | Reorder canvas blocks with drag and drop. | FR-013 | TC-012 | Code evidence present; manual verification pending. |
 | DOD-09 | Canvas auto-saves continuously during the session. | FR-014, NFR-005 | TC-013, TC-014 | Browser localStorage autosave code present; reload/failure checks pending. Not cloud persistence. |
-| DOD-10 | Export one standardized lecture file regardless of creator. | FR-015, NFR-002, NFR-009 | TC-015, AT-004 | Current JSON export and unit test exist; platform contract validation is an external dependency. |
+| DOD-10 | Export one standardized lecture file regardless of creator. | FR-015, NFR-002, NFR-009 | TC-015, AT-003 | Current JSON export and unit test exist; platform contract validation is an external dependency. |
 | DOD-11 | Lecture remains grouped under its subject and grade. | FR-001, FR-016 | TC-016 | Demo data model/export fields present; manual hierarchy checks and platform ID mapping pending. |
 | DOD-12 | AI avoids repeating concepts from earlier lectures in the subject. | FR-007, FR-010 | TC-017, AT-002 | Context and prompt instruction exist; quality cannot be guaranteed by prompt text alone. Content-quality evaluation pending. |
 | DOD-13 | AI adjusts vocabulary and complexity to the assigned grade. | FR-007, FR-010 | TC-018, AT-002 | Grade context and prompt instruction exist; grade-level content evaluation pending. |
@@ -111,7 +111,7 @@ npm.cmd run build
 Record the exact output and date in the handoff. Do not mark a command passed until it has actually completed successfully. If the environment cannot run a command, record **Not run** with the reason.
 
 ### Current record for this documentation update
-- **GitHub Actions quality gate:** Passed on 20 December 2026 for PR #35 merge-candidate commit `8c30e3b7656e953c900cebaa0864c8f5b6cbfce5` (PR head `6b86dab501b97582330ca004c64d2e32a7f944f5` merged into base `232759b977a7a33c7ad9399bab37b47ffd9b5080`). [Workflow run](https://github.com/kadee99/CodnBots/actions/runs/50642313326).
+- **GitHub Actions quality gate:** Passed on 20 December 2026 for the latest PR #35 merge-candidate commit `a6dcf4f373beaab0a722503225d1ed9adfba8547` (PR head `4646bb37e465e3028f12733e6fc828369b630bce` merged into base `232759b977a7a33c7ad9399bab37b47ffd9b5080`). [Latest workflow run](https://github.com/kadee99/CodnBots/actions/runs/50643442344).
 - `npm ci`: **Passed**; 70 packages installed, 0 vulnerabilities reported.
 - `npm run lint`: **Passed**; 0 warnings and 0 errors.
 - `npm test`: **Passed**; 5 test files and 40 tests passed.
