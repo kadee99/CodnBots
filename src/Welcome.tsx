@@ -1,6 +1,7 @@
 import { DisplayControls } from './Language'
 import { useLocale } from './locale'
 import { ApplicationNav } from './ApplicationNav'
+import { BrandLogo } from './BrandLogo'
 import { useState } from 'react'
 import { SystemsDemonstration } from './SystemsDemonstration'
 import { ArrowDownRight, ArrowRight, BookOpen, FileImage, Layers3 } from 'lucide-react'
@@ -74,7 +75,7 @@ export function Welcome() {
       <a className="welcome-skip" href="#entry-main">{t("Skip to content")}</a>
       <header className="welcome-header">
         <a className="welcome-wordmark" href="/welcome" aria-label={t("CodnBots welcome")}>
-          <span className="welcome-mark" aria-hidden="true"><span/><span/><span/></span>
+          <BrandLogo className="welcome-mark-image" alt="" />
           <span>CODNBOTS <small>{t("FIELD STUDIO")}</small></span>
         </a>
         <ApplicationNav current="home"/>

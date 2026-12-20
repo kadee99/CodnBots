@@ -1,5 +1,6 @@
 import { DisplayControls } from './Language'
 import { useLocale } from './locale'
+import { BrandLogo } from './BrandLogo'
 import { useEffect,useState } from 'react'
 import { ArrowLeft,ArrowRight,LockKeyhole,RefreshCw } from 'lucide-react'
 import './welcome.css'
@@ -41,7 +42,7 @@ export function AccountPage(){
     finally{setBusy(false)}
   }
   return <div className="welcome-page account-page">
-    <header className="welcome-header"><a className="welcome-wordmark" href="/">CODNBOTS <small>{t("ACCOUNT ACCESS")}</small></a><nav aria-label={t("Account navigation")}><a href="/">{t("Home")}</a><a href="/workspace">{t("Local workspace")}</a></nav><DisplayControls /></header>
+    <header className="welcome-header"><a className="welcome-wordmark" href="/" aria-label={t("CodnBots welcome")}><BrandLogo className="welcome-mark-image" alt="" /><span>CODNBOTS <small>{t("ACCOUNT ACCESS")}</small></span></a><nav aria-label={t("Account navigation")}><a href="/">{t("Home")}</a><a href="/workspace">{t("Local workspace")}</a></nav><DisplayControls /></header>
     <main className="account-main">
       <div className="account-intro"><p className="welcome-kicker">{t("IDENTITY / WORKSPACE ACCESS")}</p><h1>{t("Account access")}<span>.</span></h1><p>{t("Server-verified accounts and membership information are kept separate from the browser-local teaching preview.")}</p><a className="welcome-overview-link" href="/"><ArrowLeft size={16}/> {t("Back to home")}</a></div>
       <section className="account-status" aria-labelledby="account-status-title">

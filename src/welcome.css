@@ -7,10 +7,7 @@
 .welcome-header { min-height:84px; padding:18px clamp(20px,5vw,76px); display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--entry-line); }
 .welcome-wordmark { display:inline-flex; align-items:center; gap:13px; font-size:17px; font-weight:800; letter-spacing:-.06em; }
 .welcome-wordmark small { display:block; font:10px ui-monospace,monospace; letter-spacing:.09em; margin-top:4px; }
-.welcome-mark { width:36px;height:36px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;align-items:end; transform:skewY(-14deg); }
-.welcome-mark span { display:block;background:var(--entry-ink);height:68%; }
-.welcome-mark span:nth-child(2) { height:100%; background:var(--entry-signal); }
-.welcome-mark span:nth-child(3) { height:44%; }
+.welcome-mark-image { width:44px;height:44px;display:block;object-fit:contain;border-radius:3px;flex:0 0 auto; }
 .welcome-header nav { display:flex; align-items:center; gap:clamp(15px,3vw,36px); font-size:13px;font-weight:700; }
 .welcome-header nav a { min-height:44px; display:inline-flex; align-items:center; gap:10px; }
 .welcome-header nav a:hover, .welcome-section-heading a:hover { color:var(--entry-signal); }
@@ -47,7 +44,7 @@
 .welcome-boundary p { margin:0; }
 .welcome-footer { border-top:1px solid var(--entry-line);padding:20px clamp(20px,5vw,76px);display:flex;gap:12px;justify-content:space-between;font:10px/1.5 ui-monospace,monospace;letter-spacing:.04em; }
 @media(max-width:950px) { .welcome-hero { grid-template-columns:minmax(0,1fr);align-items:start; } .welcome-hero-copy { max-width:680px; } .welcome-figure { max-width:720px; } .welcome-hero h1 { font-size:clamp(55px,9.7vw,100px); } }
-@media(max-width:600px) { .welcome-header { min-height:70px;gap:10px; } .welcome-header nav { gap:0; } .welcome-header nav a:first-child { display:none; } .welcome-header nav .welcome-nav-open { padding:0 10px;font-size:12px; } .welcome-wordmark { font-size:15px;gap:8px; } .welcome-mark { width:29px;height:29px; } .welcome-hero { padding-top:40px;gap:30px; } .welcome-hero h1 { font-size:clamp(51px,13vw,76px); } .welcome-desktop-break { display:none; } .welcome-kicker { margin-bottom:20px; } .welcome-lede { font-size:18px; } .welcome-primary { width:100%; } .welcome-figure-header, .welcome-figure figcaption { flex-wrap:wrap; font-size:9px; } .welcome-section-heading { align-items:flex-start;flex-direction:column;gap:5px; } .welcome-steps { grid-template-columns:1fr; } .welcome-steps article,.welcome-steps article+article { padding:20px 0;border-left:0; } .welcome-steps article+article { border-top:1px solid var(--entry-line); } .welcome-steps h3 { margin:23px 0 8px; } .welcome-boundary,.welcome-footer { flex-direction:column;gap:5px; } }
+@media(max-width:600px) { .welcome-header { min-height:70px;gap:10px; } .welcome-header nav { gap:0; } .welcome-header nav a:first-child { display:none; } .welcome-header nav .welcome-nav-open { padding:0 10px;font-size:12px; } .welcome-wordmark { font-size:15px;gap:8px; } .welcome-mark-image { width:36px;height:36px; } .welcome-hero { padding-top:40px;gap:30px; } .welcome-hero h1 { font-size:clamp(51px,13vw,76px); } .welcome-desktop-break { display:none; } .welcome-kicker { margin-bottom:20px; } .welcome-lede { font-size:18px; } .welcome-primary { width:100%; } .welcome-figure-header, .welcome-figure figcaption { flex-wrap:wrap; font-size:9px; } .welcome-section-heading { align-items:flex-start;flex-direction:column;gap:5px; } .welcome-steps { grid-template-columns:1fr; } .welcome-steps article,.welcome-steps article+article { padding:20px 0;border-left:0; } .welcome-steps article+article { border-top:1px solid var(--entry-line); } .welcome-steps h3 { margin:23px 0 8px; } .welcome-boundary,.welcome-footer { flex-direction:column;gap:5px; } }
 @media(prefers-reduced-motion:reduce) { .welcome-page *, .welcome-page *::before, .welcome-page *::after { scroll-behavior:auto !important; animation:none !important; transition:none !important; } }
 
 .welcome-overview-link { display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 0;margin-left:18px;font-size:13px;font-weight:700; }
