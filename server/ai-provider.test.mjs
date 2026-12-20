@@ -87,6 +87,32 @@ describe('AI provider adapter', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
+  it('includes the existing draft in the provider request when refining', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: 'A clearer sensor explanation.' } }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const generateDraft = createAiProvider({ apiKey: 'server-only-test-key', fetchImpl })
+    const previousDraft = 'A sensor tells the robot how far away an object is.'
+
+    await generateDraft({ ...request, prompt: 'Make this simpler.', draftToRefine: previousDraft })
+
+    const body = JSON.parse(fetchImpl.mock.calls[0][1].body)
+    expect(body.messages[1].content).toContain('Draft to refine:')
+    expect(body.messages[1].content).toContain(previousDraft)
+    expect(body.messages[1].content).toContain('Make this simpler.')
+  })
+
+  it('rejects an oversized refinement draft before calling the provider', async () => {
+    const fetchImpl = vi.fn()
+    const generateDraft = createAiProvider({ apiKey: 'server-only-test-key', fetchImpl })
+
+    await expect(generateDraft({ ...request, draftToRefine: 'x'.repeat(12_001) })).rejects.toThrow(/draft to refine must be 12000 characters or fewer/)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
   it('returns a safe provider error without exposing upstream response content', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       new Response('private prompt echoed by provider', { status: 429 }),
