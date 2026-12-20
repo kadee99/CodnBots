@@ -465,11 +465,15 @@
     font-size: 11px;
   }
   .studio-app .topbar-center {
+    grid-column: auto;
+    grid-row: auto;
     justify-content: center;
     min-width: 0;
     overflow: hidden;
   }
   .studio-app .topbar-actions {
+    grid-column: auto;
+    grid-row: auto;
     justify-content: flex-end;
     white-space: nowrap;
   }
