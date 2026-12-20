@@ -111,10 +111,12 @@ npm.cmd run build
 Record the exact output and date in the handoff. Do not mark a command passed until it has actually completed successfully. If the environment cannot run a command, record **Not run** with the reason.
 
 ### Current record for this documentation update
-- Automated tests: **Not run in this documentation-editing session.**
-- Lint: **Not run in this documentation-editing session.**
-- Build: **Not run in this documentation-editing session.**
-- Manual desktop/mobile/keyboard checks: **Not run in this documentation-editing session.**
+- **GitHub Actions quality gate:** Passed on 20 December 2026 for PR #35 merge-candidate commit `8c30e3b7656e953c900cebaa0864c8f5b6cbfce5` (PR head `6b86dab501b97582330ca004c64d2e32a7f944f5` merged into base `232759b977a7a33c7ad9399bab37b47ffd9b5080`). [Workflow run](https://github.com/kadee99/CodnBots/actions/runs/50642313326).
+- `npm ci`: **Passed**; 70 packages installed, 0 vulnerabilities reported.
+- `npm run lint`: **Passed**; 0 warnings and 0 errors.
+- `npm test`: **Passed**; 5 test files and 40 tests passed.
+- `npm run build`: **Passed**; TypeScript and Vite production build completed successfully.
+- Manual desktop/mobile/keyboard checks: **Not run; still pending.**
 - Source review: repository README, package scripts, domain model/tests, storage module, app entry, and server AI/API modules inspected.
 - Platform export validation and live workspace integration: **External dependencies; not verified.**
 
