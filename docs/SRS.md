@@ -1,337 +1,218 @@
 # Software Requirements Specification (SRS)
-## CodenBots — AI Lecture Generation Tool
+## CodnBots — AI Lecture Generation Tool
 
-| Field | Detail |
+| Document field | Value |
 |---|---|
-| Project | CodenBots |
-| Module | AI Lecture Generation Tool (Lecture Creation) |
-| Course | SE-200 Software Engineering, BESE-16B |
-| Instructor | Dr. Mehvish Rashid |
-| Prepared by | Kareem Azzam, Hassan Ghazi, Muhammad Shahmeer Shaheedi, Maryam Ateeq |
-| Source | Supplied CodenBots AI Lecture Generation Tool PRD and approved 13-page SRS PDF |
+| Version | 1.1 — requirements and implementation traceability update |
+| Source requirements | CodnBots, *AI Lecture Generation Tool — Product Requirement Document*, Version 1.0 (Draft), 5 pages |
+| Product area | Lecture creation / authoring tool |
+| Prepared by | Maryam Ateeq — documentation and QA |
+| Status | Working SRS for team review; production/platform questions remain open |
 
-## 1. Introduction
+## 1. Purpose and scope
 
 ### 1.1 Purpose
-This SRS defines the functional and non-functional requirements for the CodenBots AI Lecture Generation Tool. It is the reference for implementation, testing, review, and evaluation.
+This SRS turns the supplied five-page Lecture Generation Tool PRD into uniquely identified, testable requirements. It is intended for the project team, project lead, reviewers, and QA contributors. The linked test matrix maps every PRD Definition of Done (DoD) item to requirements and reproducible tests.
 
-### 1.2 Scope
-The tool helps teachers and content creators build structured lectures in a canvas-based editor with section-level AI assistance. It covers lecture creation, curriculum organization, editing, AI drafting and refinement, image and workspace-snippet insertion, automatic saving, failure recovery, and standardized export.
+### 1.2 Product scope
+The product is a human-controlled, canvas-based lecture authoring tool. A creator enters a topic, receives a structured lecture skeleton, edits the lecture on a live canvas, asks AI for section-level drafts, reviews and inserts content, adds images or static workspace captures, reorders blocks, and exports a standardized lecture file.
 
-The tool exports a lecture file for upload to the CodenBots platform. It does not publish lectures directly. The wider CodenBots public website and Arabic localization module are outside this module's scope.
+The authoring tool exports a lecture file for upload to the CodnBots platform. It does not publish a lecture directly. The PRD does not specify public landing pages, account registration, password recovery, multi-user collaboration, cloud persistence, or platform administration as requirements of this module. The wider full-application direction is documented separately in `docs/lead-product-scope.md` and must not be confused with the supplied lecture-tool PRD.
 
-### 1.3 Intended audience
-Developers, project supervisors and instructors, teachers, curriculum designers, content contributors, testers/QA personnel, and CodenBots stakeholders.
+### 1.3 Intended users and stakeholders
+- **Teacher / lecture creator:** creates, edits, prompts, reviews, adds media, and exports lectures.
+- **Curriculum designer:** maintains grade/subject organization and curriculum progression.
+- **Content or localization contributor:** creates standardized lecture content for assigned curriculum areas.
+- **Student:** consumes the resulting lecture during class delivery; student authoring behavior is not specified by this PRD.
+- **Project lead / platform owner:** confirms product decisions and external platform contracts.
+- **Developers and QA contributors:** implement and verify requirements.
 
-### 1.4 Definitions
-- **Canvas:** Visual editor used to create and arrange lecture content.
-- **Lecture:** Structured educational lesson.
-- **Grade:** Curriculum level defining age group and learning scope.
-- **Subject:** Collection of lectures belonging to a grade.
-- **Content block:** Individual element placed on the canvas.
-- **Placeholder:** Empty block reserved for future content.
-- **AI prompt panel:** Interface for requesting AI-generated content.
-- **Workspace snippet:** Static visual capture of the current workspace state.
-- **Asset library:** Collection of images and visual resources available for insertion.
-- **Export:** Generation of a standard CodenBots lecture file.
-- **Human-in-the-loop:** User reviews and controls AI output before insertion.
-- **Auto-save:** Continuous background saving of changes during a session.
-- **p95:** 95th percentile; 95% of measured operations complete within the stated time.
-
-### 1.5 References
-- CodenBots project proposal.
-- CodenBots AI Lecture Generation Tool Product Requirement Document (PRD).
-- Supplied 13-page CodenBots SRS PDF.
-
-## 2. Overall description
-
-### 2.1 Need and objectives
-Manual lecture creation is time-consuming because creators must organize content, maintain consistent structure, write explanations, and match the intended learning level. The tool supports this work while keeping the creator in control.
-
-Objectives:
-1. Simplify creation of structured educational lectures.
-2. Provide AI-assisted content generation and refinement.
-3. Maintain consistent lecture structure and design.
-4. Organize lectures by grade and subject.
-5. Reduce repetition of concepts across lectures.
-6. Support images and workspace snapshots.
-7. Produce a standard lecture file for platform upload.
-8. Preserve existing work when an operation fails.
-
-### 2.2 Major functions
-- Create an empty lecture skeleton from a topic.
-- Display the lecture on a live canvas and allow block editing.
-- Generate, refine, regenerate, review, and insert section-level AI content.
-- Insert images and static workspace snippets.
-- Reorder blocks using drag and drop.
-- Save changes automatically and handle save failures/conflicts.
-- Validate and export a standard CodenBots lecture file.
-
-### 2.3 User classes
-| User class | Description |
+### 1.4 Terms
+| Term | Meaning |
 |---|---|
-| Teacher | Creates and edits lectures, requests AI help, inserts media/snippets, and exports lectures. |
-| Curriculum designer | Organizes lectures by grade and subject and maintains logical progression. |
-| Content contributor | Prepares standardized lectures while following the fixed platform design. |
+| Grade | Curriculum level defining age group, difficulty, and learning scope. |
+| Subject | Collection of lectures belonging to a grade. |
+| Lecture | Structured lesson belonging to one subject. |
+| Section | A named part of a lecture. |
+| Content block | Selectable item within a section, such as text, heading, image, snippet, divider, or spacer. |
+| Skeleton | Initial lecture structure containing chapters/sections/headings and placeholders, not a completed lecture. |
+| Workspace snippet | Static visual capture of the parallel workspace at a particular point in time. |
+| AI context chain | Grade, subject concepts, prior lectures, and current lecture content supplied before a section draft is generated. |
+| Demo mode | Deterministic local draft behavior used when no live provider is configured; it is not a real AI-provider response. |
+| Export | Download of a standardized lecture file for later platform upload. |
 
-### 2.4 Operating environment
-The tool runs within the CodenBots platform and interacts with curriculum data, the lecture canvas, an AI generation service, an active workspace for snippet capture, image upload/asset library facilities, and the export mechanism.
+### 1.5 Source precedence
+The supplied PRD is the source for the module's product requirements. Repository implementation notes and README describe what the current demo does; they do not silently amend the PRD. Where the PRD is silent, this SRS records a question or dependency rather than inventing behavior. The current export JSON is an initial implementation contract, not a confirmed platform import contract.
 
-### 2.5 Constraints
-- All lectures follow the CodenBots output standard; creators cannot customize visual design.
-- Lectures are exported and uploaded; the tool does not publish directly.
-- Workspace snippet capture requires an active, running workspace.
-- Image uploads are limited to PNG, JPEG, or WebP and a maximum size of 5 MB.
+## 2. Product overview
 
-### 2.6 Assumptions and dependencies
-1. The platform provides the required grade and subject structure.
-2. The creator has access to the lecture creation module.
-3. The AI component is available when requested; AI failure behavior is defined by FR-015 and FR-016.
-4. The workspace is active during snippet capture; otherwise FR-020 applies.
-5. The creator reviews AI content before insertion.
-6. The standard CodenBots lecture format is available for export.
+### 2.1 Core workflow
+1. The creator selects a grade and subject and enters a lecture topic.
+2. The system creates an empty structured skeleton using the curriculum context.
+3. The live canvas displays the lecture in the fixed CodnBots appearance.
+4. The creator selects a section or placeholder to open the AI prompt panel.
+5. The creator requests a section draft; AI receives the complete context chain.
+6. The creator reviews, edits, refines, or regenerates the draft and explicitly chooses Insert.
+7. The creator can insert images and static captures of the active parallel workspace.
+8. The creator reorders and edits blocks; changes are saved continuously during the session.
+9. The creator exports one standardized lecture file for platform upload.
 
-## 3. System architecture
+### 2.2 Curriculum ownership
+The required hierarchy is **Grade → Subject → Lecture**. Every lecture belongs to one subject, and every subject belongs to one grade. The hierarchy must remain associated with the lecture and inform AI context.
 
-### 3.1 Components
-| Component | Responsibility |
-|---|---|
-| Lecture Management | Creates and organizes lectures and maintains grade/subject/lecture relationships. |
-| Canvas Editor | Displays the structure, edits/selects blocks, reorders blocks, and renders the live preview. |
-| AI Assistance | Sends the prompt and lecture context to the AI service for the selected section. |
-| Workspace Snippet | Captures the active workspace as a static visual block. |
-| Image Management | Uploads/selects images, validates them, and inserts them. |
-| Auto-Save | Saves changes and detects save failures and version conflicts. |
-| Export | Validates the lecture and generates the standard CodenBots file. |
+### 2.3 Design constraints
+- Lecture appearance is fixed to the CodnBots standard.
+- Creators cannot customize output colors, typography, layout, or spacing.
+- AI assists section by section on creator request; it does not autonomously write a complete lecture.
+- Workspace snippets are static captures, not interactive embedded workspaces.
+- Snippet capture requires the parallel workspace to be active and running.
+- The tool exports a file; direct publishing is outside scope.
 
-### 3.2 Component interaction
-1. The creator creates or opens a lecture.
-2. Lecture Management loads the grade and subject.
-3. The Canvas Editor displays the lecture.
-4. The creator selects a section and requests AI assistance.
-5. AI Assistance sends the prompt and relevant curriculum context.
-6. The creator reviews and inserts the generated content.
-7. The creator may insert images or workspace snippets.
-8. Auto-Save stores changes.
-9. Export validates and generates the lecture file when requested.
+## 3. Functional requirements
 
-## 4. User requirements
+Status terms used below:
+- **Demo implemented (code evidence):** corresponding behavior is present in the repository implementation, but this SRS does not claim a complete manual acceptance pass.
+- **Partially demonstrated:** some of the requirement is implemented, but a PRD condition or production dependency is not fully proven.
+- **External dependency:** requires a platform service, decision, or integration not confirmed by the repository.
+- **Manual verification pending:** a human browser/device check is still required.
 
-### 4.1 Functional user requirements
-| ID | User requirement |
-|---|---|
-| UR-01 | Create a lecture by entering a topic. |
-| UR-02 | Create a lecture within an existing subject and grade. |
-| UR-03 | View the generated lecture structure on a canvas. |
-| UR-04 | Select and edit individual sections and content blocks. |
-| UR-05 | Request AI-generated content for a selected section. |
-| UR-06 | Review, edit, refine, or regenerate AI content before insertion. |
-| UR-07 | Insert finalized content into the selected canvas section. |
-| UR-08 | Insert a workspace snippet at a selected position. |
-| UR-09 | Insert images from upload or the asset library. |
-| UR-10 | Rearrange content blocks using drag and drop. |
-| UR-11 | Preview the lecture in its final standardized format. |
-| UR-12 | Continue working after progress has been automatically saved. |
-| UR-13 | Export the completed lecture as a standard CodenBots lecture file. |
-| UR-14 | Receive clear failure information and retry/recover without losing work. |
-
-### 4.2 Non-functional user requirements
-| ID | User expectation | System requirement |
+| ID | Requirement | Current evidence / status |
 |---|---|---|
-| UNFR-01 | A first-time teacher can create and export a lecture without outside help. | NFR-01 |
-| UNFR-02 | Preview edits feel immediate. | NFR-03 |
-| UNFR-03 | Work is not lost after browser closure or connection loss. | NFR-04, FR-017 |
-| UNFR-04 | Every lecture looks consistent. | NFR-02, NFR-08 |
-| UNFR-05 | AI never changes a lecture without approval. | NFR-07 |
-| UNFR-06 | AI content is grade-appropriate and avoids repetition. | NFR-06, FR-014 |
-| UNFR-07 | Failures explain what happened and what to do next without damaging existing work. | NFR-09, FR-015–FR-021 |
+| FR-001 | The system shall organize lecture content using Grade → Subject → Lecture, with each lecture belonging to one subject and each subject belonging to one grade. | Demo implemented in the `Grade`, `Subject`, and `Lecture` data model and workspace navigation; manual hierarchy checks pending. |
+| FR-002 | The system shall allow a creator to enter a lecture topic within the selected grade and subject. | Demo implemented in the lecture-creation flow; manual verification pending. |
+| FR-003 | On topic submission, the system shall create a structured skeleton containing sections/headings and placeholder content, without generating a completed lecture. | Partially demonstrated: `createSkeleton` creates four predefined sections with instructional hint text. Confirm with product lead whether these hints satisfy the intended placeholder behavior. |
+| FR-004 | The system shall render the lecture on a live canvas in the fixed CodnBots format and update the preview when content changes. | Demo implementation documented in README; manual visual and interaction checks pending. |
+| FR-005 | Each supported content block shall be independently selectable and editable. Supported types shall include text, heading/subheading, image, workspace snippet, divider, and spacer. | Data model supports text, heading, image, snippet, divider, and spacer; verify subheading behavior and independent editing in browser. |
+| FR-006 | Selecting a section or placeholder shall open a section-scoped AI prompt panel. | Demo implementation documented in App; manual selection checks pending. |
+| FR-007 | Before generating a draft, the system shall supply grade level/age/scope, subject concepts, prior lecture content, current lecture content, and selected section context. | Partially demonstrated: `buildLectureContext` includes grade, subject description, all other lectures returned for the subject, current lecture, and selected section. Whether this fully represents every subject concept and the intended prior-lecture ordering needs product/QA confirmation. |
+| FR-008 | The AI panel shall accept free-form creator prompts and support draft generation, regeneration, and refinement for the selected section. | Demo mode and server-side OpenAI-compatible adapter exist; live provider requires configuration. Manual end-to-end checks pending. |
+| FR-009 | AI-generated content shall remain a draft until the creator reviews it and explicitly selects Insert; AI shall not silently replace lecture content or generate a whole finished lecture. | Human-controlled draft/insert flow is present in the UI; manual confirmation of no unintended insertion/replacement is pending. |
+| FR-010 | AI output shall avoid repeating concepts already covered in earlier lectures of the same subject and shall match the assigned grade's vocabulary and complexity. | Partially demonstrated: context and provider instructions express these goals. A prompt instruction is not proof of guaranteed zero repetition or grade-level correctness; content-quality acceptance testing is pending. |
+| FR-011 | The creator shall be able to capture the current visual state of the active parallel workspace and insert it as a static inline snippet at the selected canvas position. | Demo supports static screen capture/upload fallback per README; true parallel-workspace integration and source selection require platform confirmation. |
+| FR-012 | The creator shall be able to upload an image or select an image from the asset library and insert it at the chosen position. | Demo image processing and reusable asset library are documented; manual upload/library/placement checks pending. |
+| FR-013 | Canvas blocks shall be reorderable by drag and drop, and the rendered order shall reflect the new sequence. | Demo implementation documented in README; manual reorder checks pending. |
+| FR-014 | The system shall save lecture/workspace changes continuously during the active session and communicate when saving is unavailable. | Demo saves to browser localStorage after a short debounce. This is session-local browser persistence, not shared/cloud persistence or a guarantee against all browser/device loss. Manual failure/reload checks pending. |
+| FR-015 | The system shall export one lecture file using the fixed CodnBots appearance and a consistent format regardless of creator. | Demo creates a JSON file using `codnbots-lecture` schema version `1.0` and `codnbots-standard` appearance marker. Platform compatibility is unconfirmed and must be validated with the platform owner. |
+| FR-016 | The exported lecture shall remain associated with its grade and subject, preserving the required curriculum hierarchy. | Demo export includes grade and subject names/descriptions; stable platform IDs and import mapping are not part of the current payload and require platform confirmation. |
 
-### 4.3 Product and process standard
-The output standard fixes colors, typography, section layout and spacing, snippet display, image placement, and export format. Creators must not be offered controls to customize these elements.
+## 4. Non-functional requirements
 
-## 5. System requirements
+The PRD gives qualitative expectations but does not provide numeric service-level targets. The requirements below are testable without inventing latency, availability, or scale thresholds.
 
-### 5.1 Functional requirements
-| ID | Name | Requirement |
+| ID | Requirement | Verification approach |
 |---|---|---|
-| FR-001 | Lecture creation | The system shall accept a topic and generate an empty skeleton of chapters, sections, headings, and placeholder blocks. It shall not generate the complete lecture automatically at this stage. |
-| FR-002 | Curriculum organization | Content shall follow Grade → Subject → Lecture. Each lecture belongs to one subject, and each subject belongs to one grade. |
-| FR-003 | Lecture canvas | The system shall display the lecture on a live rendered canvas that updates when content is inserted or modified. |
-| FR-004 | Content block management | Supported blocks shall include Text, Heading, Subheading, Image, Workspace Snippet, Divider, and Spacer. Each block shall be independently selectable and editable. |
-| FR-005 | AI prompt panel | Selecting a section shall open the AI panel. It shall accept free-form prompts and support generation, regeneration, and refinement. |
-| FR-006 | AI context management | Before generation, the system shall provide grade, subject, concepts covered in the subject, previous lectures in the subject, and current lecture content. |
-| FR-007 | Content review and insertion | The user shall be able to review, edit, refine, or regenerate AI output. Content shall be inserted only after the user selects Insert. |
-| FR-008 | Workspace snippet capture | Insert Snippet shall capture the active workspace's current visual state and insert it as a static block at the selected position. The workspace must be active and running. |
-| FR-009 | Image insertion | The user shall be able to upload an image or select one from the asset library and place it at the selected position, subject to FR-019. |
-| FR-010 | Canvas reordering | Blocks shall be rearrangeable by drag and drop, after which the preview updates. |
-| FR-011 | Standardized design | All lectures shall use fixed CodenBots colors, typography, layout, spacing, and image placement. Creator-controlled visual customization shall not be available. |
-| FR-012 | Automatic saving | Changes shall be saved continuously during the session while preserving lecture organization and content. Failure/conflict behavior is defined in FR-017 and FR-018. |
-| FR-013 | Lecture export | The system shall export a completed lecture in the standard CodenBots file format. It shall not publish directly to the platform. Pre-export checks are defined in FR-021. |
-| FR-014 | Grade-appropriate content | AI shall adjust vocabulary and complexity to the assigned grade and use curriculum context to avoid repeating concepts already covered. |
+| NFR-001 | The authoring workflow shall preserve creator control: AI drafts must not be inserted without explicit approval. | Observe generation, refinement, cancellation, and insertion; verify canvas content changes only after Insert. |
+| NFR-002 | All exported lectures shall use the same system-controlled visual standard; creator controls shall not expose custom colors, typography, or layout. | Inspect editor controls and compare exports from different creators/lectures when platform fixtures are available. |
+| NFR-003 | The canvas shall provide a live rendered preview that reflects successful edits and block-order changes. | Perform edit and reorder scenarios and compare the rendered result with editor state. |
+| NFR-004 | The system shall clearly distinguish demo AI from live-provider output. | Run without provider configuration and verify demo labeling; configure a test provider and verify mode indication. |
+| NFR-005 | Failure handling shall preserve existing lecture content and provide an actionable recovery path wherever the feature can fail. | Exercise AI, media, workspace capture, storage, and export failures; compare lecture state before and after. |
+| NFR-006 | The AI context shall be curriculum-aware and scoped to the selected section while retaining the required broader context chain. | Inspect generated request payloads in controlled tests; verify grade, subject, prior lectures, current lecture, and selected section. |
+| NFR-007 | The interface shall support the target desktop and mobile layouts and keyboard-accessible operation. | Manual responsive checks and keyboard/accessibility review. Exact browser/device support is a stakeholder question. |
+| NFR-008 | The system shall avoid exposing provider credentials in browser code, repository files, or client-visible API responses. | Review configuration flow and inspect built assets/API responses; ensure test credentials are synthetic. |
+| NFR-009 | Export output shall be deterministic in structure and validate against the approved platform contract once that contract is supplied. | Unit tests for the current JSON shape; platform schema validation and round-trip import are pending external contract availability. |
 
-### 5.1.1 Error handling and edge cases
-In every failure case, existing canvas content shall remain unchanged and no partial or failed result shall be inserted.
+## 5. Data and interface requirements
 
-| ID | Name | Requirement |
+### 5.1 Core data relationships
+- Grade contains one or more subjects.
+- Subject belongs to one grade and contains lectures.
+- Lecture belongs to one subject and contains ordered sections.
+- Section contains ordered content blocks.
+- Image and snippet blocks may reference embedded media data or an asset reference, depending on the implementation and eventual platform contract.
+
+### 5.2 Current demo data behavior
+The current repository models grades, subjects, lectures, sections, blocks, and media assets in the client. Workspace state is saved under a browser localStorage key. This is local to the browser profile and is not shared storage, cloud persistence, or multi-user synchronization.
+
+### 5.3 Current demo AI interface
+The browser sends a prompt, lecture context, and selected section title to the local API. The server selects demo mode when no provider is configured, or uses a configured OpenAI-compatible provider. Provider credentials are server-side. Demo output must not be described as a real provider response.
+
+### 5.4 Current demo media behavior
+The repository README describes image upload, a reusable asset library, screen capture of a selected window/tab, and screenshot-upload fallback. Source code applies client-side image processing. Workspace capture is static; it is not an interactive workspace embed. Production workspace integration and shared media storage remain dependencies.
+
+### 5.5 Current demo export behavior
+The current export is JSON with:
+- `format: "codnbots-lecture"`
+- `schemaVersion: "1.0"`
+- export timestamp
+- grade and subject descriptive fields
+- lecture title, update timestamp, sections, and blocks
+- `appearance: { theme: "codnbots-standard", customizable: false }`
+
+This is the current demo contract only. The PRD does not define the platform's final production schema, file extension, media packaging, stable identifiers, or import validator. Platform compatibility must not be claimed until validated.
+
+## 6. Error and empty states to verify
+
+| ID | Scenario | Expected behavior |
 |---|---|---|
-| FR-015 | AI generation failure | If the AI service is unreachable, returns an error, or does not respond within 30 seconds, the system shall stop the request, show a message in the AI panel, retain the prompt, and offer Retry. After three consecutive failures for the same prompt, it shall suggest trying later. |
-| FR-016 | Unusable AI output | Empty, malformed, or unsupported AI output shall be discarded, reported, and not be insertable. The user shall be offered Regenerate. |
-| FR-017 | Auto-save failure | On save failure, the system shall retry up to three times at five-second intervals, keep unsaved changes in a local buffer, show a persistent Unsaved changes indicator, and warn before navigation away. After recovery, the buffer shall be saved and the indicator cleared. |
-| FR-018 | Save conflict | Each lecture shall carry a version number. A save from an outdated version shall not silently overwrite newer work. The user shall be offered reload of the latest version or saving their changes as a copy. |
-| FR-019 | Image validation | Uploads shall be PNG, JPEG, or WebP and at most 5 MB. Unsupported, oversized, or corrupted files shall be rejected with a clear message. Failure shall leave the canvas unchanged and allow retry. An unavailable asset-library image shall be reported. |
-| FR-020 | Snippet capture failure | If the workspace is inactive, disconnected, or capture exceeds 10 seconds, the system shall identify the failure, insert no block, retain the selected position, and allow retry after the workspace is running. |
-| FR-021 | Export validation and failure | Before export, the system shall check for empty placeholders and unresolved errors, list them, and let the user return to the canvas or export anyway. If file generation fails, the system shall report it, preserve the lecture, and allow retry. |
+| ERR-01 | No topic entered when creating a lecture. | Prevent invalid creation and explain that a topic is required. |
+| ERR-02 | No section selected before requesting AI. | Keep the request scoped to a valid section; show a clear prompt to select one. |
+| ERR-03 | AI provider is not configured. | Use visibly labelled demo mode; do not imply a live AI response. |
+| ERR-04 | AI provider is unreachable, times out, returns an error, or returns an empty response. | Show an actionable error; retain prompt and existing canvas content; do not insert a failed draft. |
+| ERR-05 | Invalid/unreadable image or unsupported upload. | Reject the file with a clear message; preserve existing blocks. |
+| ERR-06 | Workspace is inactive or screen capture is denied/unavailable. | Explain that capture could not be completed; do not insert a broken/partial snippet. |
+| ERR-07 | Browser storage is unavailable or saved workspace data is malformed. | Show a visible save/load warning and advise exporting a backup where possible. |
+| ERR-08 | Export is requested with empty placeholders or incomplete content. | The PRD/SRS expects an export check; exact warning/allow-export behavior needs product confirmation and testing. |
+| ERR-09 | User has no grade/subject/lecture selected or the hierarchy is empty. | Provide a usable empty state and prevent actions that require missing context. |
 
-### 5.2 Non-functional requirements
-Targets below are proposed in the supplied SRS and require verification during testing.
+## 7. Use cases
 
-| ID | Category | Measurable requirement | Verification |
-|---|---|---|---|
-| NFR-01 | Usability | After a 10-minute introduction, at least 90% of at least five teachers/creators shall complete the core workflow without assistance; System Usability Scale (SUS) score shall be at least 70. | Moderated usability test and SUS. |
-| NFR-02 | Consistency | 100% of exported lectures shall pass automated design conformance for colors, typography, spacing, and image placement; UI shall offer no style controls. | Automated sample check and UI inspection. |
-| NFR-03.1 | Performance | Preview refresh shall be within 500 ms p95 after insert, edit, or reorder for lectures up to 200 blocks. | Timed 200-block test. |
-| NFR-03.2 | Performance | Skeleton generation shall complete within 10 seconds p95. | Timed test. |
-| NFR-03.3 | Performance | AI draft shall appear within 20 seconds p95, with a hard timeout at 30 seconds. | Timed AI-service test. |
-| NFR-03.4 | Performance | Snippet capture shall complete within 5 seconds p95, with a hard timeout at 10 seconds. | Timed test. |
-| NFR-03.5 | Performance | A 5 MB image shall upload and appear within 10 seconds on a 10 Mbps connection; export of a 200-block lecture shall complete within 30 seconds. | Timed upload/export test. |
-| NFR-04 | Reliability | Changes shall save within 5 seconds of the last edit; at most 5 seconds of work may be lost after abrupt session end. At least 99.9% of save attempts shall succeed when network is available; monthly availability shall be at least 99%, excluding external AI service. | Fault injection and monitoring. |
-| NFR-05 | Maintainability | Each component shall expose a documented interface. Replacing the AI provider shall require changes only in AI Assistance. Adding a block type shall require changes in at most Canvas Editor and Export. Core logic shall have at least 70% unit-test coverage. | Design review and coverage report. |
-| NFR-06 | AI context accuracy | 100% of AI requests shall carry grade, subject, previous lectures, and current lecture content. If context is shortened, grade and current lecture content take priority. In at least 20 sampled outputs per grade, 90% or more shall be grade-appropriate and no more than 10% shall repeat covered concepts. | Log inspection and reviewer ratings. |
-| NFR-07 | Content control | No canvas change may result from an AI response until the user selects Insert. | Test every AI flow, including retry and regenerate. |
-| NFR-08 | Output uniformity | All exports shall use one file schema and one design-resource set; 100% shall pass schema validation. | Automated schema validation. |
-| NFR-09 | Error feedback and data safety | Every failed operation shall show a message within 2 seconds explaining the failure and next step. Failures covered by FR-015–FR-021 shall not cause loss of existing content. | Fault-injection test for each failure case. |
+### UC-01 — Create a lecture skeleton
+**Actor:** Teacher / creator  
+**Preconditions:** A grade and subject are selected.  
+**Main flow:** Enter topic → submit → system creates structured sections and placeholders → canvas displays skeleton.  
+**Postcondition:** A lecture exists under the selected subject and grade; no completed lecture content has been generated automatically.
 
-### 5.3 External interface requirements
-| Interface | Requirement |
-|---|---|
-| User interface | Provides lecture canvas, section selection, AI panel, content insertion, image and snippet controls, export controls, error status, and save indicator. |
-| AI interface | Sends prompts and lecture context; receives draft content for review/insertion; reports errors and timeouts. |
-| Workspace interface | Captures the active workspace as a static visual element and reports inactive/disconnected state. |
-| Export interface | Generates a standard CodenBots lecture file. |
+### UC-02 — Generate and insert section content
+**Actor:** Teacher / creator  
+**Preconditions:** A lecture section is selected.  
+**Main flow:** Open AI panel → enter prompt → request draft → review/edit/refine/regenerate → select Insert.  
+**Postcondition:** Only approved content is inserted into the selected section.
 
-## 6. System models
+### UC-03 — Add media
+**Actor:** Teacher / creator  
+**Preconditions:** A lecture and insertion position are available.  
+**Main flow:** Choose image upload/library or workspace snippet → select/capture media → insert inline.  
+**Postcondition:** A media block appears at the selected position. Snippet output is static.
 
-### 6.1 Primary use cases
-The primary actor is the Lecture Creator. Use cases include Create Lecture, Select Grade and Subject, Generate Lecture Skeleton, Edit Lecture Content, Rearrange Content Blocks, Request AI Content, Review and Insert AI Content, Insert Workspace Snippet, Insert Image, Save Lecture, and Export Lecture.
+### UC-04 — Reorder and export
+**Actor:** Teacher / creator  
+**Preconditions:** A lecture contains sections/blocks.  
+**Main flow:** Reorder blocks → verify canvas → allow autosave → export lecture file.  
+**Postcondition:** The downloaded file reflects the current lecture structure and fixed appearance marker; actual platform import remains separately validated.
 
-### 6.2 Lecture creation workflow
-1. The creator enters a lecture topic.
-2. The system loads grade, subject, previous lecture content, and current lecture state.
-3. The system generates an empty lecture skeleton.
-4. The canvas displays the structure.
-5. The creator selects a section and opens the AI panel.
-6. The creator enters a prompt and requests a draft; failures follow FR-015 and FR-016.
-7. The creator reviews, refines, and inserts finalized content.
-8. The creator may insert images (FR-019) or workspace snippets (FR-020).
-9. The system automatically saves changes; failures follow FR-017 and FR-018.
-10. The creator exports the lecture; validation follows FR-021.
+## 8. Out of scope and dependencies
 
-### 6.3 Curriculum data model
-Grade → Subject → Lecture → Section → Content Block. A grade has many subjects, a subject has many lectures, a lecture has many sections, and a section has many content blocks.
+### 8.1 Not requirements of the supplied module PRD
+- Public landing pages and company website.
+- User registration, login, password recovery, route guards, and account administration.
+- Cloud database, shared persistence, multi-user collaboration, and role-based access.
+- Direct lecture publishing.
+- Interactive embedded workspace snippets.
+- Creator-controlled visual theme customization.
 
-### 6.4 AI context model
-| Context item | Contents |
-|---|---|
-| Grade | Learning level, age group, and expected complexity. |
-| Subject | Subject scope and concepts covered. |
-| Previous lectures | Earlier lecture content used to maintain progression and avoid repetition. |
-| Current lecture | Content already written in the active lecture. |
+The full application may pursue some of these as a separate product phase, but they are not acceptance criteria for this PRD-derived lecture-authoring module.
 
-### 6.5 Content block model
-Text (explanations/theory/analogies), Heading (main title), Subheading (subsection title), Image (educational visual), Workspace Snippet (static workspace capture), Divider (separation), and Spacer (layout spacing).
+### 8.2 External dependencies / decisions
+1. Platform-owned final lecture export schema, extension, MIME type, and validator.
+2. Production curriculum data and authoritative grade/subject/lecture identifiers.
+3. Actual parallel-workspace capture API and supported capture permissions.
+4. Production asset library and media storage contract.
+5. Approved AI provider/model and production configuration.
+6. Supported browsers, devices, screen sizes, and accessibility target.
+7. Expected behavior for empty placeholders at export.
+8. Whether the AI context should exclude the active lecture from prior-lecture context and how prior lectures are ordered.
 
-## 7. System evolution
-Future extensions may add block types, improve AI generation, extend curriculum structures and editing, improve workspace integration, and add export/platform integration options. All extensions must preserve standardized output and creator control.
+## 9. Acceptance and traceability
 
-## 8. Limitations and acceptance criteria
+The complete PRD DoD-to-requirement-to-test mapping is maintained in [`docs/test-matrix.md`](test-matrix.md). The matrix distinguishes:
+- code evidence and automated unit/API coverage;
+- manual browser checks not yet executed;
+- production/platform dependencies not testable from the current demo.
 
-### 8.1 Known product limitations
-1. Creators cannot customize canvas design, colors, or typography.
-2. AI assistance is section-by-section and prompt-driven; it does not generate a complete lecture automatically.
-3. Workspace snippets are static captures, not interactive embedded workspaces, and require an active workspace.
-4. Lectures are exported and uploaded; the tool does not publish directly.
-5. Images are PNG, JPEG, or WebP up to 5 MB.
+A requirement is not considered fully accepted merely because related code exists. Manual and integration evidence must be recorded separately. No unrun browser test is marked passed.
 
-### 8.2 Acceptance criteria
-The creator can:
-1. Enter a topic and receive an empty structured skeleton.
-2. See the lecture on a live rendered canvas.
-3. Select a section and open the AI prompt panel.
-4. Have AI use grade, subject, previous lecture, and current lecture context.
-5. Generate, refine, and insert AI-assisted content.
-6. Insert workspace snippets at selected positions.
-7. Insert images from upload or the asset library.
-8. Rearrange blocks by drag and drop.
-9. Have changes saved automatically during the session.
-10. Export a standard lecture file that follows the design standard.
-11. Find the lecture organized under its subject and grade.
-12. Recover from AI failure with prompt and existing content intact.
-13. Have invalid images and failed snippet captures rejected clearly without changing the canvas.
-14. See an Unsaved changes indicator on save failure and receive a save-conflict warning.
-15. Be warned about empty placeholders before export.
-16. Meet the verification targets in NFR-01 through NFR-09.
-
-### 8.3 Requirements traceability
-| User requirement | System requirement(s) |
-|---|---|
-| UR-01 | FR-001 |
-| UR-02 | FR-002 |
-| UR-03 | FR-003 |
-| UR-04 | FR-004 |
-| UR-05 | FR-005, FR-006, FR-014, NFR-06 |
-| UR-06, UR-07 | FR-007, NFR-07 |
-| UR-08 | FR-008, FR-020 |
-| UR-09 | FR-009, FR-019 |
-| UR-10 | FR-010 |
-| UR-11 | FR-003, FR-011 |
-| UR-12 | FR-012, FR-017, FR-018, NFR-04 |
-| UR-13 | FR-013, FR-021, NFR-08 |
-| UR-14 | FR-015–FR-021, NFR-09 |
-
-## 9. Open questions and verification notes
-- The numerical targets in the supplied SRS are proposed defaults and should be confirmed by the relevant stakeholders before being treated as contractual release thresholds.
-- The final production export schema and design resources require platform-owner confirmation.
-- The real workspace capture integration and asset-library interface depend on the host platform.
-- Browser-local storage in the current demo is not shared/cloud persistence. The current demo AI mode must not be described as a live provider response unless independently verified.
-- Requirements must be tested against the actual integrated application; this document defines expected behavior and does not itself claim implementation completion.
-
-
-## 10. Implementation and Verification Status
-
-This section summarizes the current implementation and verification status of the backend components. It distinguishes between functionality that has been implemented, functionality tested in isolation, and work that still requires production configuration or integration testing.
-
-| Component | Current Status |
-|---|---|
-| Authentication and user accounts | Account architecture, session management, and logout are implemented. Live authentication provider integration is pending. |
-| Database and lecture persistence | PostgreSQL schema, curriculum persistence, lecture saving, and revision conflict handling are implemented and tested using an isolated PostgreSQL database. |
-| Backend APIs | Account management, curriculum retrieval, saving, and AI generation APIs are implemented and tested. |
-| AI provider integration | Server-side integration is implemented, with demo mode available. Live provider configuration and testing are pending. |
-| Media and snapshot storage | Image and snapshot storage, private PostgreSQL storage, and workspace backup/import are implemented. Production object storage is pending. |
-| Authorization | Owner, editor, and viewer permissions, workspace isolation, and access validation are implemented and tested. |
-| Automated CI | The development team reports that all four automated CI workflows are passing. |
-
-### 10.1 Remaining Integration Work
-
-The following activities remain outstanding:
-
-- Live authentication provider configuration and testing.
-- Live AI provider configuration and testing.
-- Production object storage configuration.
-- End-to-end verification of lecture persistence and revision handling.
-- Integrated authorization testing.
-- Media and snapshot workflow acceptance testing.
-- Final application acceptance testing against the documented requirements.
-
-### 10.2 Verification Notes
-
-The implementation status of a component does not necessarily indicate that its complete application workflow has passed acceptance testing.
-
-Components tested using isolated environments should undergo integration testing with the complete application before being considered fully verified.
-
-The test matrix in `docs/test-matrix.md` provides the corresponding test cases and verification status.
-
-### 10.3 Implementation Reference
-
-The backend implementation and handoff are available in Pull Request #24 on the `lead/unified-app-preview` branch.
-
-The implementation information in this section is based on the development team's reported backend status.
+## 10. References
+1. CodnBots, *AI Lecture Generation Tool — Product Requirement Document*, Version 1.0 (Draft), 5 pages, supplied project source.
+2. Repository `README.md` — current demo setup and behavior.
+3. Repository `src/domain.ts`, `src/domain.test.ts`, `src/storage.ts`, `src/App.tsx`, `server/app.mjs`, and `server/ai-provider.mjs` — implementation evidence.
+4. `docs/lead-product-scope.md` and `docs/lead-export-media-contract.md` — wider product boundary and current export/media limitations.
