@@ -1,3 +1,5 @@
+import { DisplayControls } from './Language'
+import { useLocale } from './locale'
 import { ApplicationNav } from './ApplicationNav'
 import { useState } from 'react'
 import { SystemsDemonstration } from './SystemsDemonstration'
@@ -5,10 +7,11 @@ import { ArrowDownRight, ArrowRight, BookOpen, FileImage, Layers3 } from 'lucide
 import './welcome.css'
 
 function WorkshopDrawing() {
+  const { t } = useLocale()
   return (
     <svg className="welcome-drawing" viewBox="0 0 660 540" role="img" aria-labelledby="workshop-title workshop-desc">
-      <title id="workshop-title">An exploded conceptual robotics assembly</title>
-      <desc id="workshop-desc">A technical illustration of a robot chassis, controller, sensor and two wheel assemblies, with leader lines. Concept illustration, not to scale.</desc>
+      <title id="workshop-title">{t("An exploded conceptual robotics assembly")}</title>
+      <desc id="workshop-desc">{t("A technical illustration of a robot chassis, controller, sensor and two wheel assemblies, with leader lines. Concept illustration, not to scale.")}</desc>
       <defs>
         <pattern id="entry-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#b7baab" strokeWidth=".6" opacity=".55"/></pattern>
         <pattern id="entry-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V8" stroke="#626a5a" strokeWidth="1.1"/></pattern>
@@ -50,12 +53,12 @@ function WorkshopDrawing() {
         <path d="M482 346H534V273H594"/>
       </g>
       <g fill="#292d26" fontFamily="Arial,sans-serif" fontSize="13" fontWeight="700">
-        <text x="38" y="49">FIG. 01 / ROBOT SYSTEMS</text>
-        <text x="570" y="88" textAnchor="end">01 SENSOR</text>
-        <text x="77" y="183">02 CONTROL</text>
-        <text x="594" y="263" textAnchor="end">03 STRUCTURE</text>
-        <text x="330" y="459" textAnchor="middle">04 DRIVE ASSEMBLY</text>
-        <text x="38" y="500" fontSize="11">CONCEPT DRAWING · NOT TO SCALE</text>
+        <text x="38" y="49">{t("FIG. 01 / ROBOT SYSTEMS")}</text>
+        <text x="570" y="88" textAnchor="end">{t("01 SENSOR")}</text>
+        <text x="77" y="183">{t("02 CONTROL")}</text>
+        <text x="594" y="263" textAnchor="end">{t("03 STRUCTURE")}</text>
+        <text x="330" y="459" textAnchor="middle">{t("04 DRIVE ASSEMBLY")}</text>
+        <text x="38" y="500" fontSize="11">{t("CONCEPT DRAWING · NOT TO SCALE")}</text>
       </g>
       <path className="hero-scan-line" d="M38 0H622" stroke="#a83520" strokeWidth="2"/>
       <g className="hero-signal-pulse" fill="#b23a21"><circle cx="568" cy="97" r="5"/><circle cx="77" cy="193" r="5"/><circle cx="594" cy="273" r="5"/></g>
@@ -64,60 +67,62 @@ function WorkshopDrawing() {
 }
 
 export function Welcome() {
+  const { t, language } = useLocale()
   const [motionPaused,setMotionPaused]=useState(false)
   return (
     <div className={'welcome-page welcome-cinematic'+(motionPaused?' motion-paused':'')}>
-      <a className="welcome-skip" href="#entry-main">Skip to content</a>
+      <a className="welcome-skip" href="#entry-main">{t("Skip to content")}</a>
       <header className="welcome-header">
-        <a className="welcome-wordmark" href="/welcome" aria-label="CodnBots welcome">
+        <a className="welcome-wordmark" href="/welcome" aria-label={t("CodnBots welcome")}>
           <span className="welcome-mark" aria-hidden="true"><span/><span/><span/></span>
-          <span>CODNBOTS <small>FIELD STUDIO</small></span>
+          <span>CODNBOTS <small>{t("FIELD STUDIO")}</small></span>
         </a>
         <ApplicationNav current="home"/>
+        <DisplayControls />
       </header>
       <main id="entry-main" tabIndex={-1}>
         <section className="welcome-hero">
           <div className="welcome-hero-copy">
-            <p className="welcome-kicker"><span/> EDUCATOR WORKSPACE / LOCAL PREVIEW</p>
-            <h1><span className="welcome-line"><span>Make the next</span></span><br className="welcome-desktop-break"/> <span className="welcome-line"><span>lesson <em>work.</em></span></span></h1>
-            <p className="welcome-lede">A place to build clear, hands-on robotics and coding lessons. Organize your curriculum, draft one section at a time, and keep the teaching decisions in your hands.</p>
-            <a className="welcome-primary" href="/studio">Open local Studio <ArrowRight size={22} aria-hidden="true"/></a>
-            <a className="welcome-overview-link" href="/workspace">Browse workspace <ArrowRight size={16} aria-hidden="true"/></a>
-            <a className="welcome-overview-link" href="/block-lab">Try block coding <ArrowRight size={16} aria-hidden="true"/></a>
-            <a className="welcome-overview-link" href="/account">Account access <ArrowRight size={16} aria-hidden="true"/></a>
-            <p className="welcome-local-note">Local demo · No account required. Saved lectures stay in this browser. A configured AI provider receives drafting context; otherwise drafts use demo mode.</p>
+            <p className="welcome-kicker"><span/> {t("EDUCATOR WORKSPACE / LOCAL PREVIEW")}</p>
+            <h1><span className="welcome-line"><span>{language === 'ar' ? 'حوّل درسك' : 'Make the next'}</span></span><br className="welcome-desktop-break"/> <span className="welcome-line"><span>{language === 'ar' ? <>إلى <em>تجربة.</em></> : <>lesson <em>work.</em></>}</span></span></h1>
+            <p className="welcome-lede">{t("A place to build clear, hands-on robotics and coding lessons. Organize your curriculum, draft one section at a time, and keep the teaching decisions in your hands.")}</p>
+            <a className="welcome-primary" href="/studio">{t("Open local Studio")} <ArrowRight size={22} aria-hidden="true"/></a>
+            <a className="welcome-overview-link" href="/workspace">{t("Browse workspace")} <ArrowRight size={16} aria-hidden="true"/></a>
+            <a className="welcome-overview-link" href="/block-lab">{t("Try block coding")} <ArrowRight size={16} aria-hidden="true"/></a>
+            <a className="welcome-overview-link" href="/account">{t("Account access")} <ArrowRight size={16} aria-hidden="true"/></a>
+            <p className="welcome-local-note">{t("Local demo · No account required. Saved lectures stay in this browser. A configured AI provider receives drafting context; otherwise drafts use demo mode.")}</p>
           </div>
           <figure className="welcome-figure">
-            <div className="welcome-figure-header"><span>FIELD NOTES / 001</span><span>MECHANICAL SYSTEMS <ArrowDownRight size={15} aria-hidden="true"/></span></div>
+            <div className="welcome-figure-header"><span>{t("FIELD NOTES / 001")}</span><span>{t("MECHANICAL SYSTEMS")} <ArrowDownRight size={15} aria-hidden="true"/></span></div>
             <WorkshopDrawing/>
-            <figcaption><span>CONTINUOUS SYSTEM STUDY / CONCEPT</span><button type="button" className="hero-motion-toggle" aria-pressed={motionPaused} onClick={()=>setMotionPaused(v=>!v)}>{motionPaused?'Resume motion':'Pause motion'}</button></figcaption>
+            <figcaption><span>{t("CONTINUOUS SYSTEM STUDY / CONCEPT")}</span><button type="button" className="hero-motion-toggle" aria-pressed={motionPaused} onClick={()=>setMotionPaused(v=>!v)}>{motionPaused?t('Resume motion'):t('Pause motion')}</button></figcaption>
           </figure>
         </section>
         <SystemsDemonstration/>
         <section className="welcome-start" aria-labelledby="welcome-start-title">
-          <div className="welcome-section-heading"><div><p className="welcome-kicker">START HERE</p><h2 id="welcome-start-title">What are you building?</h2></div></div>
+          <div className="welcome-section-heading"><div><p className="welcome-kicker">{t("START HERE")}</p><h2 id="welcome-start-title">{t("What are you building?")}</h2></div></div>
           <div className="welcome-start-grid">
-            <a href="/studio?new=1"><BookOpen size={25} aria-hidden="true"/><strong>Create a lesson</strong><span>Start with a topic and a ready-to-edit lesson outline.</span><ArrowRight size={19} aria-hidden="true"/></a>
-            <a href="/workspace"><Layers3 size={25} aria-hidden="true"/><strong>Continue a lesson</strong><span>Find existing lectures, visuals and local backup tools.</span><ArrowRight size={19} aria-hidden="true"/></a>
-            <a href="/block-lab"><FileImage size={25} aria-hidden="true"/><strong>Build a robot program</strong><span>Code a virtual robot across five arenas, from training to industrial inspection.</span><ArrowRight size={19} aria-hidden="true"/></a>
+            <a href="/studio?new=1"><BookOpen size={25} aria-hidden="true"/><strong>{t("Create a lesson")}</strong><span>{t("Start with a topic and a ready-to-edit lesson outline.")}</span><ArrowRight size={19} aria-hidden="true"/></a>
+            <a href="/workspace"><Layers3 size={25} aria-hidden="true"/><strong>{t("Continue a lesson")}</strong><span>{t("Find existing lectures, visuals and local backup tools.")}</span><ArrowRight size={19} aria-hidden="true"/></a>
+            <a href="/block-lab"><FileImage size={25} aria-hidden="true"/><strong>{t("Build a robot program")}</strong><span>{t("Code a virtual robot across five arenas, from training to industrial inspection.")}</span><ArrowRight size={19} aria-hidden="true"/></a>
           </div>
         </section>
-        <div className="welcome-motion-band" aria-hidden="true"><span>BUILD / TEST / TEACH</span><span>01 — ROBOT SYSTEMS</span><span>BUILD / TEST / TEACH</span></div>
-        <section className="welcome-lab-chapter"><div className="welcome-chapter-copy"><p className="welcome-kicker">02 / THE EXPERIMENT</p><h2>From blocks<br/> to <em>motion.</em></h2><p>Write a sequence. Repeat a movement. Let a sensor decide what happens next. Complete inspection missions in five virtual arenas, then bring the program into a lesson.</p><a className="welcome-primary" href="/block-lab">Enter Block Lab <ArrowRight size={20}/></a></div><div className="welcome-chapter-art" aria-hidden="true"><div className="welcome-track"><div className="welcome-track-robot">▲</div></div><div className="welcome-chapter-blocks"><span>REPEAT 4</span><span>MOVE 1 CELL</span><span>TURN RIGHT 90°</span></div></div></section>
+        <div className="welcome-motion-band" aria-hidden="true"><span>{t("BUILD / TEST / TEACH")}</span><span>{t("01 — ROBOT SYSTEMS")}</span><span>{t("BUILD / TEST / TEACH")}</span></div>
+        <section className="welcome-lab-chapter"><div className="welcome-chapter-copy"><p className="welcome-kicker">{t("02 / THE EXPERIMENT")}</p><h2>{t("From blocks")}<br/> {t("to")} <em>{t("motion.")}</em></h2><p>{t("Write a sequence. Repeat a movement. Let a sensor decide what happens next. Complete inspection missions in five virtual arenas, then bring the program into a lesson.")}</p><a className="welcome-primary" href="/block-lab">{t("Enter Block Lab")} <ArrowRight size={20}/></a></div><div className="welcome-chapter-art" aria-hidden="true"><div className="welcome-track"><div className="welcome-track-robot">▲</div></div><div className="welcome-chapter-blocks"><span>{t("REPEAT 4")}</span><span>{t("MOVE 1 CELL")}</span><span>{t("TURN RIGHT 90°")}</span></div></div></section>
         <section id="entry-workflow" className="welcome-workflow" aria-labelledby="workflow-title">
           <div className="welcome-section-heading">
-            <div><p className="welcome-kicker">THE TEACHING WORKFLOW</p><h2 id="workflow-title">From idea to lesson.</h2></div>
-            <a href="/workspace">Enter workspace <ArrowRight size={18} aria-hidden="true"/></a>
+            <div><p className="welcome-kicker">{t("THE TEACHING WORKFLOW")}</p><h2 id="workflow-title">{t("From idea to lesson.")}</h2></div>
+            <a href="/workspace">{t("Enter workspace")} <ArrowRight size={18} aria-hidden="true"/></a>
           </div>
           <div className="welcome-steps">
-            <article><div className="welcome-step-meta"><span>01 / ORGANIZE</span><Layers3 size={24} aria-hidden="true"/></div><h3>Build the curriculum.</h3><p>Arrange grades, subjects and lectures. Start a structured lesson from a topic.</p></article>
-            <article><div className="welcome-step-meta"><span>02 / AUTHOR</span><BookOpen size={24} aria-hidden="true"/></div><h3>Make it teachable.</h3><p>Write and arrange content. Review section-level AI drafts before adding them.</p></article>
-            <article><div className="welcome-step-meta"><span>03 / DELIVER</span><FileImage size={24} aria-hidden="true"/></div><h3>Keep the evidence.</h3><p>Add images or static workspace captures, then export a lecture in the current demo format.</p></article>
+            <article><div className="welcome-step-meta"><span>{t("01 / ORGANIZE")}</span><Layers3 size={24} aria-hidden="true"/></div><h3>{t("Build the curriculum.")}</h3><p>{t("Arrange grades, subjects and lectures. Start a structured lesson from a topic.")}</p></article>
+            <article><div className="welcome-step-meta"><span>{t("02 / AUTHOR")}</span><BookOpen size={24} aria-hidden="true"/></div><h3>{t("Make it teachable.")}</h3><p>{t("Write and arrange content. Review section-level AI drafts before adding them.")}</p></article>
+            <article><div className="welcome-step-meta"><span>{t("03 / DELIVER")}</span><FileImage size={24} aria-hidden="true"/></div><h3>{t("Keep the evidence.")}</h3><p>{t("Add images or static workspace captures, then export a lecture in the current demo format.")}</p></article>
           </div>
         </section>
-        <aside className="welcome-boundary" aria-label="Preview limitations"><strong>About this preview</strong><p>Shared accounts, cloud storage and platform import are not connected yet. This is an application entry preview, not a production sign-in system.</p></aside>
+        <aside className="welcome-boundary" aria-label={t("Preview limitations")}><strong>{t("About this preview")}</strong><p>{t("Shared accounts, cloud storage and platform import are not connected yet. This is an application entry preview, not a production sign-in system.")}</p></aside>
       </main>
-      <footer className="welcome-footer"><span>CODNBOTS / FIELD STUDIO</span><span>EDUCATOR APPLICATION · LOCAL PREVIEW</span></footer>
+      <footer className="welcome-footer"><span>{t("CODNBOTS / FIELD STUDIO")}</span><span>{t("EDUCATOR APPLICATION · LOCAL PREVIEW")}</span></footer>
     </div>
   )
 }

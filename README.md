@@ -4,7 +4,16 @@ CodnBots Studio is a human-led lecture authoring workspace. Teachers build a les
 
 > **Project lead:** `@kadee99` — product direction, architecture, integration, and final review of changes to `main`.
 
-## What works in this starter
+## Integrated teaching preview
+
+Start with the [illustrated teacher guide](docs/user-guide.md). The [requirements](docs/SRS.md), [test results](docs/test-matrix.md), [usability checks](docs/usability-checklist.md) and [integration handoff](docs/handoffs/24-final-integration.md) describe this candidate. The local demo works without an account or an AI key.
+
+## What works locally
+
+- Switch between English and العربية, with right-to-left layout and independent light and dark themes.
+- Find lessons in Workspace, inspect backups and move between Studio and the robot simulator.
+- Build and run programs in Block Lab, then insert a static snapshot into the selected lesson.
+- Review, edit and refine section drafts before inserting them. Recover failed saves and download uncommitted work if another tab changes the workspace.
 
 - Grade → subject → lecture curriculum navigation, with new grades, subjects, and lectures.
 - A structured lecture skeleton with editable sections and content blocks.
@@ -76,5 +85,5 @@ See [the lead's current export and media integration notes](docs/lead-export-med
 
 - Connect and validate the approved live database and identity adapter; verify deployment readiness before enabling real accounts.
 - Validate the final export schema with the CodnBots platform.
-- Add product-level SRS, accessibility checks, and broader UI/interaction tests.
+- Finish assistive technology checks and the remaining acceptance cases in the test matrix.
 - Add the production AI provider key through deployment secrets, never through Git.

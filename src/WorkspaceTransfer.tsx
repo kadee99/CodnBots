@@ -1,3 +1,4 @@
+import { useLocale } from './locale'
 import {useRef,useState} from 'react'
 import {inspectWorkspaceBackup,type BackupPreview} from './workspace-backup'
 import type {WorkspaceState} from './domain'
@@ -6,6 +7,7 @@ const MAX_BYTES=7000000
 type ServerSnapshot={revision:number;curriculum:WorkspaceState}
 type Preview={workspace:WorkspaceState;summary:BackupPreview}
 export function WorkspaceTransfer({id,name,role}:{id:string;name:string;role:string}){
+  const { t } = useLocale()
   const [snapshot,setSnapshot]=useState<ServerSnapshot|null>(null)
   const [preview,setPreview]=useState<Preview|null>(null)
   const [confirmed,setConfirmed]=useState(false)
@@ -61,14 +63,14 @@ export function WorkspaceTransfer({id,name,role}:{id:string;name:string;role:str
     const href=URL.createObjectURL(new Blob([content],{type:'application/json'})),link=document.createElement('a')
     link.href=href;link.download='codnbots-server-workspace.json';document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(href),1000)
   }
-  return <section className="workspace-transfer" aria-label={'Transfer '+name}>
-    <h3>{name}</h3><p>Server curriculum · {role}. The local editor remains separate.</p><a className="welcome-overview-link" href={serverStudioHref(id)}>{role==='viewer'?'View server lectures':'Open server Studio'}</a>
-    <button type="button" className="account-retry" disabled={busy} onClick={()=>void refresh()}>Check server curriculum</button>
-    {snapshot&&<><p>Revision {snapshot.revision} · {snapshot.curriculum.grades.length} grades · {snapshot.curriculum.mediaAssets.length} saved visuals</p><button type="button" className="account-retry" disabled={busy} onClick={download}>Download server backup</button></>}
-    {canImport&&<div className="transfer-import"><p>Import is available only into a never-saved, empty workspace. Select a previously downloaded browser backup. No data is uploaded until you confirm.</p>
-      <label>Choose workspace backup<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';void inspect(file)}}/></label>
-      {preview&&<><p>Preview: {preview.summary.grades} grades, {preview.summary.lectures} lectures, {preview.summary.blocks} blocks, {preview.summary.visuals} saved visuals.</p><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Import this backup into {name}. Keep my local copy.</label><button type="button" className="account-retry" disabled={!confirmed||busy} onClick={()=>void migrate()}>Import confirmed backup</button></>}
+  return <section className="workspace-transfer" aria-label={t('Transfer ')+name}>
+    <h3>{name}</h3><p>{t("Server curriculum ·")} {t(role)}{t(". The local editor remains separate.")}</p><a className="welcome-overview-link" href={serverStudioHref(id)}>{role==='viewer'?t('View server lectures'):t('Open server Studio')}</a>
+    <button type="button" className="account-retry" disabled={busy} onClick={()=>void refresh()}>{t("Check server curriculum")}</button>
+    {snapshot&&<><p>{t("Revision")} {snapshot.revision} · {snapshot.curriculum.grades.length} {t("grades ·")} {snapshot.curriculum.mediaAssets.length} {t("saved visuals")}</p><button type="button" className="account-retry" disabled={busy} onClick={download}>{t("Download server backup")}</button></>}
+    {canImport&&<div className="transfer-import"><p>{t("Import is available only into a never-saved, empty workspace. Select a previously downloaded browser backup. No data is uploaded until you confirm.")}</p>
+      <label>{t("Choose workspace backup")}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';void inspect(file)}}/></label>
+      {preview&&<><p>{t("Preview:")} {preview.summary.grades} {t("grades,")} {preview.summary.lectures} {t("lectures,")} {preview.summary.blocks} {t("blocks,")} {preview.summary.visuals} {t("saved visuals.")}</p><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> {t("Import this backup into")} {name}{t(". Keep my local copy.")}</label><button type="button" className="account-retry" disabled={!confirmed||busy} onClick={()=>void migrate()}>{t("Import confirmed backup")}</button></>}
     </div>}
-    {message&&<p role="status">{message}</p>}
+    {message&&<p role="status">{t(message)}</p>}
   </section>
 }

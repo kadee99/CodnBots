@@ -8,10 +8,121 @@ URL = os.environ.get("STUDIO_URL", "http://127.0.0.1:8787").rstrip("/")
 OUT = Path("entry-results")
 OUT.mkdir(exist_ok=True)
 
+
+def check_language_switch(browser):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    try:
+        page = context.new_page()
+        page.goto(URL + "/")
+        root = page.locator("html")
+        expect(root).to_have_attribute("lang", "en")
+        page.get_by_role("button", name="Switch to dark mode").click()
+        page.get_by_role("button", name="التبديل إلى العربية").click()
+        expect(root).to_have_attribute("dir", "rtl")
+        page.reload()
+        expect(root).to_have_attribute("data-theme", "dark")
+        expect(page.get_by_role("button", name="التبديل إلى الوضع الفاتح")).to_be_visible()
+        expect(root).to_have_attribute("lang", "ar")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("درسك")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.locator('a[href="/account"]').first.click()
+        expect(page.get_by_role("heading", level=1)).to_contain_text("الدخول إلى الحساب")
+        expect(page.get_by_text("خدمة الحسابات غير مهيّأة")).to_be_visible()
+        expect(page.locator('a[href="/api/account/login"]')).to_have_count(0)
+
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.goto(URL + "/studio?new=1")
+        dialog = page.get_by_role("dialog")
+        title = "اختبار الروبوت 7"
+        dialog.get_by_placeholder("مثال: بناء روبوت يستشعر محيطه").fill(title)
+        dialog.get_by_role("button", name="إنشاء درس", exact=True).click()
+        expect(page.get_by_role("heading", level=1)).to_have_text(title)
+        expect(page.locator(".section-title-input").first).to_have_value("الفكرة الرئيسية")
+        expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
+        saved = page.evaluate("localStorage.getItem('codnbots-workspace-v1')")
+        assert saved and title in saved
+        prompt = page.locator(".prompt-form textarea")
+        prompt.fill("مسودة غير محفوظة")
+        page.get_by_role("button", name="Switch to English").click()
+        expect(root).to_have_attribute("dir", "ltr")
+        page.get_by_role("button", name="Switch to light mode").click()
+        expect(root).to_have_attribute("data-theme", "light")
+        expect(prompt).to_have_value("مسودة غير محفوظة")
+        expect(page.get_by_role("heading", level=1)).to_have_text(title)
+        expect(page.locator(".section-title-input").first).to_have_value("الفكرة الرئيسية")
+        assert page.evaluate("localStorage.getItem('codnbots-workspace-v1')") == saved
+        prompt.fill("")
+
+        page.goto(URL + "/block-lab")
+        stack = page.locator(".lab-stack > li")
+        add = page.locator(".lab-palette button.lab-block").first
+        expect(add).to_be_visible()
+        count = stack.count()
+        add.click()
+        page.get_by_role("button", name="التبديل إلى العربية").click()
+        expect(root).to_have_attribute("dir", "rtl")
+        expect(stack).to_have_count(count + 1)
+        print("PASS Arabic navigation, persistence, local lesson, draft and program preservation", flush=True)
+    finally:
+        context.close()
+
+
+
+def check_recovery(browser):
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    try:
+        page = context.new_page()
+        page.goto(URL + "/studio")
+        expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
+        page.wait_for_function("localStorage.getItem('codnbots-workspace-v1') !== null")
+        page.evaluate("""() => {
+            const save = Storage.prototype.setItem
+            window.rejectedWrites = 0
+            Storage.prototype.setItem = function(key, value) {
+                if (key === 'codnbots-workspace-v1' && window.rejectedWrites++ === 0)
+                    throw new Error('Simulated first save failure')
+                return save.call(this, key, value)
+            }
+        }""")
+        content = page.locator(".selected-section .text-block-editor").first
+        content.fill("Recover this text")
+        expect(page.get_by_role("button", name="Retry save")).to_be_visible()
+        expect(page.locator(".save-indicator")).to_have_class("save-indicator saved", timeout=11000)
+        assert "Recover this text" in page.evaluate("localStorage.getItem('codnbots-workspace-v1')")
+        page.route("**/api/generate", lambda route: route.fulfill(json={"content": "   ", "mode": "demo"}))
+        instructions = page.get_by_label("Draft instructions")
+        instructions.fill("Keep my prompt")
+        page.get_by_role("button", name="Generate draft").click()
+        expect(instructions).to_have_value("Keep my prompt")
+        expect(page.get_by_role("button", name="Insert into canvas")).to_have_count(0)
+        page.unroute("**/api/generate")
+        page.get_by_role("button", name="Generate draft").click()
+        page.get_by_role("button", name="Edit draft").click()
+        page.get_by_role("textbox", name="Edit draft").fill("Reviewed text")
+        page.get_by_role("button", name="Insert into canvas").click()
+        expect(page.locator(".selected-section .text-block-editor").last).to_have_value("Reviewed text")
+        expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
+        page.locator('input[type=file]').first.set_input_files({"name":"bad.gif","mimeType":"image/gif","buffer":b"invalid"})
+        expect(page.get_by_text("Choose a PNG, JPEG or WebP file of 5 MB or less.")).to_be_visible()
+        current = page.evaluate("localStorage.getItem('codnbots-workspace-v1')")
+        page.evaluate("v => localStorage.setItem('codnbots-workspace-v1', v)", current.replace("Recover this text", "Updated elsewhere"))
+        content.fill("Unsaved local edit")
+        expect(page.get_by_role("button", name="Reload latest")).to_be_visible()
+        assert "Updated elsewhere" in page.evaluate("localStorage.getItem('codnbots-workspace-v1')")
+        with page.expect_download() as event:
+            page.get_by_role("button", name="Download current workspace").click()
+        assert "Unsaved local edit" in Path(event.value.path()).read_text()
+        print("PASS autosave retry, malformed draft recovery, review edits, file rejection and conflict backup", flush=True)
+    finally:
+        context.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     try:
-        for width, height in [(1440, 900), (1024, 768), (390, 844), (320, 720)]:
+        check_language_switch(browser)
+        check_recovery(browser)
+        for width, height in [(1440, 900), (1280, 800), (1024, 768), (390, 844), (320, 720)]:
             context = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
             page = context.new_page()
             errors = []
@@ -35,6 +146,14 @@ with sync_playwright() as p:
             expect(page).to_have_url(URL + "/studio")
             expect(page.get_by_role("heading", level=1)).to_contain_text("How sensors")
             expect(page.locator(".product-name")).to_have_text("FIELD STUDIO")
+            expect(page.locator(".topbar .application-nav")).to_have_count(1)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"Studio overflow at {width}px"
+            assert page.locator(".topbar").evaluate("""bar => {
+                const boxes = Array.from(bar.querySelectorAll('a, button, .app-nav-current, .brand-lockup, .save-indicator, .topbar-center'))
+                    .map(item => item.getBoundingClientRect()).filter(r => r.width > 0)
+                return boxes.every((r, i) => boxes.slice(i + 1).every(t =>
+                    r.right <= t.left + 1 || t.right <= r.left + 1 || r.bottom <= t.top + 1 || t.bottom <= r.top + 1))
+            }"""), f"Overlapping Studio header controls at {width}px"
             if width < 1100:
                 page.get_by_role("button", name="Drafts", exact=True).click()
             expect(page.locator(".ai-mode")).to_contain_text("Demo mode")

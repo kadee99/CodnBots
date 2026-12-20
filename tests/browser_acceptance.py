@@ -136,6 +136,14 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Generate draft").click()
         expect(page.get_by_role("button", name="Insert into canvas")).to_be_visible(timeout=15000)
         expect(page.locator(".demo-caption").last).to_contain_text("Demo")
+        original = page.locator(".chat-message.assistant .chat-bubble p").last.inner_text()
+        assert "Explain the purpose of a sensor" in original
+        page.get_by_role("button", name="Refine", exact=True).click()
+        with page.expect_request("**/api/generate") as revision:
+            page.get_by_role("button", name="Generate draft").click()
+        assert original in revision.value.post_data_json["context"]
+        expect(page.get_by_role("button", name="Insert into canvas")).to_be_visible()
+        print("PASS refinement includes the previous draft for teacher review", flush=True)
         before = selected.locator(".text-block-editor").count()
         page.get_by_role("button", name="Insert into canvas").click()
         expect(selected.locator(".text-block-editor")).to_have_count(before + 1)
@@ -158,8 +166,12 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Insert into canvas").click()
         print("PASS in-flight draft remains bound to its original section", flush=True)
         expect(page.locator(".save-indicator")).to_have_class("save-indicator saved")
+        page.get_by_role("button", name="Export lecture").click()
+        expect(page.get_by_role("dialog", name="Review before export")).to_be_visible()
+        page.get_by_role("button", name="Back to canvas").click()
+        page.get_by_role("button", name="Export lecture").click()
         with page.expect_download() as event:
-            page.get_by_role("button", name="Export lecture").click()
+            page.get_by_role("button", name="Export anyway").click()
         download = event.value
         exported = json.loads(Path(download.path()).read_text())
         assert exported["appearance"]["customizable"] is False
