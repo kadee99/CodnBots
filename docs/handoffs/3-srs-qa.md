@@ -47,7 +47,7 @@ Code evidence exists for the curriculum model, topic skeleton creation, AI conte
 ## Checks run
 
 - **Source/document review:** completed against the files listed above.
-- **GitHub Actions quality gate:** passed on 20 December 2026 for PR #35 merge-candidate commit `8c30e3b7656e953c900cebaa0864c8f5b6cbfce5` (PR head `6b86dab501b97582330ca004c64d2e32a7f944f5` merged into base `232759b977a7a33c7ad9399bab37b47ffd9b5080`). [View workflow run](https://github.com/kadee99/CodnBots/actions/runs/50642313326).
+- **GitHub Actions quality gate:** passed on 20 December 2026 for the latest PR #35 merge-candidate commit `a6dcf4f373beaab0a722503225d1ed9adfba8547` (PR head `4646bb37e465e3028f12733e6fc828369b630bce` merged into base `232759b977a7a33c7ad9399bab37b47ffd9b5080`). [View latest workflow run](https://github.com/kadee99/CodnBots/actions/runs/50643442344).
 - **Dependency installation (`npm ci`):** passed; 70 packages installed and 0 vulnerabilities reported.
 - **Lint (`npm run lint`):** passed; 0 warnings and 0 errors.
 - **Automated tests (`npm test`):** passed; 5 test files and 40 tests passed.
