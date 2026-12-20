@@ -74,6 +74,8 @@ npm.cmd run build
 
 ## Source-review findings added during follow-up
 
+- **AI refinement defect:** The Refine button in `src/App.tsx` sets a generic prompt but does not pass the existing `draft` to `/api/generate`. The request includes only the prompt, lecture context, and selected section title. As a result, the provider is not explicitly given the draft to refine. DOD-05 / TC-008 remains unsatisfied until the request includes the prior draft and a regression test covers it. This is an application-code change, not part of the documentation-only edits already approved.
+
 - The mobile breakpoint (`max-width: 680px`) hides `.lecture-list`, `.add-lecture-button`, and `.add-subject-link` in `src/App.css`. In the reviewed `src/App.tsx`, no alternate mobile lecture selection/creation control was identified. This is a likely blocker for the mobile lecture workflow; confirm in a real browser before recording UX-002 as pass.
 - `createSkeleton()` creates four sections with instructional hint sentences as their initial text blocks. This is documented as a product decision question because the PRD asks for placeholders and the project lead must confirm whether these hints qualify.
 
