@@ -1,6 +1,7 @@
 import { DisplayControls } from './Language'
 import { useLocale } from './locale'
 import { ApplicationNav } from './ApplicationNav'
+import { BrandLogo } from './BrandLogo'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { ArrowRight, BookOpen, Layers3, Search, FileImage, Download } from 'lucide-react'
 import { loadWorkspace, STORAGE_KEY } from './storage'
@@ -93,7 +94,7 @@ export function WorkspaceDashboard() {
       <a className="welcome-skip" href="#workspace-main">{t("Skip to content")}</a>
       <header className="welcome-header">
         <a className="welcome-wordmark" href="/welcome" aria-label={t("CodnBots welcome")}>
-          <span className="welcome-mark" aria-hidden="true"><span/><span/><span/></span>
+          <BrandLogo className="welcome-mark-image" alt="" />
           <span>CODNBOTS <small>{t("FIELD STUDIO")}</small></span>
         </a>
         <ApplicationNav current="workspace" studioUnavailable={loaded.error}/>

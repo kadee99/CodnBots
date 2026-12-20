@@ -44,6 +44,7 @@ import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCa
 import { loadWorkspace, saveWorkspace, STORAGE_KEY } from './storage'
 import { lectureDestinationHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
 import { ApplicationNav } from './ApplicationNav'
+import { BrandLogo } from './BrandLogo'
 import {editCurriculum,findItem,stepBlock,type Target,type Edit} from './curriculum-edit'
 import { LectureDesignPanel } from './LectureDesignPanel'
 import { sectionPresets } from './lecture-design'
@@ -938,10 +939,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     <div className={`studio-app ${assistantOpen ? '' : 'assistant-collapsed'}`}>
       <header className="topbar">
         <div className="brand-lockup">
-          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M15 7H8L4 11v10l4 4h7v-4H10l-2-2v-6l2-2h5z" fill="currentColor" stroke="none" />
-            <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
-          </svg>
+          <BrandLogo className="brand-mark" alt="CodnBots logo" />
           <span className="brand-name">CodnBots</span>
           <span className="product-name">{serverWorkspace?t('SERVER STUDIO'):t('FIELD STUDIO')}</span>
         </div>

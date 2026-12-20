@@ -3,6 +3,7 @@ import { useLocale, arabicTrace } from './locale'
 import { ArenaDesigner } from './ArenaDesigner'
 import { presets } from './robot-presets'
 import { ApplicationNav } from './ApplicationNav'
+import { BrandLogo } from './BrandLogo'
 import { exactLectureDestination, lectureDestinationHref, summarizeWorkspace } from './workspace-overview'
 import { loadWorkspace } from './storage'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
@@ -148,7 +149,7 @@ export function RobotLab() {
     return { depth: depth + (isGroup(block.kind) ? 1 : 0), values: [...result.values, Math.min(depth, 4)] }
   }, { depth: 0, values: [] }).values
   return <div className="robot-lab">
-    <header className="lab-top"><strong>CODNBOTS <span>{t("/ BLOCK LAB")}</span></strong><ApplicationNav current="lab" studioHref={returnHref}/><DisplayControls /></header>
+    <header className="lab-top"><a className="lab-brand" href="/welcome" aria-label={t("CodnBots welcome")}><BrandLogo className="lab-brand-mark" alt="" /><strong>CODNBOTS <span>{t("/ BLOCK LAB")}</span></strong></a><ApplicationNav current="lab" studioHref={returnHref}/><DisplayControls /></header>
     <main className="lab-main">
       <div className="lab-title"><div><p>{t("EXPERIMENT 01 / GRID ROBOTICS")}</p><h1>{t("Make it move")}<span>.</span></h1><p>{t("Build a program with blocks, then run it in a safe virtual grid.")}</p></div><span className="lab-local">{t("LOCAL SIMULATION · NO HARDWARE")}</span></div>
       {returnTarget ? <section className="lab-return-context" aria-label={t("Lecture connection")}><div><strong>{t("Building for:")} {returnTarget.lectureTitle}</strong><p>{t("Section:")} {returnTarget.sectionTitle}{t(". Save the program and preview its snapshot in this exact section.")}</p></div><button className="lab-secondary" type="button" disabled={running || !!initial.issue || !blocks.length} onClick={saveAndReturn}>{t("Save & preview in lecture")} <ArrowRight size={17} aria-hidden="true"/></button></section> : requestedTarget ? <p className="lab-return-context">{t("Original lecture section unavailable. You can still save your program locally and choose a lecture in Studio.")}</p> : <p className="lab-return-context">{t("Tip: open Block Lab from a lecture section to return directly to that section with a saved program snapshot.")}</p>}

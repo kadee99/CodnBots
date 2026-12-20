@@ -12,7 +12,7 @@
 .studio-app :is(button,input,textarea,select,summary):focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 .topbar { height: 76px; position: sticky; top: 0; z-index: 12; display: grid; grid-template-columns: minmax(235px,1fr) minmax(0,2fr) auto; align-items: center; gap: 24px; padding: 0 25px; background: var(--desk); color: var(--paper); border-bottom: 3px solid var(--signal); }
 .brand-lockup { display: flex; align-items: center; min-width: 0; gap: 9px; }
-.brand-mark { width: 30px; height: 30px; color: var(--signal-light); }
+.brand-mark { width: 42px; height: 42px; object-fit: contain; border-radius: 3px; flex: 0 0 auto; }
 .brand-name { font-size: 25px; font-weight: 800; letter-spacing: -.075em; white-space: nowrap; }
 .product-name { margin-left: 5px; padding-left: 13px; border-left: 1px solid var(--desk-rule); font: 9px/1.4 var(--mono); max-width: 58px; letter-spacing: .03em; }
 .topbar-center,.topbar-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -218,7 +218,7 @@
 @media (max-width: 760px) {
   .topbar { height: 60px; padding: 0 14px; }
   .brand-name { font-size: 21px; }
-  .brand-mark { width: 25px; height: 25px; }
+  .brand-mark { width: 34px; height: 34px; }
   .product-name,.local-workspace-mark { display: none; }
   .save-indicator { font-size: 10px; }
   .studio-layout,.assistant-collapsed .studio-layout { display: block; min-height: calc(100vh - 60px); }
