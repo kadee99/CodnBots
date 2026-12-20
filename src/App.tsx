@@ -44,6 +44,7 @@ import {
   type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
+import { buildRefinementPrompt } from './ai'
 import { loadWorkspace, saveWorkspace } from './storage'
 import './App.css'
 
@@ -1043,7 +1044,7 @@ function App() {
               <div className="draft-actions">
                 <button type="button" className="insert-draft-button" onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
                 <button type="button" className="regenerate-button" disabled={isGenerating} onClick={() => {
-                  setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
+                  setPrompt(buildRefinementPrompt(draft))
                 }}><RefreshCw size={13} /> Refine</button>
               </div>
             )}
