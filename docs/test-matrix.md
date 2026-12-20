@@ -78,7 +78,7 @@ The following test files exist on the repository's `main` branch. Their existenc
 | Test ID | Area | Actions | Expected result | Status |
 |---|---|---|---|---|
 | UX-001 | Desktop layout | Run the full create/edit/AI/media/reorder/export flow at the project's normal desktop viewport. | Controls remain visible, content is readable, and no blocking overlap occurs. | Not run |
-| UX-002 | Mobile layout | Repeat the main flow at a narrow mobile viewport; inspect navigation, canvas, AI panel, dialogs, and media controls. | Layout remains usable without clipped critical controls or horizontal overflow. | Not run |
+| UX-002 | Mobile layout | Repeat the main flow at a narrow mobile viewport; inspect navigation, canvas, AI panel, dialogs, and media controls. | Layout remains usable without clipped critical controls or horizontal overflow. | Not run; source review found `.lecture-list`, `.add-lecture-button`, and `.add-subject-link` are hidden at widths up to 680px. No alternate lecture navigation/create control was identified in the reviewed JSX; confirm in browser and treat as a likely mobile workflow blocker. |
 | A11Y-001 | Keyboard navigation | Navigate menus, dialogs, section selection, prompt panel, media controls, and export using keyboard only. | Focus order is logical; all actions are reachable; focus is visible; dialogs can be operated and dismissed. | Not run |
 | A11Y-002 | Accessible names and semantics | Inspect interactive controls, icon-only buttons, form labels, status messages, and images. | Controls have meaningful accessible names/labels; status/error feedback is announced appropriately; images have suitable alternative text. | Not run |
 | A11Y-003 | Contrast and reduced motion | Review text/control contrast and test reduced-motion preference. | Text and controls remain perceivable; motion does not prevent use. | Not run |
@@ -119,6 +119,9 @@ Record the exact output and date in the handoff. Do not mark a command passed un
 - Manual desktop/mobile/keyboard checks: **Not run; still pending.**
 - Source review: repository README, package scripts, domain model/tests, storage module, app entry, and server AI/API modules inspected.
 - Platform export validation and live workspace integration: **External dependencies; not verified.**
+
+### Source-review finding to verify during mobile QA
+At `src/App.css` under `@media (max-width: 680px)`, the lecture list, add-lecture button, and add-subject link are hidden. The reviewed `src/App.tsx` does not show an alternate mobile control for choosing or creating a lecture. This is a likely mobile workflow blocker, but the actual browser behavior still needs confirmation. Do not mark UX-002 as passed until this is resolved or an alternate path is demonstrated.
 
 ## 8. Open QA questions
 
