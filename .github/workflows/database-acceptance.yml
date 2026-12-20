@@ -1,0 +1,73 @@
+name: PostgreSQL foundation acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'db/**'
+      - 'server/account*'
+      - 'server/deployment-runtime*'
+      - 'server/curriculum*'
+      - 'server/media*'
+      - '.github/workflows/database-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: codnbots
+        options: >-
+          --health-cmd "pg_isready -U postgres -d codnbots"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migration and least-privilege grants
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'CREATE ROLE codnbots_runtime NOLOGIN'
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/001_accounts_workspaces.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/002_account_sessions.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/003_curriculum.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/migrations/004_private_media.sql
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/runtime-grants.sql
+      - name: Exercise real PostgreSQL authorization and conflicts
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/accounts_workspaces.sql
+      - name: Exercise real PostgreSQL session lifecycle
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/account_sessions.sql
+      - name: Exercise curriculum persistence and rollback
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/curriculum.sql
+      - name: Exercise private media round trip, deduplication and rollback
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 < db/tests/private_media.sql
+      - name: Reject unsafe runtime roles and missing grants at startup
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          probe() {
+            { printf 'SET ROLE %s;\n' "$1"; cat db/runtime-readiness.sql; } | docker exec -i "$DB_CONTAINER" psql -U postgres -d codnbots -qAt -v ON_ERROR_STOP=1
+          }
+          test "$(probe codnbots_runtime)" = t
+          test "$(probe postgres)" = f
+          docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'GRANT SELECT ON codnbots.accounts TO codnbots_runtime'
+          test "$(probe codnbots_runtime)" = f
+          docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'REVOKE SELECT ON codnbots.accounts FROM codnbots_runtime'
+          docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'REVOKE EXECUTE ON FUNCTION codnbots.read_curriculum(uuid,uuid) FROM codnbots_runtime'
+          test "$(probe codnbots_runtime)" = f
+          docker exec "$DB_CONTAINER" psql -U postgres -d codnbots -v ON_ERROR_STOP=1 -c 'GRANT EXECUTE ON FUNCTION codnbots.read_curriculum(uuid,uuid) TO codnbots_runtime'
+          test "$(probe codnbots_runtime)" = t

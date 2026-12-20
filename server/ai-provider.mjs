@@ -4,6 +4,9 @@ const MAX_PROMPT_LENGTH = 4_000
 const MAX_CONTEXT_LENGTH = 50_000
 const MAX_SECTION_TITLE_LENGTH = 200
 const DEFAULT_TIMEOUT_MS = 45_000
+const MAX_PROVIDER_RESPONSE_BYTES = 256_000
+const MAX_STATUS_RESPONSE_BYTES = 2_000_000
+const MAX_DRAFT_LENGTH = 20_000
 
 export class AiProviderError extends Error {
   constructor(message, statusCode = 502, options = {}) {
@@ -56,6 +59,10 @@ function getProviderUrl(value) {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
     throw new Error('AI_BASE_URL must use HTTP or HTTPS and must not contain credentials.')
   }
+  if (url.protocol !== 'https:' && !isLoopbackUrl(url)) {
+    throw new Error('AI_BASE_URL must use HTTPS for remote providers.')
+  }
+  if (url.search || url.hash) throw new Error('AI_BASE_URL must not contain a query or fragment.')
   return url
 }
 
@@ -69,6 +76,40 @@ export function getAiProviderMode({
 } = {}) {
   const url = getProviderUrl(baseUrl)
   return apiKey || isLoopbackUrl(url) ? 'ai' : 'demo'
+}
+
+// Bound decoded response bytes as they arrive, including chunked responses.
+async function readBoundedJson(response, limit) {
+  const declared = response.headers.get('content-length')
+  if (declared !== null && Number(declared) > limit) {
+    discardBody(response)
+    throw new Error('Provider response exceeds size limit.')
+  }
+  if (!response.body) throw new Error('Provider response body missing.')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let size = 0
+  let body = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > limit) throw new Error('Provider response exceeds size limit.')
+      body += decoder.decode(value, { stream: true })
+    }
+    body += decoder.decode()
+    return JSON.parse(body)
+  } catch (error) {
+    void reader.cancel().catch(() => {})
+    throw error
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+function discardBody(response) {
+  if (response.body) void response.body.cancel().catch(() => {})
 }
 
 // A model-list probe is deliberately separate from generation and server health.
@@ -97,6 +138,7 @@ export function createAiProviderStatus({
         redirect: 'error',
         signal: AbortSignal.timeout(timeoutMs),
       })
+      if (!response.ok) discardBody(response)
       if (response.status === 401 || response.status === 403) {
         return { mode, status: 'unauthorized' }
       }
@@ -106,7 +148,7 @@ export function createAiProviderStatus({
       if (!response.ok) return { mode, status: 'unavailable' }
       let result
       try {
-        result = await response.json()
+        result = await readBoundedJson(response, MAX_STATUS_RESPONSE_BYTES)
       } catch {
         return { mode, status: 'unverified' }
       }
@@ -172,6 +214,7 @@ export function createAiProvider({
             },
           ],
         }),
+        redirect: 'error',
         signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (error) {
@@ -186,6 +229,7 @@ export function createAiProvider({
     }
 
     if (!response.ok) {
+      discardBody(response)
       throw new AiProviderError(
         `The AI provider returned an error (${response.status}). Check the server configuration and try again.`,
       )
@@ -193,7 +237,7 @@ export function createAiProvider({
 
     let result
     try {
-      result = await response.json()
+      result = await readBoundedJson(response, MAX_PROVIDER_RESPONSE_BYTES)
     } catch (error) {
       throw new AiProviderError('The AI provider returned an invalid response.', 502, { cause: error })
     }
@@ -202,6 +246,7 @@ export function createAiProvider({
     if (typeof content !== 'string' || !content.trim()) {
       throw new AiProviderError('The AI provider returned an empty draft.')
     }
+    if (content.length > MAX_DRAFT_LENGTH) throw new AiProviderError('The AI provider returned an oversized draft.')
     return { content: content.trim(), mode: 'ai' }
   }
 }

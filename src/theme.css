@@ -1,0 +1,65 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e8e5dc;
+  background: #191c19;
+}
+
+html[data-theme="dark"] .welcome-page {
+  --entry-ink: #e8e5dc;
+  --entry-paper: #191c19;
+  --entry-muted: #b7b9ae;
+  --entry-line: #4a5047;
+  --entry-signal: #ff9b78;
+}
+
+html[data-theme="dark"] .welcome-figure {
+  background: #292e28;
+}
+
+html[data-theme="dark"] .welcome-start-grid > a:hover,
+html[data-theme="dark"] .workspace-lecture-list a:hover,
+html[data-theme="dark"] .workspace-backup-button:hover {
+  background: #30362f;
+}
+
+html[data-theme="dark"] .account-status {
+  background: #292e28;
+}
+
+html[data-theme="dark"] .account-retry {
+  color: var(--entry-ink);
+  border-color: var(--entry-line);
+  background: transparent;
+}
+
+html[data-theme="dark"] .studio-app {
+  --ink: #e8e5dc;
+  --muted: #b7b9ae;
+  --paper: #20241f;
+  --rail: #292e28;
+  --desk: #171a17;
+  --desk-rule: #485047;
+  --signal: #ff9b78;
+  --signal-light: #ffb49d;
+  --drawing: #343a32;
+  --rule: #4b5249;
+}
+
+html[data-theme="dark"] .robot-lab {
+  --paper: #191c19;
+  --ink: #e8e5dc;
+  --rust: #ff9b78;
+  --line: #4a5047;
+}
+
+html[data-theme="dark"] .lab-title p,
+html[data-theme="dark"] .lab-local,
+html[data-theme="dark"] .lab-columns p {
+  color: #b7b9ae;
+}
+
+html[data-theme="dark"] .lab-block input {
+  background: #292e28;
+  color: #e8e5dc;
+  border-color: #697064;
+}

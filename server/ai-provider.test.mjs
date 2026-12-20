@@ -134,3 +134,50 @@ describe('AI provider adapter', () => {
     expect(() => createAiProvider({ baseUrl: 'https://user:password@example.test' })).toThrow(/must not contain credentials/)
   })
 })
+
+describe('Provider transport and response limits', () => {
+  it('rejects remote plaintext and ambiguous endpoints', () => {
+    expect(() => createAiProvider({ baseUrl: 'http://remote.example/v1' })).toThrow(/HTTPS/)
+    expect(() => createAiProvider({ baseUrl: 'https://remote.example/v1?secret=x' })).toThrow(/query or fragment/)
+    expect(() => createAiProvider({ baseUrl: 'https://remote.example/v1#fragment' })).toThrow(/query or fragment/)
+  })
+
+  it('disallows redirects during generation', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: 'Valid draft' } }],
+    })))
+    const generate = createAiProvider({ apiKey: 'test', fetchImpl })
+    await generate(request)
+    expect(fetchImpl.mock.calls[0][1].redirect).toBe('error')
+  })
+
+  it('rejects oversized declared bodies before parsing', async () => {
+    const response = new Response('{}', { headers: { 'content-length': '300000' } })
+    const generate = createAiProvider({ apiKey: 'test', fetchImpl: vi.fn().mockResolvedValue(response) })
+    await expect(generate(request)).rejects.toThrow(/invalid response/)
+  })
+
+  it('bounds streamed bodies without relying on content-length', async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(150000))
+        controller.enqueue(new Uint8Array(150000))
+        controller.close()
+      },
+    })
+    const generate = createAiProvider({
+      apiKey: 'test', fetchImpl: vi.fn().mockResolvedValue(new Response(stream)),
+    })
+    await expect(generate(request)).rejects.toThrow(/invalid response/)
+  })
+
+  it('rejects excessive draft text even within the JSON body limit', async () => {
+    const generate = createAiProvider({
+      apiKey: 'test',
+      fetchImpl: vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ message: { content: 'x'.repeat(20001) } }],
+      }))),
+    })
+    await expect(generate(request)).rejects.toThrow(/oversized draft/)
+  })
+})
