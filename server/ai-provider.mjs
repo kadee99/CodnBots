@@ -3,6 +3,7 @@ const DEFAULT_BASE_URL = 'https://api.openai.com/v1'
 const MAX_PROMPT_LENGTH = 4_000
 const MAX_CONTEXT_LENGTH = 50_000
 const MAX_SECTION_TITLE_LENGTH = 200
+const MAX_DRAFT_TO_REFINE_LENGTH = 12_000
 const DEFAULT_TIMEOUT_MS = 45_000
 
 export class AiProviderError extends Error {
@@ -13,11 +14,13 @@ export class AiProviderError extends Error {
   }
 }
 
-function mockDraft({ prompt, context, sectionTitle }) {
+function mockDraft({ prompt, context, sectionTitle, draftToRefine }) {
   const subject = context.match(/Subject: ([^\n.]+)/)?.[1] ?? 'this topic'
   return [
     `Start with a question: what do you already notice about ${subject.toLowerCase()}?`,
-    `For “${prompt.trim()}”, connect one new idea to something learners can observe or build. Keep the explanation focused on “${sectionTitle}” and check that it adds a new idea rather than repeating earlier lessons.`,
+    draftToRefine
+      ? `Refine the existing draft for “${prompt.trim()}” while keeping its useful ideas:\n${draftToRefine}`
+      : `For “${prompt.trim()}”, connect one new idea to something learners can observe or build. Keep the explanation focused on “${sectionTitle}” and check that it adds a new idea rather than repeating earlier lessons.`,
     'Try it: invite learners to make a prediction, test it with a partner, and explain what changed. Ask one follow-up question before moving on.',
   ].join('\n\n')
 }
@@ -43,6 +46,12 @@ function validatePayload(payload) {
   }
   if (payload.sectionTitle.length > MAX_SECTION_TITLE_LENGTH) {
     throw new AiProviderError(`The section title must be ${MAX_SECTION_TITLE_LENGTH} characters or fewer.`, 400)
+  }
+  if (payload.draftToRefine !== undefined && typeof payload.draftToRefine !== 'string') {
+    throw new AiProviderError('The draft to refine must be text.', 400)
+  }
+  if (payload.draftToRefine?.length > MAX_DRAFT_TO_REFINE_LENGTH) {
+    throw new AiProviderError(`The draft to refine must be ${MAX_DRAFT_TO_REFINE_LENGTH} characters or fewer.`, 400)
   }
 }
 
@@ -143,6 +152,7 @@ export function createAiProvider({
       prompt: payload.prompt.trim(),
       context: payload.context,
       sectionTitle: payload.sectionTitle.trim(),
+      draftToRefine: payload.draftToRefine?.trim() || '',
     }
 
     if (useDemoMode) {
@@ -168,7 +178,7 @@ export function createAiProvider({
             },
             {
               role: 'user',
-              content: `Curriculum context:\n${request.context}\n\nSelected section: ${request.sectionTitle}\n\nTeacher request:\n${request.prompt}`,
+              content: `Curriculum context:\n${request.context}\n\nSelected section: ${request.sectionTitle}\n\nTeacher request:\n${request.prompt}${request.draftToRefine ? `\n\nDraft to refine:\n${request.draftToRefine}` : ''}`,
             },
           ],
         }),
