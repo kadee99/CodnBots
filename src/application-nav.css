@@ -1,0 +1,16 @@
+.application-nav{display:flex;align-items:center;gap:4px;min-width:0;font:600 13px/1.2 Arial,sans-serif}
+.application-nav a,.application-nav button,.application-nav .app-nav-current{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 13px;color:inherit;background:transparent;border:1px solid transparent;text-decoration:none;white-space:nowrap;font:inherit}
+.application-nav a:hover{border-color:currentColor}
+.application-nav .app-nav-current{background:#e7e6d9;color:#292d26;border-bottom:2px solid #a83520}
+.application-nav button:disabled{opacity:.5;cursor:not-allowed}
+.application-nav :focus-visible{outline:2px solid #a83520;outline-offset:2px}
+.welcome-header .application-nav a,.welcome-header .application-nav button,.welcome-header .application-nav .app-nav-current{display:inline-flex;gap:7px}
+.studio-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 24px;background:#f7f4eb;color:#292d26;border-bottom:1px solid #b8bbae}
+.studio-navigation-note{font-size:12px;color:#565d51;margin:0;max-width:350px}
+.lab-top .application-nav{color:#f7f4eb}
+.lab-top .application-nav .app-nav-current{background:#f7f4eb;color:#292d26}
+.lab-top .application-nav a:focus-visible{outline-color:#ffb49d}
+@media(max-width:760px){.welcome-header,.lab-top{flex-wrap:wrap;gap:4px}.welcome-header .application-nav,.lab-top .application-nav,.studio-navigation .application-nav{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.application-nav a,.application-nav button,.application-nav .app-nav-current,.welcome-header .application-nav a,.welcome-header .application-nav button,.welcome-header .application-nav .app-nav-current,.lab-top .application-nav a{min-width:0;min-height:44px;gap:4px;padding:7px 3px;font-size:11px}.application-nav svg,.lab-top .application-nav a svg{display:block;width:14px;height:14px;flex-shrink:0}.studio-navigation{flex-direction:column;align-items:stretch;gap:6px;padding:5px 12px}.studio-navigation-note{max-width:none;font-size:11px}}
+@media(max-width:360px){.application-nav a,.application-nav button,.application-nav .app-nav-current,.welcome-header .application-nav a,.welcome-header .application-nav button,.welcome-header .application-nav .app-nav-current,.lab-top .application-nav a{flex-direction:column;gap:3px}}
+
+@media(max-width:600px){.welcome-header nav.application-nav a:first-child{display:inline-flex}}

@@ -85,6 +85,7 @@ function serveStatic(request, response, outputDirectory) {
   }
   response.writeHead(200, {
     'Content-Type': mimeTypes[extname(file)] ?? 'application/octet-stream',
+    ...(extname(file) === '.html' ? { 'Cache-Control': 'no-store' } : {}),
     'X-Content-Type-Options': 'nosniff',
   })
   if (request.method === 'HEAD') {
@@ -101,13 +102,30 @@ export function createAppServer({
   outputDirectory = resolve('dist'),
   maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES,
   generationLimiter = createGenerationLimiter(),
+  accountApi = null,
 } = {}) {
-  return createServer(async (request, response) => {
+  return createServer({ requestTimeout: 30_000, headersTimeout: 10_000, maxHeaderSize: 16_384 }, async (request, response) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('X-Frame-Options', 'DENY')
+    response.setHeader('Referrer-Policy', 'no-referrer')
+    response.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     let pathname
     try {
       pathname = new URL(request.url, 'http://localhost').pathname
     } catch {
       sendJson(response, 400, { error: 'Request path is invalid.' })
+      return
+    }
+
+    // Account endpoints are reserved, but deliberately disabled in the public local demo.
+    if (pathname === '/api/account' || pathname === '/api/account/logout' || pathname === '/api/account/login' || pathname === '/api/account/callback' || pathname.startsWith('/api/workspaces/')) {
+      if (!accountApi) {sendJson(response,503,{error:'Account service is not configured.'});return}
+      const handled=await accountApi({
+        request,pathname,response,
+        readJson:()=>readJson(request,pathname.endsWith('/curriculum')?Math.max(maxRequestBytes,7500000):maxRequestBytes),
+        sendJson:(status,payload,headers)=>sendJson(response,status,payload,headers),
+      })
+      if(!handled)sendJson(response,404,{error:'API route not found.'})
       return
     }
 
@@ -121,6 +139,7 @@ export function createAppServer({
     }
 
     if (pathname === '/api/ai/status') {
+      if (accountApi) {sendJson(response,403,{error:'Use authorized workspace drafting instead.'});return}
       if (request.method !== 'GET') {
         sendJson(response, 405, { error: 'Method not allowed.' })
         return
@@ -134,6 +153,7 @@ export function createAppServer({
     }
 
     if (pathname === '/api/generate') {
+      if(accountApi){sendJson(response,403,{error:'Use authorized workspace drafting instead.'});return}
       if (request.method !== 'POST') {
         sendJson(response, 405, { error: 'Method not allowed.' })
         return
@@ -158,7 +178,7 @@ export function createAppServer({
           sendJson(response, error.statusCode, { error: error.message })
           return
         }
-        console.error('Draft generation failed unexpectedly:', error)
+        console.error('Draft generation failed unexpectedly.')
         sendJson(response, 500, { error: 'Draft generation failed unexpectedly. Please try again.' })
       }
       return

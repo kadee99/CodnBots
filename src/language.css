@@ -1,0 +1,91 @@
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 7px;
+  min-height: 42px;
+  padding: 6px 13px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  font: 700 14px/1.4 Tahoma, Arial, sans-serif;
+  letter-spacing: normal;
+  transition: background-color .16s;
+}
+.language-toggle:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.language-toggle:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.server-entry > .display-controls, .studio-recovery > .display-controls { float: inline-end; }
+.welcome-header, .lab-top { flex-wrap: wrap; }
+.welcome-header .application-nav, .lab-top .application-nav { margin-inline-start: auto; gap: 4px; }
+@media (max-width: 980px) {
+  .welcome-header .application-nav, .lab-top .application-nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .account-page .welcome-header nav { order: 3; flex-basis: 100%; gap: 24px; justify-content: center; }
+  .account-page .welcome-header nav a:first-child { display: inline-flex; }
+}
+@media (max-width: 760px) {
+  .welcome-header, .lab-top { gap: 8px; padding-inline: 12px; }
+  .language-toggle { padding: 6px 9px; min-height: 44px; font-size: 13px; }
+  .studio-app .topbar .product-name { display: none; }
+  .studio-app .language-toggle { min-width: 44px; gap: 4px; padding-inline: 6px; }
+  .welcome-header .application-nav, .lab-top .application-nav, .studio-navigation .application-nav {
+    gap: 2px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .welcome-header .application-nav > *, .lab-top .application-nav > *, .studio-navigation .application-nav > * {
+    flex-direction: column;
+    white-space: normal;
+    text-align: center;
+    font-size: 12px;
+    padding: 5px 1px;
+  }
+}
+@media (max-width: 380px) {
+  .welcome-motion-band { gap: 8px; padding-inline: 12px; font-size: 11px; }
+  .welcome-header .welcome-wordmark small { display: none; }
+  .studio-app .topbar { padding-inline: 8px; gap: 3px; }
+  .studio-app .topbar .brand-mark { width: 24px; }
+  .studio-app .topbar .language-toggle svg { display: none; }
+}
+html[lang="ar"] { --font-display: Tahoma, Arial, sans-serif; }
+html[lang="ar"] body :where(*:not(svg, svg *)) {
+  letter-spacing: normal !important;
+  font-family: Tahoma, Arial, sans-serif;
+}
+html[lang="ar"] :is(h1,h2,h3,h4,.welcome-hero h1,.welcome-line,.assistant-title-wrap strong,.lecture-heading h1) {
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+html[lang="ar"] .welcome-cinematic .welcome-hero h1 { font-size: clamp(42px, 6vw, 92px); line-height: 1.35; }
+html[lang="ar"] .welcome-line { padding: 0 .04em .08em; }
+html[lang="ar"] .welcome-hero h1 em, html[lang="ar"] .welcome-lab-chapter em { font-style: normal; font-weight: 700; }
+html[lang="ar"] :is(.welcome-primary,.welcome-overview-link,.toolbar-action,.export-button,.application-nav,.save-indicator) {
+  line-height: 1.5;
+}
+html[dir="rtl"] :is(.welcome-overview-link,.welcome-primary,.welcome-start-grid a,.workspace-lecture-list a,.welcome-section-heading,.studio-workspace-return,.topbar-center,.lab-return-context) :is(.lucide-arrow-right,.lucide-arrow-left,.lucide-chevron-left,.lucide-chevron-right) { transform: scaleX(-1); }
+html[dir="rtl"] :is(.studio-app,.workspace-dashboard,.robot-lab) :is(input,textarea,.grade-row,.subject-row,.lecture-link,.section-link,.lab-block,.lab-mission-cards button,.workspace-lecture-copy,.asset-card,.plate-card,.chat-message p) { text-align: start; }
+html[dir="rtl"] .product-name { border-left: 0; padding-left: 0; margin-left: 0; padding-right: 12px; border-right: 1px solid var(--desk-rule); }
+html[dir="rtl"] .subject-list { padding-left: 0; padding-right: 10px; }
+html[dir="rtl"] .lecture-list { margin-left: 0; margin-right: 12px; padding-left: 0; padding-right: 9px; border-left: 0; border-right: 1px solid var(--rule); }
+html[dir="rtl"] .block-list { margin-left: 0; margin-right: 35px; }
+html[dir="rtl"] .content-block { padding-inline: 13px 28px; }
+html[dir="rtl"] .drag-handle { left: auto; right: -24px; }
+html[dir="rtl"] .delete-block { right: auto; left: 0; }
+html[dir="rtl"] .modal-close { right: auto; left: 12px; }
+html[dir="rtl"] .prompt-form { border-left: 0; border-right: 4px solid var(--signal); }
+html[dir="rtl"] :is(.lecture-heading h1,.workspace-lecture-copy strong,.server-reader,.context-register dd,.chat-message p,.crumb-current) { unicode-bidi: plaintext; }
+html[dir="rtl"] :is(.arena-edit-grid,svg,.welcome-track,.lab-position bdi) { direction: ltr; }
+html[dir="rtl"] :is(.lab-order,.lab-controls) { flex-wrap: wrap; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  html[dir="rtl"] .assistant-panel { left: 0; right: auto; }
+}
+@media (max-width: 760px) {
+  html[dir="rtl"] .block-list { margin-inline-start: 18px; }
+  html[dir="rtl"] .drag-handle { right: -20px; }
+  html[dir="rtl"] .content-block { padding-inline: 8px 25px; }
+}

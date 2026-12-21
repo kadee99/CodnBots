@@ -1,0 +1,97 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e8e5dc;
+  background: #191c19;
+}
+
+html[data-theme="dark"] .welcome-page {
+  --entry-ink: #e8e5dc;
+  --entry-paper: #191c19;
+  --entry-muted: #b7b9ae;
+  --entry-line: #4a5047;
+  --entry-signal: #ff9b78;
+}
+
+html[data-theme="dark"] .welcome-figure {
+  background: #292e28;
+}
+
+html[data-theme="dark"] .welcome-start-grid > a:hover,
+html[data-theme="dark"] .workspace-lecture-list a:hover,
+html[data-theme="dark"] .workspace-backup-button:hover {
+  background: #30362f;
+}
+
+html[data-theme="dark"] .account-status {
+  background: #292e28;
+}
+
+html[data-theme="dark"] .account-retry {
+  color: var(--entry-ink);
+  border-color: var(--entry-line);
+  background: transparent;
+}
+
+html[data-theme="dark"] .studio-app {
+  --ink: #e8e5dc;
+  --muted: #b7b9ae;
+  --paper: #20241f;
+  --rail: #292e28;
+  --desk: #171a17;
+  --desk-rule: #485047;
+  --signal: #ff9b78;
+  --signal-light: #ffb49d;
+  --drawing: #deded0;
+  --rule: #4b5249;
+}
+
+html[data-theme="dark"] .robot-lab {
+  --paper: #191c19;
+  --ink: #e8e5dc;
+  --rust: #ff9b78;
+  --line: #4a5047;
+}
+
+html[data-theme="dark"] .lab-title p,
+html[data-theme="dark"] .lab-local,
+html[data-theme="dark"] .lab-columns p {
+  color: #b7b9ae;
+}
+
+html[data-theme="dark"] .lab-block input {
+  background: #292e28;
+  color: #e8e5dc;
+  border-color: #697064;
+}
+
+.display-controls { display: flex; align-items: center; gap: 6px; position: relative; }
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 1px solid currentColor;
+  border-radius: 4px; color: inherit; background: transparent; cursor: pointer;
+}
+.theme-toggle:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.theme-toggle:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.theme-status { position: absolute; top: 100%; inset-inline-end: 0; padding: 6px; z-index: 18; width: 175px; color: #fff; background: #292d26; font-size: 12px; }
+@media (max-width: 380px) {
+  .welcome-header .welcome-wordmark { gap: 6px; font-size: 14px; }
+  .welcome-header .welcome-mark { width: 24px; height: 24px; }
+  .display-controls { gap: 4px; }
+  .language-toggle svg { display: none; }
+}
+html[data-theme="dark"] :is(.server-entry,.studio-recovery) { background: #20241f; color: #e8e5dc; }
+html[data-theme="dark"] :is(.server-entry a,.account-intro h1 span,.account-status>svg) { color: #ff9b78; }
+html[data-theme="dark"] :is(.account-intro>p:not(.welcome-kicker),.account-status p,.account-note p,.workspace-transfer p,.lab-mission-head label,.lab-speed,.lab-return-context p) { color: #c2c6b9; }
+html[data-theme="dark"] :is(.transfer-import,.lab-return-context,.lab-mission-result,.arena-designer,.lab-mission-cards button,.lab-mission-head select,.lab-speed select,.arena-fields input,.arena-fields select,.lab-presets select,.account-memberships li,.server-reader section) {
+  background: #292e28; border-color: #697064; color: #e8e5dc;
+}
+html[data-theme="dark"] .lab-mission-cards button[aria-pressed=true] { background: #40493d; border-color: #ff9b78; }
+html[data-theme="dark"] .lab-error { color: #ff9b78 !important; }
+html[data-theme="dark"] .lab-controls .lab-run { color: #20241f; background: #ff9b78; }
+html[data-theme="dark"] :is(.assistant-panel,.studio-workspace-return,.crumb-current,.regenerate-button,.draft-target-note,.mobile-desk-return button,.assistant-panel .icon-button:hover:not(:disabled)) { color: #f7f4eb; }
+html[data-theme="dark"] .studio-app :is(.export-button,.send-prompt,.insert-draft-button) { background: #a83520; color: #fff; border-color: #dc745c; }
+html[data-theme="dark"] .studio-app :is(.modal-field input,.modal-field textarea,.design-fields input,.design-fields select,.design-fields textarea,.block-edit-actions button,.remove-saved-asset,.section-title-input,.text-block-editor) { color: var(--ink); background: var(--paper); }
+html[data-theme="dark"] .studio-app :is(.grade-row,.lecture-link,.subject-row,.toolbar-action,.asset-card,.plate-card):hover { color: var(--ink); background: #384135; }
+html[data-theme="dark"] .application-nav .app-nav-current { color: #fff; background: #3b4439; border-bottom-color: #ff9b78; }
+html[data-theme="dark"] .welcome-page .welcome-primary { background: #ff9b78; color: #191c19; }
+html[data-theme="dark"] .welcome-page .welcome-primary:hover { background: #ffb49d; }
