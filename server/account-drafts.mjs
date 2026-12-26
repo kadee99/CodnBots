@@ -3,7 +3,8 @@ import {createGenerationLimiter} from './generation-limits.mjs'
 const fields=['revision','gradeId','subjectId','lectureId','sectionId','prompt']
 const validId=v=>typeof v==='string'&&v.length>0&&v.length<=128&&!v.includes('\u0000')
 export function validateDraftRequest(value){
-  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==fields.length||
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!fields.includes(k)&&k!=='previousDraft')||
+    (Object.hasOwn(value,'previousDraft')&&(typeof value.previousDraft!=='string'||!value.previousDraft.trim()||value.previousDraft.length>20000))||
     !fields.every(k=>Object.hasOwn(value,k))||!Number.isInteger(value.revision)||value.revision<0||value.revision>2147483647||
     !['gradeId','subjectId','lectureId','sectionId'].every(k=>validId(value[k]))||typeof value.prompt!=='string'||!value.prompt.trim()||value.prompt.length>4000)return null
   return {...value,prompt:value.prompt.trim()}
@@ -12,7 +13,7 @@ const clip=(text,max)=>typeof text==='string'?text.length>max?text.slice(0,max)+
 function sectionText(section,max){
   let result=''
   for(const b of section.blocks){
-    if(!['text','heading'].includes(b.type))continue
+    if(!['text','heading','subheading'].includes(b.type))continue
     const room=max-result.length
     if(room<=0)break
     result+=(result?'\n':'')+clip(b.content,room)
@@ -32,7 +33,9 @@ export function buildStoredDraftContext(curriculum,target){
   const selected='Selected section: '+section.title+'\n'+sectionText(section,12000)
   const other=lecture.sections.filter(s=>s.id!==section.id).slice(0,12).map(s=>clip(s.title,160)+': '+sectionText(s,600)).join('\n').slice(0,8000)
   const previous=subject.lectures.slice(Math.max(0,index-4),index).map(l=>clip(l.title,160)+': '+l.sections.slice(0,6).map(s=>clip(s.title,160)+': '+sectionText(s,300)).join('\n')).join('\n').slice(0,10000)
-  return {prompt:target.prompt,sectionTitle:section.title,context:[metadata,selected,'Other sections (brief):\n'+other,'Earlier lectures (brief):\n'+previous].join('\n\n')}
+  const revisionText=target.previousDraft?'\n\nPrevious draft to revise:\n'+target.previousDraft.trim():''
+  const stored=[metadata,selected,'Other sections (brief):\n'+other,'Earlier lectures (brief):\n'+previous].join('\n\n')
+  return {prompt:target.prompt,sectionTitle:section.title,context:stored.slice(0,50000-revisionText.length)+revisionText}
 }
 export function createWorkspaceDraftService({generateDraft,mode,limiter=createGenerationLimiter()}={}){
   if(typeof generateDraft!=='function'||!['ai','demo'].includes(mode))throw new TypeError('Explicitly configured drafting provider and mode required.')

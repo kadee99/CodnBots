@@ -1,4 +1,4 @@
-import {createId,type WorkspaceState,type Grade,type Subject,type Lecture,type LectureSection,type ContentBlock} from './domain'
+import {nextLectureTime,createId,type WorkspaceState,type Grade,type Subject,type Lecture,type LectureSection,type ContentBlock} from './domain'
 export type Target = {gradeId:string;subjectId?:string;lectureId?:string;sectionId?:string}
 export type Edit = {kind:'rename';name:string;detail?:string;scope?:string}|{kind:'delete'}|{kind:'duplicate'}
 export function findItem(workspace:WorkspaceState,t:Target){
@@ -32,7 +32,7 @@ export function editCurriculum(workspace:WorkspaceState,t:Target,edit:Edit,id:()
   }
   let grades=workspace.grades
   if(!t.subjectId)grades=change(grades,t.gradeId,g=>({...g,name,...(edit.kind==='rename'?{ageRange:edit.detail?.trim()||'Age range not set',learningScope:edit.scope?.trim()||'Add a short description of the learning scope for this grade.'}:{})}),g=>({...copyGrade(g),name:g.name+' (copy)'}),null,'gradeId')
-  else grades=grades.map(g=>g.id!==t.gradeId?g:{...g,subjects:!t.lectureId?change(g.subjects,t.subjectId!,s=>({...s,name,description:edit.kind==='rename'?edit.detail?.trim()||'A new subject in your curriculum.':s.description}),s=>({...copySubject(s),name:s.name+' (copy)'}),{gradeId:g.id},'subjectId'):g.subjects.map(s=>s.id!==t.subjectId?s:{...s,lectures:!t.sectionId?change(s.lectures,t.lectureId!,l=>({...l,title:name,updatedAt:now}),l=>({...copyLecture(l),title:l.title+' (copy)'}),{gradeId:g.id,subjectId:s.id},'lectureId'):s.lectures.map(l=>l.id!==t.lectureId?l:{...l,updatedAt:now,sections:change(l.sections,t.sectionId!,x=>({...x,title:name}),x=>({...copySection(x),title:x.title+' (copy)'}),{gradeId:g.id,subjectId:s.id,lectureId:l.id},'sectionId')})})})
+  else grades=grades.map(g=>g.id!==t.gradeId?g:{...g,subjects:!t.lectureId?change(g.subjects,t.subjectId!,s=>({...s,name,description:edit.kind==='rename'?edit.detail?.trim()||'A new subject in your curriculum.':s.description}),s=>({...copySubject(s),name:s.name+' (copy)'}),{gradeId:g.id},'subjectId'):g.subjects.map(s=>s.id!==t.subjectId?s:{...s,lectures:!t.sectionId?change(s.lectures,t.lectureId!,l=>({...l,title:name,updatedAt:nextLectureTime(l,now)}),l=>({...copyLecture(l),title:l.title+' (copy)'}),{gradeId:g.id,subjectId:s.id},'lectureId'):s.lectures.map(l=>l.id!==t.lectureId?l:{...l,updatedAt:nextLectureTime(l,now),sections:change(l.sections,t.sectionId!,x=>({...x,title:name}),x=>({...copySection(x),title:x.title+' (copy)'}),{gradeId:g.id,subjectId:s.id,lectureId:l.id},'sectionId')})})})
   return {workspace:{...workspace,grades},selection}
 }
 export function stepBlock(blocks:ContentBlock[],id:string,direction:-1|1):ContentBlock[]{

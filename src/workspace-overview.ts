@@ -31,7 +31,7 @@ export function summarizeWorkspace(value: unknown): WorkspaceOverview {
   const grades: WorkspaceOverview['grades'] = []
   const entries: LectureEntry[] = []
   let subjectCount = 0
-  const validKinds = ['text', 'heading', 'image', 'snippet', 'divider', 'spacer']
+  const validKinds = ['text', 'heading', 'subheading', 'image', 'snippet', 'divider', 'spacer']
   const gradeIds = new Set<string>()
   for (const grade of value.grades) {
     if (!isRecord(grade) || !strings(grade, ['id', 'name', 'ageRange', 'learningScope']) || !Array.isArray(grade.subjects)) throw invalid()

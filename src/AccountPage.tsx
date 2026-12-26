@@ -1,3 +1,6 @@
+import { DisplayControls } from './Language'
+import { useLocale } from './locale'
+import { BrandLogo } from './BrandLogo'
 import { useEffect,useState } from 'react'
 import { ArrowLeft,ArrowRight,LockKeyhole,RefreshCw } from 'lucide-react'
 import './welcome.css'
@@ -18,6 +21,7 @@ async function readAccount(signal:AbortSignal):Promise<Status>{
   return {kind:'signed-in',workspaces,signInEnabled}
 }
 export function AccountPage(){
+  const { t } = useLocale()
   const [status,setStatus]=useState<Status>({kind:'loading'})
   const [attempt,setAttempt]=useState(0)
   const [busy,setBusy]=useState(false)
@@ -38,27 +42,27 @@ export function AccountPage(){
     finally{setBusy(false)}
   }
   return <div className="welcome-page account-page">
-    <header className="welcome-header"><a className="welcome-wordmark" href="/">CODNBOTS <small>ACCOUNT ACCESS</small></a><nav aria-label="Account navigation"><a href="/">Home</a><a href="/workspace">Local workspace</a></nav></header>
+    <header className="welcome-header"><a className="welcome-wordmark" href="/" aria-label={t("CodnBots welcome")}><BrandLogo className="welcome-mark-image" alt="" /><span>CODNBOTS <small>{t("ACCOUNT ACCESS")}</small></span></a><nav aria-label={t("Account navigation")}><a href="/">{t("Home")}</a><a href="/workspace">{t("Local workspace")}</a></nav><DisplayControls /></header>
     <main className="account-main">
-      <div className="account-intro"><p className="welcome-kicker">IDENTITY / WORKSPACE ACCESS</p><h1>Account access<span>.</span></h1><p>Server-verified accounts and membership information are kept separate from the browser-local teaching preview.</p><a className="welcome-overview-link" href="/"><ArrowLeft size={16}/> Back to home</a></div>
+      <div className="account-intro"><p className="welcome-kicker">{t("IDENTITY / WORKSPACE ACCESS")}</p><h1>{t("Account access")}<span>.</span></h1><p>{t("Server-verified accounts and membership information are kept separate from the browser-local teaching preview.")}</p><a className="welcome-overview-link" href="/"><ArrowLeft size={16}/> {t("Back to home")}</a></div>
       <section className="account-status" aria-labelledby="account-status-title">
-        <LockKeyhole size={28} aria-hidden="true"/><h2 id="account-status-title">Your session</h2>
+        <LockKeyhole size={28} aria-hidden="true"/><h2 id="account-status-title">{t("Your session")}</h2>
         <div aria-live="polite">
-          {status.kind==='loading'&&<p>Checking account service…</p>}
-          {status.kind==='unavailable'&&<><h3>Account service not configured</h3><p>The local preview is available without signing in. A real identity service and database connection are needed before account access can be enabled.</p></>}
-          {status.kind==='signed-out'&&<><h3>Not signed in</h3><p>{status.signInEnabled?'No verified server session was found. Continue to the configured identity provider to sign in.':'No verified server session was found. Provider sign-in has not been connected to this preview.'}</p></>}
-          {status.kind==='restricted'&&<><h3>Account unavailable</h3><p>Your identity does not have an active application account. Contact the deployment administrator.</p></>}
-          {status.kind==='error'&&<><h3>Could not check account access</h3><p>Retry the server connection. No credentials are collected on this page.</p></>}
-          {status.kind==='signed-in'&&<><h3>Verified server session</h3><p>{status.workspaces.length} assigned workspaces. These memberships are server-provided; the local editor has not been migrated.</p>{status.workspaces.length>0&&<ul className="account-memberships">{status.workspaces.map(w=><li key={w.id}><strong>{w.name}</strong><span>{w.role}</span></li>)}</ul>}</>}
+          {status.kind==='loading'&&<p>{t("Checking account service…")}</p>}
+          {status.kind==='unavailable'&&<><h3>{t("Account service not configured")}</h3><p>{t("The local preview is available without signing in. A real identity service and database connection are needed before account access can be enabled.")}</p></>}
+          {status.kind==='signed-out'&&<><h3>{t("Not signed in")}</h3><p>{status.signInEnabled?t('No verified server session was found. Continue to the configured identity provider to sign in.'):t('No verified server session was found. Provider sign-in has not been connected to this preview.')}</p></>}
+          {status.kind==='restricted'&&<><h3>{t("Account unavailable")}</h3><p>{t("Your identity does not have an active application account. Contact the deployment administrator.")}</p></>}
+          {status.kind==='error'&&<><h3>{t("Could not check account access")}</h3><p>{t("Retry the server connection. No credentials are collected on this page.")}</p></>}
+          {status.kind==='signed-in'&&<><h3>{t("Verified server session")}</h3><p>{status.workspaces.length} {t("assigned workspaces. These memberships are server-provided; the local editor has not been migrated.")}</p>{status.workspaces.length>0&&<ul className="account-memberships">{status.workspaces.map(w=><li key={w.id}><strong>{w.name}</strong><span>{t(w.role)}</span></li>)}</ul>}</>}
         </div>
-        {notice&&<p role="status">{notice}</p>}
-        {status.kind==='signed-in'?<button className="welcome-primary" disabled={busy} onClick={()=>void logout()}>{busy?'Signing out…':'Sign out'}</button>:<button className="account-retry" type="button" disabled={status.kind==='loading'||busy} onClick={retry}><RefreshCw size={16}/> Check again</button>}
-        {status.kind==='signed-out'&&status.signInEnabled&&<a className="welcome-primary" href="/api/account/login">Sign in with identity provider <ArrowRight size={16}/></a>}
-        <a className="welcome-overview-link" href="/studio">Continue local demo <ArrowRight size={16}/></a>
+        {notice&&<p role="status">{t(notice)}</p>}
+        {status.kind==='signed-in'?<button className="welcome-primary" disabled={busy} onClick={()=>void logout()}>{busy?t('Signing out…'):t('Sign out')}</button>:<button className="account-retry" type="button" disabled={status.kind==='loading'||busy} onClick={retry}><RefreshCw size={16}/> {t("Check again")}</button>}
+        {status.kind==='signed-out'&&status.signInEnabled&&<a className="welcome-primary" href="/api/account/login">{t("Sign in with identity provider")} <ArrowRight size={16}/></a>}
+        <a className="welcome-overview-link" href="/studio">{t("Continue local demo")} <ArrowRight size={16}/></a>
       </section>
       {status.kind==='signed-in'&&status.workspaces.map(w=><WorkspaceTransfer key={w.id} id={w.id} name={w.name} role={w.role}/>)}
-      <aside className="account-note"><strong>Local data stays separate.</strong><p>Opening this page does not upload, migrate or delete any existing lessons or robot programs. Do not enter real student information in the local demo.</p></aside>
+      <aside className="account-note"><strong>{t("Local data stays separate.")}</strong><p>{t("Opening this page does not upload, migrate or delete any existing lessons or robot programs. Do not enter real student information in the local demo.")}</p></aside>
     </main>
-    <footer className="welcome-footer"><span>CODNBOTS / FIELD STUDIO</span><span>ACCOUNT FOUNDATION · PREVIEW</span></footer>
+    <footer className="welcome-footer"><span>{t("CODNBOTS / FIELD STUDIO")}</span><span>{t("ACCOUNT FOUNDATION · PREVIEW")}</span></footer>
   </div>
 }

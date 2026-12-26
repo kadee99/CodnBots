@@ -23,7 +23,7 @@ export function validateCurriculumWrite(payload){
   const block=b=>{
     if(!b||typeof b!=='object'||Array.isArray(b)||!id(b.id,4)||!string(b.content,100000))return false
     if(['image','snippet'].includes(b.type))return (exact(b,['id','type','content','src'])||exact(b,['id','type','content','src','caption']))&&image(b.src)&&(!Object.hasOwn(b,'caption')||string(b.caption,10000))
-    return exact(b,['id','type','content'])&&['text','heading','divider','spacer'].includes(b.type)
+    return exact(b,['id','type','content'])&&['text','heading','subheading','divider','spacer'].includes(b.type)
   }
   const section=s=>exact(s,['id','title','blocks'])&&id(s.id,3)&&string(s.title,160,true)&&list(s.blocks,block)
   const lecture=l=>exact(l,['id','title','updatedAt','sections'])&&id(l.id,2)&&string(l.title,160,true)&&

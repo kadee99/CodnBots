@@ -1,8 +1,10 @@
+import { useLocale } from './locale'
 import { useEffect, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import './systems-demonstration.css'
 
 export function SystemsDemonstration() {
+  const { t } = useLocale()
   const [sequence,setSequence]=useState(0)
   const [entered,setEntered]=useState(false)
   const stageRef=useRef<HTMLDivElement>(null)
@@ -16,10 +18,10 @@ export function SystemsDemonstration() {
     return ()=>observer.disconnect()
   },[])
   return <section className={'systems-demo'+(entered?' systems-entered':'')} aria-labelledby="systems-title">
-    <div className="systems-head"><div><p>TECHNICAL DEMONSTRATION / 01</p><h2 id="systems-title">Anatomy of a decision.</h2></div><button type="button" onClick={()=>{setEntered(true);setSequence(s=>s+1)}}><RotateCcw size={16} aria-hidden="true"/> Replay assembly</button></div>
+    <div className="systems-head"><div><p>{t("TECHNICAL DEMONSTRATION / 01")}</p><h2 id="systems-title">{t("Anatomy of a decision.")}</h2></div><button type="button" onClick={()=>{setEntered(true);setSequence(s=>s+1)}}><RotateCcw size={16} aria-hidden="true"/> {t("Replay assembly")}</button></div>
     <div className="systems-stage" ref={stageRef}><div className="systems-animation" key={sequence}>
       <svg viewBox="0 0 1120 580" role="img" aria-labelledby="systems-svg-title systems-svg-desc">
-        <title id="systems-svg-title">Animated technical model of an autonomous robot</title><desc id="systems-svg-desc">A conceptual rover chassis, drive wheels, controller, distance sensor and sensing beam assemble above an isometric grid. Signal lines illustrate sensing, computing and actuation. This is illustrative, not hardware telemetry.</desc>
+        <title id="systems-svg-title">{t("Animated technical model of an autonomous robot")}</title><desc id="systems-svg-desc">{t("A conceptual rover chassis, drive wheels, controller, distance sensor and sensing beam assemble above an isometric grid. Signal lines illustrate sensing, computing and actuation. This is illustrative, not hardware telemetry.")}</desc>
         <defs>
           <linearGradient id="sys-body" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#cbd1bf"/><stop offset="1" stopColor="#687a6c"/></linearGradient>
           <linearGradient id="sys-metal" x1="0" x2="1"><stop stopColor="#272e2a"/><stop offset=".48" stopColor="#839184"/><stop offset="1" stopColor="#26312b"/></linearGradient>
@@ -54,16 +56,16 @@ export function SystemsDemonstration() {
           <g className="sys-beam" fill="none" stroke="#ef9b72" strokeWidth="2"><path d="M514 149L331 89M548 163L316 213" strokeDasharray="5 6"/><path d="M449 129Q420 168 431 189M403 114Q356 169 365 204M355 101Q294 174 302 219" opacity=".75"/></g>
         </g>
         <g className="sys-annotations" fill="none" stroke="#c4ceba" strokeWidth="1.2"><path d="M487 135H205V98H64"/><path d="M691 248H878V194H1056"/><path d="M785 353H925V395H1056"/><path d="M313 400H174V447H64"/></g>
-        <g fill="#e2e7d8" fontFamily="monospace" fontSize="15"><text x="65" y="73" fill="#ef9b72">01 / SENSE</text><text x="65" y="92">DISTANCE INPUT</text><text x="1055" y="169" textAnchor="end" fill="#ef9b72">02 / COMPUTE</text><text x="1055" y="188" textAnchor="end">CONTROLLER</text><text x="1055" y="420" textAnchor="end" fill="#ef9b72">03 / ACTUATE</text><text x="1055" y="439" textAnchor="end">MOTOR OUTPUT</text><text x="65" y="472" fill="#ef9b72">04 / MOVE</text><text x="65" y="491">DRIVE ASSEMBLY</text><text x="36" y="540" fontSize="12">SYSTEM STUDY / CONCEPT MODEL — NOT TO SCALE</text><text x="1083" y="540" textAnchor="end" fontSize="12">CODNBOTS FIELD SYSTEMS</text></g>
+        <g fill="#e2e7d8" fontFamily="monospace" fontSize="15"><text x="65" y="73" fill="#ef9b72">{t("01 / SENSE")}</text><text x="65" y="92">{t("DISTANCE INPUT")}</text><text x="1055" y="169" textAnchor="end" fill="#ef9b72">{t("02 / COMPUTE")}</text><text x="1055" y="188" textAnchor="end">{t("CONTROLLER")}</text><text x="1055" y="420" textAnchor="end" fill="#ef9b72">{t("03 / ACTUATE")}</text><text x="1055" y="439" textAnchor="end">{t("MOTOR OUTPUT")}</text><text x="65" y="472" fill="#ef9b72">{t("04 / MOVE")}</text><text x="65" y="491">{t("DRIVE ASSEMBLY")}</text><text x="36" y="540" fontSize="12">{t("SYSTEM STUDY / CONCEPT MODEL — NOT TO SCALE")}</text><text x="1083" y="540" textAnchor="end" fontSize="12">{t("CODNBOTS FIELD SYSTEMS")}</text></g>
         <path className="sys-sweep" d="M30 0H1090" stroke="#c4e1a5" strokeWidth="1.5" opacity="0"/>
       </svg>
-      <div className="systems-strip" aria-label="Conceptual signal pipeline"><span>01 INPUT</span><span>02 LOGIC</span><span>03 OUTPUT</span><span>04 FEEDBACK</span></div>
+      <div className="systems-strip" aria-label={t("Conceptual signal pipeline")}><span>{t("01 INPUT")}</span><span>{t("02 LOGIC")}</span><span>{t("03 OUTPUT")}</span><span>{t("04 FEEDBACK")}</span></div>
     </div></div>
     <div className="systems-modules">
-      <article><small>01 / SENSOR SIGNAL</small><svg viewBox="0 0 240 76" aria-hidden="true"><path d="M0 38H240" stroke="#7c8778" strokeDasharray="3 5"/><path className="sys-wave" d="M0 38H28V10H56V38H92V10H120V38H156V10H184V38H240" stroke="#d9b67d" strokeWidth="3" fill="none"/></svg><strong>Measure the environment.</strong><p>Translate a sensor input into a decision.</p></article>
-      <article><small>02 / PROGRAM TRACE</small><div className="sys-trace" aria-hidden="true"><span>IF PATH CLEAR</span><span>MOVE FORWARD</span><span>ELSE: TURN</span></div><strong>Give the robot logic.</strong><p>Build bounded loops and conditions in Block Lab.</p></article>
-      <article><small>03 / NAVIGATION</small><svg viewBox="0 0 240 76" aria-hidden="true"><path d="M10 65H65V16H155V65H225" fill="none" stroke="#607663" strokeWidth="10"/><path className="sys-wave" d="M10 65H65V16H155V65H225" fill="none" stroke="#e9c07e" strokeWidth="3"/><circle cx="225" cy="65" r="7" fill="#b6d5a0"/></svg><strong>Prove it in an arena.</strong><p>Scan stations, avoid obstacles and reach the dock.</p></article>
+      <article><small>{t("01 / SENSOR SIGNAL")}</small><svg viewBox="0 0 240 76" aria-hidden="true"><path d="M0 38H240" stroke="#7c8778" strokeDasharray="3 5"/><path className="sys-wave" d="M0 38H28V10H56V38H92V10H120V38H156V10H184V38H240" stroke="#d9b67d" strokeWidth="3" fill="none"/></svg><strong>{t("Measure the environment.")}</strong><p>{t("Translate a sensor input into a decision.")}</p></article>
+      <article><small>{t("02 / PROGRAM TRACE")}</small><div className="sys-trace" aria-hidden="true"><span>{t("IF PATH CLEAR")}</span><span>{t("MOVE FORWARD")}</span><span>{t("ELSE: TURN")}</span></div><strong>{t("Give the robot logic.")}</strong><p>{t("Build bounded loops and conditions in Block Lab.")}</p></article>
+      <article><small>{t("03 / NAVIGATION")}</small><svg viewBox="0 0 240 76" aria-hidden="true"><path d="M10 65H65V16H155V65H225" fill="none" stroke="#607663" strokeWidth="10"/><path className="sys-wave" d="M10 65H65V16H155V65H225" fill="none" stroke="#e9c07e" strokeWidth="3"/><circle cx="225" cy="65" r="7" fill="#b6d5a0"/></svg><strong>{t("Prove it in an arena.")}</strong><p>{t("Scan stations, avoid obstacles and reach the dock.")}</p></article>
     </div>
-    <p className="systems-disclaimer">Illustrated system sequence, not live hardware data. The interactive virtual missions are available in Block Lab.</p>
+    <p className="systems-disclaimer">{t("Illustrated system sequence, not live hardware data. The interactive virtual missions are available in Block Lab.")}</p>
   </section>
 }

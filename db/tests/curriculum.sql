@@ -20,7 +20,7 @@ DECLARE
   w uuid:='50000000-0000-4000-8000-000000000001';
   w2 uuid:='50000000-0000-4000-8000-000000000002';
   empty jsonb:='{"grades":[],"mediaAssets":[]}';
-  payload jsonb:='{"grades":[{"id":"g","name":"Grade 7","ageRange":"12","learningScope":"Robot motion","subjects":[{"id":"s","name":"Robotics","description":"","lectures":[{"id":"l","title":"Movement","updatedAt":"2026-12-09T00:00:00.000Z","sections":[{"id":"t","title":"Practice","blocks":[{"id":"b2","type":"heading","content":"First"},{"id":"b1","type":"text","content":"Second"}]}]}]}]}],"mediaAssets":[]}';
+  payload jsonb:='{"grades":[{"id":"g","name":"Grade 7","ageRange":"12","learningScope":"Robot motion","subjects":[{"id":"s","name":"Robotics","description":"","lectures":[{"id":"l","title":"Movement","updatedAt":"2026-12-09T00:00:00.000Z","sections":[{"id":"t","title":"Practice","blocks":[{"id":"b2","type":"heading","content":"First"},{"id":"b1","type":"text","content":"Second"},{"id":"b3","type":"subheading","content":"Detail"}]}]}]}]}],"mediaAssets":[]}';
   invalid jsonb;
 BEGIN
   IF (SELECT curriculum FROM codnbots.read_curriculum(a,w)) IS DISTINCT FROM empty THEN RAISE EXCEPTION 'new workspace not empty'; END IF;
