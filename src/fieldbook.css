@@ -455,8 +455,8 @@
   font-size: 11px;
 }
 
-/* 1201–1400px uses a two-row header; no inherited grid placement from desktop. */
-@media (max-width: 1400px) {
+/* 1201–1400px keeps the three-column desktop grid; compact two-row layout starts at 1200px. */
+@media (max-width: 1200px) {
   .studio-app .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 12px;
