@@ -12,7 +12,7 @@
 .studio-app :is(button,input,textarea,select,summary):focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 .topbar { height: 76px; position: sticky; top: 0; z-index: 12; display: grid; grid-template-columns: minmax(235px,1fr) minmax(0,2fr) auto; align-items: center; gap: 24px; padding: 0 25px; background: var(--desk); color: var(--paper); border-bottom: 3px solid var(--signal); }
 .brand-lockup { display: flex; align-items: center; min-width: 0; gap: 9px; }
-.brand-mark { width: 30px; height: 30px; color: var(--signal-light); }
+.brand-mark { width: 42px; height: 42px; object-fit: contain; border-radius: 3px; flex: 0 0 auto; }
 .brand-name { font-size: 25px; font-weight: 800; letter-spacing: -.075em; white-space: nowrap; }
 .product-name { margin-left: 5px; padding-left: 13px; border-left: 1px solid var(--desk-rule); font: 9px/1.4 var(--mono); max-width: 58px; letter-spacing: .03em; }
 .topbar-center,.topbar-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -113,6 +113,7 @@
 .content-block.drag-target { border-top: 3px solid var(--signal); }
 .text-block-editor,.heading-block-editor,.media-caption { width: 100%; min-width: 0; color: var(--ink); border: 0; background: transparent; padding: 4px 0; display: block; }
 .text-block-editor { font: 16px/1.65 Georgia, "Times New Roman", serif; resize: vertical; min-height: 55px; }
+.heading-block-editor.subheading-block-editor { font-size: 16px; font-weight: 600; }
 .heading-block-editor { font-size: 19px; font-weight: 700; line-height: 1.4; }
 .media-caption { font-size: 12px; line-height: 1.5; resize: vertical; min-height: 45px; color: var(--muted); }
 .drag-handle,.delete-block { position: absolute; background: transparent; color: var(--muted); border: 0; display: grid; place-items: center; width: 26px; min-height: 28px; padding: 4px; top: 8px; }
@@ -218,7 +219,7 @@
 @media (max-width: 760px) {
   .topbar { height: 60px; padding: 0 14px; }
   .brand-name { font-size: 21px; }
-  .brand-mark { width: 25px; height: 25px; }
+  .brand-mark { width: 34px; height: 34px; }
   .product-name,.local-workspace-mark { display: none; }
   .save-indicator { font-size: 10px; }
   .studio-layout,.assistant-collapsed .studio-layout { display: block; min-height: calc(100vh - 60px); }
@@ -366,28 +367,111 @@
 .server-studio-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--rule);background:var(--paper)}.server-studio-controls>div{display:grid;gap:4px;flex:1;min-width:180px;overflow-wrap:anywhere}.server-studio-controls small,.server-studio-controls p{font-size:12px;color:var(--muted)}.server-studio-controls p{margin:0;flex-basis:100%}.server-studio-controls p[role=alert]{color:var(--signal);font-weight:700}.server-studio-controls button{min-height:40px}
 
 
-/* Responsive navigation layout for the Field Studio header. */
+/* Unified Studio header: non-overlapping desktop, compact desktop/tablet and mobile layouts. */
+.studio-app .topbar {
+  min-height: 66px;
+  height: auto;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 7px 20px;
+  color: #f7f4eb;
+  background: #29251f;
+  border-bottom: 1px solid #443b31;
+}
+.studio-app .topbar-leading {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-width: 0;
+}
+.studio-app .brand-lockup { flex: 0 0 auto; min-width: 0; gap: 8px; }
+.studio-app .topbar .brand-name { color: #f7f4eb; }
+.studio-app .topbar .product-name { color: #d1c8b9; font-size: 9px; letter-spacing: .04em; }
+.studio-app .studio-topbar-nav { display: block; flex: 1 1 auto; min-width: 0; }
+.studio-app .studio-topbar-nav .application-nav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  color: #f7f4eb;
+}
+.studio-app .studio-topbar-nav .application-nav a,
+.studio-app .studio-topbar-nav .application-nav button,
+.studio-app .studio-topbar-nav .application-nav .app-nav-current {
+  min-height: 38px;
+  min-width: 0;
+  padding: 7px 8px;
+  gap: 5px;
+  font-size: 11px;
+}
+.studio-app .studio-topbar-nav .application-nav .app-nav-current {
+  background: #f7f4eb;
+  color: #292d26;
+  border-bottom: 2px solid #a83520;
+}
+.studio-app .studio-topbar-nav .application-nav a:hover:not([aria-current="page"]) {
+  border-color: rgba(247,244,235,.45);
+}
+.studio-app .studio-topbar-nav .application-nav :focus-visible { outline-color: #ffb49d; }
+.studio-app .topbar-center {
+  grid-column: auto;
+  grid-row: auto;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  color: #d1c8b9;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.studio-app .topbar .crumb-muted { color: #b9ad9e; }
+.studio-app .topbar .crumb-current { color: #f0e8dc; }
+.studio-app .topbar-actions {
+  grid-column: auto;
+  grid-row: auto;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.studio-app .topbar .save-indicator { color: #e0d8ca; }
+.studio-app .topbar .studio-workspace-return {
+  color: #f7f4eb;
+  border-color: #746b5e;
+  background: transparent;
+}
+.studio-app .topbar .studio-workspace-return:hover:not(:disabled) { background: #403a32; }
+.studio-app .studio-navigation-note {
+  max-width: none;
+  margin: 0;
+  padding: 5px 18px;
+  color: #d1c8b9;
+  background: #29251f;
+  border-bottom: 1px solid #443b31;
+  font-size: 11px;
+}
+
+/* 1201–1400px uses a two-row header; no inherited grid placement from desktop. */
 @media (max-width: 1400px) {
   .studio-app .topbar {
-    height: auto;
-    min-height: 76px;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 16px;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    gap: 8px 12px;
+    padding: 10px 14px;
   }
   .studio-app .topbar-leading {
-    min-width: 0;
-    display: flex;
+    grid-column: 1;
+    grid-row: 1;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 14px;
+    gap: 6px 12px;
   }
   .studio-app .studio-topbar-nav {
-    display: block;
     flex: 1 1 100%;
     width: 100%;
-    min-width: 0;
   }
   .studio-app .studio-topbar-nav .application-nav {
     display: grid;
@@ -402,134 +486,67 @@
   .studio-app .topbar-actions {
     grid-column: 2;
     grid-row: 1;
-    min-width: 0;
+    justify-content: flex-end;
+    white-space: normal;
   }
 }
+
+/* Phones: navigation and actions stack without horizontal scrolling. */
 @media (max-width: 680px) {
   .studio-app .topbar {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
-  }
-  .studio-app .topbar-leading,
-  .studio-app .studio-topbar-nav {
-    width: 100%;
-  }
-  .studio-app .topbar-center {
-    display: none;
-  }
-  .studio-app .topbar-actions {
-    grid-column: 1;
-    grid-row: auto;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-}
-
-
-/* Final unified header layout for Field Studio. */
-@media (min-width: 1201px) {
-  .studio-app .topbar {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-    gap: 16px;
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: 8px 10px;
   }
   .studio-app .topbar-leading {
-    display: flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    gap: 12px;
-    min-width: 0;
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    gap: 6px;
   }
-  .studio-app .brand-lockup {
-    flex: 0 0 auto;
-  }
-  .studio-app .studio-topbar-nav {
-    display: block;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
+  .studio-app .topbar .product-name { display: none; }
+  .studio-app .studio-topbar-nav { width: 100%; }
   .studio-app .studio-topbar-nav .application-nav {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 1px;
-    min-width: 0;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
   }
   .studio-app .studio-topbar-nav .application-nav a,
   .studio-app .studio-topbar-nav .application-nav button,
   .studio-app .studio-topbar-nav .application-nav .app-nav-current {
-    min-height: 38px;
-    padding: 7px 8px;
-    gap: 5px;
+    min-height: 40px;
+    padding: 6px 3px;
+    gap: 3px;
     font-size: 11px;
   }
   .studio-app .topbar-center {
-    grid-column: auto;
-    grid-row: auto;
-    justify-content: center;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .studio-app .topbar-actions {
-    grid-column: auto;
-    grid-row: auto;
-    justify-content: flex-end;
-    white-space: nowrap;
-  }
-}
-@media (max-width: 1200px) {
-  .studio-app .topbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 14px;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-  .studio-app .topbar-leading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    min-width: 0;
-  }
-  .studio-app .studio-topbar-nav {
-    display: block;
-    flex: 1 1 100%;
-    width: 100%;
-    min-width: 0;
-  }
-  .studio-app .studio-topbar-nav .application-nav {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: min(100%, 560px);
-  }
-  .studio-app .topbar-center {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: center;
-  }
-  .studio-app .topbar-actions {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 0;
-  }
-}
-@media (max-width: 680px) {
-  .studio-app .topbar {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .studio-app .topbar-leading,
-  .studio-app .studio-topbar-nav {
-    width: 100%;
-  }
-  .studio-app .topbar-center {
     display: none;
+    grid-column: auto;
+    grid-row: auto;
   }
   .studio-app .topbar-actions {
     grid-column: 1;
-    grid-row: auto;
-    justify-content: flex-start;
+    grid-row: 2;
+    justify-content: space-between;
     flex-wrap: wrap;
+    gap: 8px;
+    white-space: normal;
+  }
+  .studio-app .topbar .studio-workspace-return { min-height: 44px; }
+}
+@media (max-width: 390px) {
+  .studio-app .topbar .brand-lockup { gap: 4px; }
+  .studio-app .topbar .brand-name { font-size: 17px; }
+  .studio-app .topbar .save-indicator { font-size: 10px; }
+}
+@media (max-width: 360px) {
+  .studio-app .topbar .brand-name { display: none; }
+  .studio-app .studio-topbar-nav .application-nav a,
+  .studio-app .studio-topbar-nav .application-nav button,
+  .studio-app .studio-topbar-nav .application-nav .app-nav-current {
+    flex-direction: column;
+    text-align: center;
   }
 }
+
+.review-draft { flex: 1 0 100%; min-width: 0; resize: vertical; color: var(--ink); background: var(--paper); padding: 8px; font: 15px/1.4 Arial,sans-serif; }
