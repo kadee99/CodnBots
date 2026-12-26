@@ -1,3 +1,5 @@
+import { DisplayControls } from './Language'
+import { inArabic, useLocale } from './locale'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
@@ -26,7 +28,9 @@ import {
   createId,
   createLectureExport,
   createSkeleton,
-  getPreviousLectures,
+  updateLectureInWorkspace, isDraftTargetActive, insertBlockIntoSection,
+  moveBlockBefore, moveBlockToEnd, moveSectionBy,
+  getPreviousLectures, lectureVersion,
   type BlockKind,
   type ContentBlock,
   type Grade,
@@ -34,13 +38,13 @@ import {
   type LectureSection,
   type MediaAsset,
   type Subject,
-  type WorkspaceState,
 } from './domain'
 import { starterWorkspace } from './seed'
 import { findPlates, roboticsPlates, plateCategories, platePreview, type PlateCategory, type RoboticsPlate } from './robotics-plates'
 import { loadWorkspace, saveWorkspace, STORAGE_KEY } from './storage'
 import { lectureDestinationHref, resolveStudioSelection, summarizeWorkspace } from './workspace-overview'
 import { ApplicationNav } from './ApplicationNav'
+import { BrandLogo } from './BrandLogo'
 import {editCurriculum,findItem,stepBlock,type Target,type Edit} from './curriculum-edit'
 import { LectureDesignPanel } from './LectureDesignPanel'
 import { sectionPresets } from './lecture-design'
@@ -56,44 +60,15 @@ type DraftTarget = { gradeId: string; subjectId: string; lectureId: string; sect
 
 function initializeWorkspace() {
   try {
-    if (localStorage.getItem(STORAGE_KEY) === '') throw new Error('Saved workspace data is empty and unreadable.')
-    const workspace = loadWorkspace()
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const workspace = loadWorkspace(raw)
     summarizeWorkspace(workspace)
-    return { workspace, error: '' }
+    return { workspace, error: '', raw }
   } catch (error) {
     return {
-      workspace: structuredClone(starterWorkspace),
+      workspace: structuredClone(starterWorkspace), raw: null,
       error: error instanceof Error ? error.message : 'The saved workspace could not be loaded.',
     }
-  }
-}
-
-function updateLectureInWorkspace(
-  workspace: WorkspaceState,
-  gradeId: string,
-  subjectId: string,
-  lectureId: string,
-  update: (lecture: Lecture) => Lecture,
-): WorkspaceState {
-  return {
-    ...workspace,
-    grades: workspace.grades.map((grade) =>
-      grade.id !== gradeId
-        ? grade
-        : {
-            ...grade,
-            subjects: grade.subjects.map((subject) =>
-              subject.id !== subjectId
-                ? subject
-                : {
-                    ...subject,
-                    lectures: subject.lectures.map((lecture) =>
-                      lecture.id === lectureId ? update(lecture) : lecture,
-                    ),
-                  },
-            ),
-          },
-    ),
   }
 }
 
@@ -155,7 +130,8 @@ function ModalSurface({ labelId, onDismiss, children }: { labelId: string; onDis
 }
 
 function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
-  const [initial] = useState(()=>serverWorkspace?{workspace:serverWorkspace.curriculum,error:''}:initializeWorkspace())
+  const { t, language } = useLocale()
+  const [initial] = useState(()=>serverWorkspace?{workspace:serverWorkspace.curriculum,error:'',raw:null}:initializeWorkspace())
   const [workspace, setWorkspace] = useState(initial.workspace)
   const [selection] = useState(() => resolveStudioSelection(initial.workspace, window.location.search))
   const [activeGradeId, setActiveGradeId] = useState(selection.gradeId)
@@ -168,7 +144,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   const [remoteBusy,setRemoteBusy]=useState(false)
   const [remoteBlocked,setRemoteBlocked]=useState(false)
   const remoteLock=useRef(false)
-  const saveState:SaveState=saveStatus==='error'?'error':saveStatus==='saved'&&workspace===lastPersistedWorkspace?'saved':'saving'
+  const [localConflict, setLocalConflict] = useState(false)
+  const saveState:SaveState=localConflict||saveStatus==='error'?'error':saveStatus==='saved'&&workspace===lastPersistedWorkspace?'saved':'saving'
   const [notice, setNotice] = useState(initial.error || (selection.unavailable ? 'That lecture is no longer available. Showing the default lecture.' : ''))
   const [apiMode, setApiMode] = useState<'ai' | 'demo' | 'offline'>(serverWorkspace?serverWorkspace.draftMode??'offline':'demo')
   const [assistantOpen, setAssistantOpen] = useState(() => !serverWorkspace&&window.matchMedia('(min-width: 1100px)').matches)
@@ -186,6 +163,10 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   const [confirmDelete,setConfirmDelete]=useState(false)
   const [manageError,setManageError]=useState('')
   const [saveRetry,setSaveRetry]=useState(0)
+  const lastRaw = useRef(initial.raw)
+  const [exportIssues, setExportIssues] = useState<string[]>([])
+  const [draftFailure, setDraftFailure] = useState({ prompt: '', count: 0 })
+  const [editingDraft, setEditingDraft] = useState(false)
   const [captureIntent] = useState(() => !serverWorkspace&&new URLSearchParams(window.location.search).get('capture') === 'program')
   const [initialCapture] = useState(() => {
     const opened = captureIntent && !initial.error && !selection.unavailable && !!selection.sectionId
@@ -204,7 +185,9 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   const [assetQuery, setAssetQuery] = useState('')
   const [plateCategory, setPlateCategory] = useState<PlateCategory | 'All'>('All')
   const [plateQuery, setPlateQuery] = useState('')
-  const visiblePlates = findPlates(plateCategory, plateQuery)
+  const visiblePlates = /[\u0600-\u06ff]/u.test(plateQuery)
+    ? findPlates(plateCategory, '').filter(plate => (t(plate.title) + ' ' + t(plate.category)).includes(plateQuery.trim()))
+    : findPlates(plateCategory, plateQuery)
   const [plateBusy, setPlateBusy] = useState(false)
   const [designOpen,setDesignOpen]=useState(false)
   const [programSnapshots, setProgramSnapshots] = useState<ProgramSnapshot[]>(initialCapture.snapshots)
@@ -239,12 +222,13 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     activeLecture?.sections.find((section) => section.id === activeSectionId) ??
     activeLecture?.sections[0]
 
-  const navigationLocked = remoteBusy || saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog || !!manage
+  const navigationLocked = editingDraft || remoteBusy || saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog || !!manage
   const labHref = activeGrade && activeSubject && activeLecture && activeSection ? lectureDestinationHref('/block-lab', { gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id, sectionId: activeSection.id }) : '/block-lab'
 
-  const draftMatchesSection = !!draftTarget && draftTarget.gradeId === activeGrade?.id &&
-    draftTarget.subjectId === activeSubject?.id && draftTarget.lectureId === activeLecture?.id &&
-    draftTarget.sectionId === activeSection?.id
+  const draftMatchesSection = isDraftTargetActive(draftTarget, {
+    gradeId: activeGrade?.id, subjectId: activeSubject?.id,
+    lectureId: activeLecture?.id, sectionId: activeSection?.id,
+  })
 
   const lectureContext = useMemo(() => {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) return ''
@@ -258,20 +242,35 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   }, [activeGrade, activeSubject, activeLecture, activeSection])
 
   useEffect(() => {
-    if (initial.error||serverWorkspace) return
-    const timeout = window.setTimeout(() => {
-      try {
-        saveWorkspace(workspace)
-        setLastPersistedWorkspace(workspace)
-        setSaveState('saved')
-        // Keep operation feedback visible until its normal dismissal timer.
-      } catch {
+    if (initial.error || serverWorkspace || localConflict) return
+    let cancelled = false
+    let retries = 0
+    let timer: number
+    const commit = () => {
+      if (cancelled) return
+      if (localStorage.getItem(STORAGE_KEY) !== lastRaw.current) {
+        setLocalConflict(true)
         setSaveState('error')
-        setNotice('Autosave is unavailable. Export a copy of your lecture before leaving.')
+        return
       }
-    }, 350)
-    return () => window.clearTimeout(timeout)
-  }, [workspace, initial.error, selection.unavailable, saveRetry,serverWorkspace])
+      lastRaw.current = saveWorkspace(workspace)
+      setLastPersistedWorkspace(workspace)
+      setSaveState('saved')
+    }
+    async function persist() {
+      try {
+        // Serialize same-origin writers where Web Locks is available.
+        if (navigator.locks) await navigator.locks.request(STORAGE_KEY, commit)
+        else commit()
+      } catch {
+        if (cancelled) return
+        setSaveState('error')
+        if (retries++ < 3) timer = window.setTimeout(persist, 5000)
+      }
+    }
+    timer = window.setTimeout(persist, 350)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [workspace, initial.error, saveRetry, serverWorkspace, localConflict])
 
   useEffect(() => {
     if(serverWorkspace)return
@@ -342,12 +341,12 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   }
 
   useEffect(()=>{
-    if(saveState==='saved'&&!draft.trim()&&!prompt.trim()&&!isGenerating)return
+    if(!editingDraft&&saveState==='saved'&&!draft.trim()&&!prompt.trim()&&!isGenerating)return
     if(initial.error)return
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
-  },[saveState,draft,prompt,isGenerating,initial.error])
+  },[saveState,draft,prompt,isGenerating,initial.error,editingDraft])
 
   useEffect(()=>{
     if(!assistantOpen||!jumpToDesk.current)return
@@ -373,7 +372,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     try{
       const next=await saveServerWorkspace(serverWorkspace.id,serverRevision,snapshot)
       setServerRevision(next);setLastPersistedWorkspace(snapshot);setSaveState('saved')
-      setNotice('Server confirmed revision '+next+'.')
+      setNotice(t('Server confirmed revision ')+next+'.')
     }catch(error){
       setSaveState('error')
       // A validation rejection is safe to correct. Any uncertain outcome,
@@ -388,7 +387,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   }
   function returnToAccount(){
     if(remoteBusy||isGenerating)return
-    if((workspace!==lastPersistedWorkspace||!!draft.trim()||!!prompt.trim())&&!window.confirm('Leave without saving these server workspace edits? Download a backup first if needed.'))return
+    if((workspace!==lastPersistedWorkspace||!!draft.trim()||!!prompt.trim())&&!window.confirm(t('Leave without saving these server workspace edits? Download a backup first if needed.')))return
     window.location.assign('/account')
   }
 
@@ -428,19 +427,13 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       type,
       content:
         content ||
-        (type === 'heading'
-          ? 'New idea'
+        (type === 'heading' || type === 'subheading'
+          ? t('New idea')
           : type === 'text'
-            ? 'Start writing here, or ask CodnBots for a first draft.'
+            ? t('Start writing here, or ask CodnBots for a first draft.')
             : ''),
     }
-    updateActiveLecture((lecture) => ({
-      ...lecture,
-      updatedAt: new Date().toISOString(),
-      sections: lecture.sections.map((section) =>
-        section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
-      ),
-    }))
+    updateActiveLecture(lecture => insertBlockIntoSection(lecture, activeSection.id, block))
   }
 
   function updateBlock(blockId: string, patch: Partial<ContentBlock>) {
@@ -474,40 +467,33 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     }))
   }
 
-  function moveBlock(blockId: string, targetId: string) {
-    if (!activeSection || blockId === targetId) return
-    updateActiveLecture((lecture) => ({
+  function moveBlock(blockId: string, targetId?: string) {
+    if (!activeSection || !blockId || blockId === targetId) return
+    const blocks = targetId
+      ? moveBlockBefore(activeSection.blocks, blockId, targetId)
+      : moveBlockToEnd(activeSection.blocks, blockId)
+    if (blocks === activeSection.blocks) return
+    updateActiveLecture(lecture => ({
       ...lecture,
-      sections: lecture.sections.map((section) => {
-        if (section.id !== activeSection.id) return section
-        const blocks = [...section.blocks]
-        const from = blocks.findIndex((block) => block.id === blockId)
-        const to = blocks.findIndex((block) => block.id === targetId)
-        if (from < 0 || to < 0) return section
-        blocks.splice(to, 0, ...blocks.splice(from, 1))
-        return { ...section, blocks }
-      }),
+      updatedAt: new Date().toISOString(),
+      sections: lecture.sections.map(section =>
+        section.id === activeSection.id ? { ...section, blocks } : section),
     }))
   }
 
   function reorderSection(direction: -1 | 1) {
     if (!activeLecture || !activeSection) return
-    const from = activeLecture.sections.findIndex((section) => section.id === activeSection.id)
-    const to = from + direction
-    if (to < 0 || to >= activeLecture.sections.length) return
-    updateActiveLecture((lecture) => {
-      const sections = [...lecture.sections]
-      sections.splice(to, 0, ...sections.splice(from, 1))
-      return { ...lecture, sections }
-    })
+    const sections = moveSectionBy(activeLecture.sections, activeSection.id, direction)
+    if (sections === activeLecture.sections) return
+    updateActiveLecture(lecture => ({ ...lecture, updatedAt: new Date().toISOString(), sections }))
   }
 
   function addSection() {
     if (!activeLecture) return
     const section: LectureSection = {
       id: createId(),
-      title: 'Untitled section',
-      blocks: [{ id: createId(), type: 'text', content: 'Add a thought or generate a draft for this section.' }],
+      title: t('Untitled section'),
+      blocks: [{ id: createId(), type: 'text', content: t('Add a thought or generate a draft for this section.') }],
     }
     updateActiveLecture((lecture) => ({
       ...lecture,
@@ -544,8 +530,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       const grade: Grade = {
         id: createId(),
         name,
-        ageRange: formDetail.trim() || 'Age range not set',
-        learningScope: 'Add a short description of the learning scope for this grade.',
+        ageRange: formDetail.trim() || t('Age range not set'),
+        learningScope: t('Add a short description of the learning scope for this grade.'),
         subjects: [],
       }
       setSaveState('saving')
@@ -555,7 +541,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       const subject: Subject = {
         id: createId(),
         name,
-        description: formDetail.trim() || 'A new subject in your curriculum.',
+        description: formDetail.trim() || t('A new subject in your curriculum.'),
         lectures: [],
       }
       setSaveState('saving')
@@ -569,7 +555,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       setActiveLectureId('')
       setActiveSectionId('')
     } else if (dialog === 'lecture' && activeSubject) {
-      const lecture = createSkeleton(name)
+      const lecture = createSkeleton(name, t)
       setSaveState('saving')
       setWorkspace((previous) =>
         updateLectureInWorkspace(
@@ -600,7 +586,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
         {
           id: createId(),
           role: 'assistant',
-          content: `Your “${name}” skeleton is ready. Choose a section to start shaping it.`,
+          content: language === 'ar' ? `مخطط «${name}» جاهز. اختر قسمًا لبدء العمل عليه.` : `Your “${name}” skeleton is ready. Choose a section to start shaping it.`,
         },
         ...previous,
       ])
@@ -622,12 +608,12 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     }
     try {
       const src = await resizeImage(file)
-      const asset: MediaAsset = { id: createId(), name: file.name || 'Workspace capture', src, kind }
+      const asset: MediaAsset = { id: createId(), name: file.name || t('Workspace capture'), src, kind }
       const block: ContentBlock = {
         id: createId(),
         type: kind,
         content: '',
-        caption: caption || (kind === 'snippet' ? 'Workspace snapshot — add a build-stage note.' : ''),
+        caption: caption || (kind === 'snippet' ? t('Workspace snapshot — add a build-stage note.') : ''),
         src,
       }
       setSaveState('saving')
@@ -711,15 +697,21 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   function insertLessonComponent(id:string){
     const preset=sectionPresets.find(p=>p.id===id)
     if(!preset||!activeSection||plateBusy||saveState==='error')return
-    const blocks=preset.blocks.map(block=>({...block,id:createId()}))
+    const blocks=preset.blocks.map(block=>({...block,content:t(block.content),id:createId()}))
     updateActiveLecture(lecture=>({...lecture,updatedAt:new Date().toISOString(),sections:lecture.sections.map(section=>section.id===activeSection.id?{...section,blocks:[...section.blocks,...blocks]}:section)}))
     setAssetPickerOpen(false)
-    setNotice(preset.name+' added to the section.')
+    setNotice(t(preset.name)+t(' added to the section.'))
   }
 
   function handleMediaInput(event: ChangeEvent<HTMLInputElement>, kind: 'image' | 'snippet') {
     const file = event.target.files?.[0]
-    if (file) void addMedia(file, kind)
+    if (file) {
+      if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5_000_000) {
+        setNotice('Choose a PNG, JPEG or WebP file of 5 MB or less.')
+      } else {
+        void addMedia(file, kind)
+      }
+    }
     event.target.value = ''
   }
 
@@ -735,12 +727,22 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     }
     let stream: MediaStream | undefined
     let video: HTMLVideoElement | undefined
+    let closed = false
+    let deadline: number | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      deadline = window.setTimeout(() => reject(new Error('Capture timed out. Check the workspace and try again.')), 10000)
+    })
     try {
-      stream = await capture.call(navigator.mediaDevices, { video: true, audio: false })
+      const request = capture.call(navigator.mediaDevices, { video: true, audio: false }).then(result => {
+        if (closed) result.getTracks().forEach(track => track.stop())
+        return result
+      })
+      stream = await Promise.race([request, timeout])
       video = document.createElement('video')
       video.srcObject = stream
-      await video.play()
-      await new Promise((resolveFrame) => requestAnimationFrame(() => resolveFrame(undefined)))
+      await Promise.race([video.play(), timeout])
+      await Promise.race([new Promise(resolve => requestAnimationFrame(resolve)), timeout])
+      if (!stream.active || !video.videoWidth || !video.videoHeight) throw new Error('This browser could not capture the workspace.')
       const ratio = Math.min(1, 1500 / video.videoWidth, 1100 / video.videoHeight)
       const canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(video.videoWidth * ratio))
@@ -749,12 +751,12 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       if (!context) throw new Error('This browser could not capture the workspace.')
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
       const src = canvas.toDataURL('image/jpeg', 0.78)
-      const asset: MediaAsset = { id: createId(), name: 'Workspace snapshot', src, kind: 'snippet' }
+      const asset: MediaAsset = { id: createId(), name: t('Workspace snapshot'), src, kind: 'snippet' }
       const block: ContentBlock = {
         id: createId(),
         type: 'snippet',
         content: '',
-        caption: 'Workspace snapshot — add a build-stage note.',
+        caption: t('Workspace snapshot — add a build-stage note.'),
         src,
       }
       if (!activeSection) {
@@ -779,6 +781,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
         setNotice(error instanceof Error ? error.message : 'The workspace could not be captured.')
       }
     } finally {
+      closed = true
+      window.clearTimeout(deadline)
       stream?.getTracks().forEach((track) => track.stop())
       video?.pause()
       if (video) video.srcObject = null
@@ -791,32 +795,48 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       id: createId(),
       type: asset.kind,
       content: '',
-      caption: asset.kind === 'snippet' ? 'Workspace snapshot — add a build-stage note.' : '',
+      caption: asset.kind === 'snippet' ? t('Workspace snapshot — add a build-stage note.') : '',
       src: asset.src,
     }
-    updateActiveLecture((lecture) => ({
-      ...lecture,
-      sections: lecture.sections.map((section) =>
-        section.id === activeSection.id ? { ...section, blocks: [...section.blocks, block] } : section,
-      ),
-    }))
+    updateActiveLecture(lecture => insertBlockIntoSection(lecture, activeSection.id, block))
     setAssetPickerOpen(false)
   }
 
-  function exportLecture() {
+  function exportLecture(confirmed = false) {
     if (!activeGrade || !activeSubject || !activeLecture || !activeSection) {
       setNotice('Select a lecture before exporting.')
       return
     }
-    const content = createLectureExport({ grade: activeGrade, subject: activeSubject, lecture: activeLecture })
-    const blob = new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${activeLecture.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.codnbots-lecture.json`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    setNotice('Standard CodnBots lecture file exported.')
+    if (!confirmed) {
+      const placeholders = new Set([
+        ...createSkeleton('').sections.map(section => section.blocks[0].content),
+        ...createSkeleton('', inArabic).sections.map(section => section.blocks[0].content),
+        ...['New idea', 'Start writing here, or ask CodnBots for a first draft.', 'Add a thought or generate a draft for this section.'].flatMap(label => [label, inArabic(label)]),
+      ])
+      const issues = activeLecture.sections.filter(section =>
+        !section.title.trim() || !section.blocks.length || section.blocks.some(block =>
+          block.type === 'text' || block.type === 'heading' || block.type === 'subheading'
+            ? !block.content.trim() || placeholders.has(block.content.trim())
+            : (block.type === 'image' || block.type === 'snippet') && !block.src
+        )).map((section, index) => section.title || t('Untitled section') + ' ' + (index + 1))
+      if (saveState === 'error' || remoteBlocked) issues.push(t('Unsaved changes'))
+      if (draft.trim() || isGenerating) issues.push(t('Draft awaiting review'))
+      if (issues.length) { setExportIssues(issues); return }
+    }
+    setExportIssues([])
+    try {
+      const content = createLectureExport({ grade: activeGrade, subject: activeSubject, lecture: activeLecture })
+      const blob = new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `${activeLecture.title.toLowerCase().replace(/[^a-z0-9\u0621-\u064a\u0660-\u0669]+/g, '-')}.codnbots-lecture.json`
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setNotice('Standard CodnBots lecture file exported.')
+    } catch {
+      setNotice('Export failed. Your lecture is unchanged. Please try again.')
+    }
   }
 
   async function requestDraft(event: FormEvent<HTMLFormElement>) {
@@ -826,8 +846,11 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       setNotice('Select or create a lecture section before asking for a draft.')
       return
     }
-    if (!prompt.trim() || isGenerating) return
+    if (!prompt.trim() || isGenerating || (draft && !draftMatchesSection)) return
     const request = prompt.trim()
+    const previousDraft = draft.trim()
+    const revisionText = previousDraft ? '\n\nPrevious draft to revise:\n' + previousDraft : ''
+    setEditingDraft(false)
     const target: DraftTarget = {
       gradeId: activeGrade.id, subjectId: activeSubject.id, lectureId: activeLecture.id,
       sectionId: activeSection.id, sectionTitle: activeSection.title, lectureTitle: activeLecture.title,
@@ -842,16 +865,18 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials:'same-origin',
-        body: JSON.stringify(serverWorkspace?{revision:serverRevision,gradeId:target.gradeId,subjectId:target.subjectId,lectureId:target.lectureId,sectionId:target.sectionId,prompt:request}:{
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify(serverWorkspace?{revision:serverRevision,gradeId:target.gradeId,subjectId:target.subjectId,lectureId:target.lectureId,sectionId:target.sectionId,prompt:request,...(previousDraft ? {previousDraft} : {})}:{
           prompt: request,
-          context: lectureContext,
+          context: lectureContext.slice(0, 50000 - revisionText.length) + revisionText,
           sectionTitle: activeSection.title,
         }),
       })
       const result = (await response.json()) as { content?: string; error?: string; mode?: 'ai' | 'demo';revision?:number }
       if (!response.ok) throw new Error(result.error || 'Draft generation failed.')
-      if (!result.content) throw new Error('The drafting service returned an empty response.')
+      if (typeof result.content !== 'string' || !result.content.trim() || result.content.length > 20000) throw new Error('The drafting service returned an empty response.')
       if(serverWorkspace&&(result.revision!==serverRevision||result.mode!==serverWorkspace.draftMode))throw new Error('Server draft revision or mode mismatch. Reopen before drafting.')
+      setDraftFailure({prompt:'',count:0})
       setDraft(result.content)
       setApiMode(result.mode ?? 'demo')
       setMessages((previous) => [
@@ -866,7 +891,10 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       ])
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Draft generation failed.'
-      if(serverWorkspace)setPrompt(current=>current||request)
+      setDraftFailure(last => ({prompt:request, count:last.prompt === request ? last.count + 1 : 1}))
+      setDraft(draft)
+      if (draft) setEditingDraft(true)
+      setPrompt(current => current || request)
       setMessages((previous) => [...previous, { id: createId(), role: 'assistant', content: message }])
       setNotice(message)
     } finally {
@@ -879,6 +907,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
     addBlock('text', draft.trim())
     setDraft('')
     setDraftTarget(null)
+    setEditingDraft(false)
     setNotice('Draft inserted. It is now yours to edit.')
   }
 
@@ -900,12 +929,13 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
   function navigateToSection(sectionId: string) {
     if (!activeLecture?.sections.some((section) => section.id === sectionId)) return
     setActiveSectionId(sectionId)
+    if (!serverWorkspace || serverWorkspace.draftMode) setAssistantOpen(true)
     document.getElementById(`lecture-section-${sectionId}`)?.scrollIntoView({ block: 'start' })
   }
 
   if (initial.error) return <div className="studio-app">
     <div className="studio-navigation"><ApplicationNav current="studio" studioUnavailable/></div>
-    <main className="studio-recovery"><h1>Workspace needs recovery.</h1><p>The saved curriculum could not be opened safely. Nothing has been overwritten. Download a recovery copy from the workspace before changing browser storage.</p><a href="/workspace">Open workspace recovery</a></main>
+    <main className="studio-recovery"><DisplayControls /><h1>{t("Workspace needs recovery.")}</h1><p>{t("The saved curriculum could not be opened safely. Nothing has been overwritten. Download a recovery copy from the workspace before changing browser storage.")}</p><a href="/workspace">{t("Open workspace recovery")}</a></main>
   </div>
 
   return (
@@ -913,54 +943,54 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
       <header className="topbar">
         <div className="topbar-leading">
           <div className="brand-lockup">
-            <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-              <path d="M15 7H8L4 11v10l4 4h7v-4H10l-2-2v-6l2-2h5z" fill="currentColor" stroke="none" />
-              <path d="M18 7h6l4 4v4l-2 2 2 2v2l-4 4h-6V7zm4 4v4h2l1-1v-2l-1-1zm0 8v2h2l1-1-1-1z" fill="currentColor" stroke="none" fillRule="evenodd" />
-            </svg>
+            <BrandLogo className="brand-mark" alt="CodnBots logo" />
             <span className="brand-name">CodnBots</span>
-            <span className="product-name">{serverWorkspace?'SERVER STUDIO':'FIELD STUDIO'}</span>
+            <span className="product-name">{serverWorkspace?t('SERVER STUDIO'):t('FIELD STUDIO')}</span>
           </div>
-          {!serverWorkspace && <div className="studio-topbar-nav"><ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/></div>}
+          {!serverWorkspace && <div className="studio-topbar-nav">
+            <ApplicationNav current="studio" locked={navigationLocked} labHref={labHref}/>
+          </div>}
         </div>
         <div className="topbar-center">
-          <span className="crumb-muted">Workspace</span>
+          <span className="crumb-muted">{t("Workspace")}</span>
           <ChevronRight size={14} />
-          <span className="crumb-current">{activeSubject?.name ?? 'New subject'}</span>
+          <span className="crumb-current">{activeSubject?.name ?? t('New subject')}</span>
           <ChevronRight size={14} />
-          <span className="crumb-current">{activeLecture?.title ?? 'New lecture'}</span>
+          <span className="crumb-current">{activeLecture?.title ?? t('New lecture')}</span>
         </div>
         <div className="topbar-actions">
+          <DisplayControls />
           <span className={`save-indicator ${saveState}`}>
             {(serverWorkspace?remoteBusy:saveState==='saving') ? <LoaderCircle size={13} className="spin" /> : saveState==='saved'?<Check size={13}/>:null}
-            {serverWorkspace?(remoteBusy?'Saving to server':saveState==='saved'?'Server revision '+serverRevision:'Unsaved server edits'):(saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Not saved' : 'All changes saved')}
+            {serverWorkspace?(remoteBusy?t('Saving to server'):saveState==='saved'?t('Server revision ')+serverRevision:t('Unsaved server edits')):(saveState === 'saving' ? t('Saving') : saveState === 'error' ? t('Not saved') : t('All changes saved'))}
           </span>
-          {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy||isGenerating} onClick={returnToAccount}>Account</button>:<button type="button" className="studio-workspace-return" aria-label="Workspace dashboard" title="Return to workspace (after saving and finishing drafts)" disabled={saveState !== 'saved' || isGenerating || !!draft.trim() || !!prompt.trim() || plateBusy || assetPickerOpen || !!dialog} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>Workspace</span></button>}
+          {serverWorkspace?<button type="button" className="studio-workspace-return" disabled={remoteBusy||isGenerating} onClick={returnToAccount}>{t("Account")}</button>:<button type="button" className="studio-workspace-return" aria-label={t("Workspace dashboard")} title={t("Return to workspace (after saving and finishing drafts)")} disabled={navigationLocked} onClick={() => window.location.assign('/workspace')}><ChevronLeft size={16} aria-hidden="true"/><span>{t("Workspace")}</span></button>}
         </div>
       </header>
       {serverWorkspace && <div className="studio-navigation">
-        <div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>Private server workspace · revision {serverRevision} · {serverWorkspace.role}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||isGenerating||!!draft.trim()||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?'Saving…':'Save to server'}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>Download backup</button>{remoteBlocked&&<p role="alert">Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.</p>}<p>Changes stay in memory until saved. {serverWorkspace.draftMode?'Drafts use the saved revision only.':'Server drafting is not configured.'} Local Block Lab links are disabled in server mode.</p></div>
+        <div className="server-studio-controls"><div><strong>{serverWorkspace.name}</strong><small>{t("Private server workspace · revision")} {serverRevision} · {t(serverWorkspace.role)}</small></div><button className="export-button" type="button" onClick={()=>void persistServer()} disabled={remoteBusy||isGenerating||!!draft.trim()||remoteBlocked||workspace===lastPersistedWorkspace}>{remoteBusy?t('Saving…'):t('Save to server')}</button><button className="toolbar-action" type="button" onClick={downloadCurrentWorkspace}>{t("Download backup")}</button>{remoteBlocked&&<p role="alert">{t("Saving is blocked. Download your edits and reopen the workspace from Account. No conflict is overwritten.")}</p>}<p>{t("Changes stay in memory until saved.")} {serverWorkspace.draftMode?t('Drafts use the saved revision only.'):t('Server drafting is not configured.')} {t("Local Block Lab links are disabled in server mode.")}</p></div>
       </div>}
-      {!serverWorkspace&&navigationLocked && <p className="studio-navigation-note">Finish saving, close the current dialog or resolve the draft to switch pages.</p>}
+      {!serverWorkspace&&navigationLocked && <p className="studio-navigation-note">{t("Finish saving, close the current dialog or resolve the draft to switch pages.")}</p>}
 
       <div className="studio-layout">
         <aside className="sidebar">
           <div className="workspace-switcher">
             <div className="workspace-copy">
-              <strong>Curriculum<span>.</span></strong>
-              <span className="workspace-eyebrow">{workspace.grades.length} {workspace.grades.length === 1 ? 'grade' : 'grades'}</span>
+              <strong>{t("Curriculum")}<span>.</span></strong>
+              <span className="workspace-eyebrow">{language === 'ar' ? `عدد الصفوف: ${workspace.grades.length}` : `${workspace.grades.length} ${workspace.grades.length === 1 ? 'grade' : 'grades'}`}</span>
             </div>
           </div>
 
           <div className="sidebar-label-row">
-            <span className="sidebar-label">Grades</span>
+            <span className="sidebar-label">{t("Grades")}</span>
             <button
               className="icon-button subtle-button"
               type="button"
-              aria-label="Add grade"
-              title="Add grade"
+              aria-label={t("Add grade")}
+              title={t("Add grade")}
               onClick={() => setDialog('grade')}
             >
-              <Plus size={15} /> <span>Add</span>
+              <Plus size={15} /> <span>{t("Add")}</span>
             </button>
           </div>
 
@@ -976,7 +1006,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                   <span>{grade.name}</span>
                   <ChevronDown size={14} />
                 </button>
-                {grade.id===activeGrade?.id&&<button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id})}>Manage grade <MoreHorizontal size={14}/></button>}
+                {grade.id===activeGrade?.id&&<button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id})}>{t("Manage grade")} <MoreHorizontal size={14}/></button>}
                 {grade.id === activeGrade?.id && (
                   <div className="subject-list">
                     {grade.subjects.map((subject) => (
@@ -993,8 +1023,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                           <button
                             className="icon-button add-lecture-button"
                             type="button"
-                            aria-label={`Add lecture to ${subject.name}`}
-                            title="Add lecture"
+                            aria-label={`${t('Add lecture to')} ${subject.name}`}
+                            title={t("Add lecture")}
                             onClick={() => {
                               setActiveSubjectId(subject.id)
                               setDialog('lecture')
@@ -1005,7 +1035,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                         </div>
                         {subject.id === activeSubject?.id && (
                           <div className="lecture-list">
-                            <button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id,subjectId:subject.id})}>Manage subject <MoreHorizontal size={14}/></button>
+                            <button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id,subjectId:subject.id})}>{t("Manage subject")} <MoreHorizontal size={14}/></button>
                             {subject.lectures.map((lecture, index) => (
                               <button
                                 type="button"
@@ -1017,14 +1047,14 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                                 <span>{lecture.title}</span>
                               </button>
                             ))}
-                            {activeLecture&&<button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id,subjectId:subject.id,lectureId:activeLecture.id})}>Manage lecture <MoreHorizontal size={14}/></button>}
+                            {activeLecture&&<button type="button" className="curriculum-manage" disabled={manageDisabled} onClick={()=>openManage({gradeId:grade.id,subjectId:subject.id,lectureId:activeLecture.id})}>{t("Manage lecture")} <MoreHorizontal size={14}/></button>}
                             {!subject.lectures.length && (
                               <button
                                 type="button"
                                 className="empty-lecture-link"
                                 onClick={() => setDialog('lecture')}
                               >
-                                <Plus size={13} /> Create first lecture
+                                <Plus size={13} /> {t("Create first lecture")}
                               </button>
                             )}
                           </div>
@@ -1032,7 +1062,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                       </div>
                     ))}
                     <button className="add-subject-link" type="button" onClick={() => setDialog('subject')}>
-                      <Plus size={14} /> {grade.subjects.length ? 'Add a subject' : 'Add the first subject'}
+                      <Plus size={14} /> {grade.subjects.length ? t('Add a subject') : t('Add the first subject')}
                     </button>
                   </div>
                 )}
@@ -1041,8 +1071,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
           </div>
 
           {activeLecture && (
-            <nav className="lecture-outline" aria-label="Lecture sections">
-              <h2>In this lecture <span>{String(activeLecture.sections.length).padStart(2, '0')}</span></h2>
+            <nav className="lecture-outline" aria-label={t("Lecture sections")}>
+              <h2>{t("In this lecture")} <span>{String(activeLecture.sections.length).padStart(2, '0')}</span></h2>
               {activeLecture.sections.map((section, index) => (
                 <button
                   className={section.id === activeSection?.id ? 'outline-link active' : 'outline-link'}
@@ -1052,69 +1082,77 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                   onClick={() => navigateToSection(section.id)}
                 >
                   <span>{String(index + 1).padStart(2, '0')}</span>
-                  <span>{section.title || 'Untitled section'}</span>
+                  <span>{section.title || t('Untitled section')}</span>
                 </button>
               ))}
             </nav>
           )}
-          {!serverWorkspace&&saveState==='error'&&<div className="save-recovery-actions"><p>Autosave failed. Your changes are still in memory.</p><button type="button" className="cancel-button" onClick={()=>{setSaveState('saving');setSaveRetry(n=>n+1)}}>Retry save</button><button type="button" className="cancel-button" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'codnbots-workspace-backup',schemaVersion:'1.0',exportedAt:new Date().toISOString(),source:'browser-local',workspace},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='codnbots-unsaved-workspace.json';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Download current workspace</button></div>}
+          {!serverWorkspace && saveState === 'error' && (
+            <div className="save-recovery-actions" role="alert">
+              <p>{t(localConflict ? 'This workspace changed in another tab. Download your edits before reloading.' : 'Autosave failed. Your changes are still in memory.')}</p>
+              {localConflict
+                ? <button type="button" className="cancel-button" onClick={() => window.location.reload()}>{t('Reload latest')}</button>
+                : <button type="button" className="cancel-button" onClick={() => { setSaveState('saving'); setSaveRetry(n => n + 1) }}>{t('Retry save')}</button>}
+              <button type="button" className="cancel-button" onClick={downloadCurrentWorkspace}>{t('Download current workspace')}</button>
+            </div>
+          )}
           <div className="sidebar-spacer" />
-          <div className="sidebar-footer"><span>{serverWorkspace?'Server workspace · explicit save':'Workspace stored in this browser.'}</span></div>
+          <div className="sidebar-footer"><span>{serverWorkspace?t('Server workspace · explicit save'):t('Workspace stored in this browser.')}</span></div>
         </aside>
 
         <main className="main-workspace">
           <div className="canvas-toolbar">
             <div className="toolbar-leading">
-              <span className="canvas-kicker">Lecture editor</span>
-              <span className="toolbar-section-count">{activeLecture ? `${activeLecture.sections.length} sections` : 'No lecture selected'}</span>
+              <span className="canvas-kicker">{t("Lecture editor")}</span>
+              <span className="toolbar-section-count">{activeLecture ? `${activeLecture.sections.length} ${t('sections')}` : t('No lecture selected')}</span>
             </div>
             <div className="toolbar-actions">
-              <button className="toolbar-action studio-quick-create" type="button" onClick={startNewLecture}><Plus size={15} aria-hidden="true"/><span>New lecture</span></button>
-              <button className="toolbar-action studio-lab-launch" type="button" disabled={!!serverWorkspace||navigationLocked} onClick={() => window.location.assign(labHref)}><Code2 size={15} aria-hidden="true"/><span>Block Lab</span></button>
+              <button className="toolbar-action studio-quick-create" type="button" onClick={startNewLecture}><Plus size={15} aria-hidden="true"/><span>{t("New lecture")}</span></button>
+              <button className="toolbar-action studio-lab-launch" type="button" disabled={!!serverWorkspace||navigationLocked} onClick={() => window.location.assign(labHref)}><Code2 size={15} aria-hidden="true"/><span>{t("Block Lab")}</span></button>
               <button
                 className="toolbar-action"
                 type="button"
-                aria-label="Open asset library"
-                title="Asset library"
+                aria-label={t("Open asset library")}
+                title={t("Asset library")}
                 disabled={!activeSection}
                 onClick={openAssetLibrary}
               >
-                <ImagePlus size={15} /> Asset library
+                <ImagePlus size={15} /> {t("Asset library")}
               </button>
               <button
                 className="toolbar-action"
                 type="button"
-                aria-label="Capture workspace"
-                title="Capture workspace"
+                aria-label={t("Capture workspace")}
+                title={t("Capture workspace")}
                 disabled={!activeSection}
                 onClick={captureWorkspace}
               >
-                <Code2 size={15} /> Capture workspace
+                <Code2 size={15} /> {t("Capture workspace")}
               </button>
               <button className="toolbar-action assistant-toggle" ref={draftsToggleRef} disabled={!!serverWorkspace&&!serverWorkspace.draftMode} type="button" aria-expanded={assistantOpen} aria-controls={assistantOpen?'drafting-desk':undefined} onClick={toggleDraftingDesk}>
-                <BookOpen size={15} /> <span>Drafts</span>
+                <BookOpen size={15} /> <span>{t("Drafts")}</span>
               </button>
-              <button className="export-button" type="button" onClick={exportLecture}>
-                <Download size={15} /> Export lecture
+              <button className="export-button" type="button" onClick={() => exportLecture()}>
+                <Download size={15} /> {t("Export lecture")}
               </button>
             </div>
             {activeLecture && activeLecture.sections.length > 0 && (
-              <nav className="section-navigator" aria-label="Navigate lecture sections">
-                <span className="section-navigator-label">Section</span>
-                <button className="icon-button" type="button" aria-label="Previous section" title="Previous section" disabled={selectedSectionIndex <= 0} onClick={() => {
+              <nav className="section-navigator" aria-label={t("Navigate lecture sections")}>
+                <span className="section-navigator-label">{t("Section")}</span>
+                <button className="icon-button" type="button" aria-label={t("Previous section")} title={t("Previous section")} disabled={selectedSectionIndex <= 0} onClick={() => {
                   const previous = activeLecture.sections[selectedSectionIndex - 1]
                   if (previous) navigateToSection(previous.id)
                 }}><ChevronLeft size={16} /></button>
                 <select
-                  aria-label="Jump to section"
+                  aria-label={t("Jump to section")}
                   value={activeSection?.id ?? ''}
                   onChange={(event) => navigateToSection(event.target.value)}
                 >
                   {activeLecture.sections.map((section, index) => (
-                    <option key={section.id} value={section.id}>{String(index + 1).padStart(2, '0')} — {section.title || 'Untitled section'}</option>
+                    <option key={section.id} value={section.id}>{String(index + 1).padStart(2, '0')} — {section.title || t('Untitled section')}</option>
                   ))}
                 </select>
-                <button className="icon-button" type="button" aria-label="Next section" title="Next section" disabled={selectedSectionIndex < 0 || selectedSectionIndex >= activeLecture.sections.length - 1} onClick={() => {
+                <button className="icon-button" type="button" aria-label={t("Next section")} title={t("Next section")} disabled={selectedSectionIndex < 0 || selectedSectionIndex >= activeLecture.sections.length - 1} onClick={() => {
                   const next = activeLecture.sections[selectedSectionIndex + 1]
                   if (next) navigateToSection(next.id)
                 }}><ChevronRight size={16} /></button>
@@ -1125,8 +1163,8 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
 
           {notice && (
             <div className={`notice-banner ${saveState === 'error' ? 'notice-error' : ''}`} role="status">
-              <span>{notice}</span>
-              <button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={14} /></button>
+              <span>{t(notice)}</span>
+              <button type="button" aria-label={t("Dismiss message")} onClick={() => setNotice('')}><X size={14} /></button>
             </div>
           )}
 
@@ -1135,19 +1173,19 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
               <div className={`lecture-heading ${showRoboticsIllustration ? 'has-field-study' : ''}`}>
                 <div className="lecture-intro">
                   <div className="lecture-heading-overline">
-                    <span className="grade-pill">{activeGrade?.name ?? 'Choose a grade'}</span>
+                    <span className="grade-pill">{activeGrade?.name ?? t('Choose a grade')}</span>
                     <span className="overline-divider">/</span>
-                    <span>{activeSubject?.name ?? 'Choose a subject'}</span>
+                    <span>{activeSubject?.name ?? t('Choose a subject')}</span>
                     <span className="overline-divider">/</span>
-                    <span className="lecture-time">Lecture</span>
+                    <span className="lecture-time">{t("Lecture")}</span>
                   </div>
-                  <h1>{activeLecture?.title ?? 'Create a lecture'}</h1>
-                  {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} sections · {currentBlockCount} blocks</p>}
+                  <h1>{activeLecture?.title ?? t('Create a lecture')}</h1>
+                  {activeLecture && <p className="lecture-subtitle">{activeLecture.sections.length} {t("sections ·")} {currentBlockCount} {t("blocks")} · {t("Version")} {lectureVersion(activeLecture)}</p>}
                 </div>
                 {showRoboticsIllustration && (
                   <figure className="field-study">
                     <svg viewBox="0 0 420 300" role="img" aria-labelledby="field-study-title">
-                      <title id="field-study-title">Original exploded axonometric concept of a wheeled educational robot, with chassis, controller and sensor</title>
+                      <title id="field-study-title">{t("Original exploded axonometric concept of a wheeled educational robot, with chassis, controller and sensor")}</title>
                       <defs>
                         <pattern id="drawing-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#aba79b" /></pattern>
                         <pattern id="drawing-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v5" stroke="#9e9a8d" strokeWidth=".8" /></pattern>
@@ -1201,23 +1239,23 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                       </g>
                       <g fill="none" stroke="#b23a21" strokeWidth="1.2"><path d="M302 86h56V58M177 115H65V91M307 233h51v29" /><circle cx="302" cy="86" r="2.5" fill="#b23a21" /><circle cx="177" cy="115" r="2.5" fill="#b23a21" /><circle cx="307" cy="233" r="2.5" fill="#b23a21" /></g>
                       <g fill="#373a31" fontFamily="ui-monospace, monospace" fontSize="9" fontWeight="600">
-                        <text x="24" y="36">ASSEMBLY / EXPLODED</text>
-                        <text x="24" y="87">02 / CONTROL</text>
-                        <text x="324" y="51">01 / SENSOR</text>
-                        <text x="321" y="274">03 / DRIVE</text>
-                        <text x="24" y="273">NTS</text>
+                        <text x="24" y="36">{t("ASSEMBLY / EXPLODED")}</text>
+                        <text x="24" y="87">{t("02 / CONTROL")}</text>
+                        <text x="324" y="51">{t("01 / SENSOR")}</text>
+                        <text x="321" y="274">{t("03 / DRIVE")}</text>
+                        <text x="24" y="273">{t("NTS")}</text>
                       </g>
                     </svg>
                     <figcaption>
-                      <span>PLATE A / ROVER ASSEMBLY</span>
-                      <strong>Concept illustration · not to scale</strong>
+                      <span>{t("PLATE A / ROVER ASSEMBLY")}</span>
+                      <strong>{t("Concept illustration · not to scale")}</strong>
                     </figcaption>
                   </figure>
                 )}
                 <div className="lecture-meta">
-                  <span className="document-label">Teaching notes</span>
+                  <span className="document-label">{t("Teaching notes")}</span>
                   <span className="meta-spacer" />
-                  <span className="block-count">{activeLecture?.sections.length ?? 0} sections / {currentBlockCount} blocks</span>
+                  <span className="block-count">{activeLecture?.sections.length ?? 0} {t("sections /")} {currentBlockCount} {t("blocks")}</span>
                 </div>
               </div>
 
@@ -1232,9 +1270,9 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                     >
                       <div className="section-heading">
                         <div className="section-number">{String(index + 1).padStart(2, '0')}</div>
-                        <input
+                        <input dir="auto"
                           className="section-title-input"
-                          aria-label={`Section ${index + 1} title`}
+                          aria-label={language === 'ar' ? `عنوان القسم ${index + 1}` : `Section ${index + 1} title`}
                           value={section.title}
                           onFocus={() => setActiveSectionId(section.id)}
                           onChange={(event) => adjustSectionTitle(section.id, event.target.value)}
@@ -1244,18 +1282,18 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                             <button
                               className="icon-button"
                               type="button"
-                              aria-label="Move section up"
+                              aria-label={t("Move section up")}
                               disabled={index === 0}
                               onClick={(event) => { event.stopPropagation(); reorderSection(-1) }}
                             ><ArrowUp size={14} /></button>
                             <button
                               className="icon-button"
                               type="button"
-                              aria-label="Move section down"
+                              aria-label={t("Move section down")}
                               disabled={index === activeLecture.sections.length - 1}
                               onClick={(event) => { event.stopPropagation(); reorderSection(1) }}
                             ><ArrowDown size={14} /></button>
-                            <button type="button" className="icon-button" aria-label="Manage section" title="Rename, duplicate or delete section" disabled={manageDisabled} onClick={event=>{event.stopPropagation();if(activeGrade&&activeSubject&&activeLecture)openManage({gradeId:activeGrade.id,subjectId:activeSubject.id,lectureId:activeLecture.id,sectionId:section.id})}}><MoreHorizontal size={16}/></button>
+                            <button type="button" className="icon-button" aria-label={t("Manage section")} title={t("Rename, duplicate or delete section")} disabled={manageDisabled} onClick={event=>{event.stopPropagation();if(activeGrade&&activeSubject&&activeLecture)openManage({gradeId:activeGrade.id,subjectId:activeSubject.id,lectureId:activeLecture.id,sectionId:section.id})}}><MoreHorizontal size={16}/></button>
                           </div>
                         )}
                       </div>
@@ -1268,7 +1306,7 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                             onDragLeave={() => setDragOverBlockId('')}
                             onDrop={(event) => {
                               event.preventDefault()
-                              moveBlock(draggedBlockId, block.id)
+                              if (section.id === activeSection?.id) moveBlock(draggedBlockId, block.id)
                               setDraggedBlockId('')
                               setDragOverBlockId('')
                             }}
@@ -1277,26 +1315,26 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                               <button
                                 className="drag-handle"
                                 type="button"
-                                aria-label="Drag to reorder block"
+                                aria-label={t("Drag to reorder block")}
                                 draggable
                                 onDragStart={() => setDraggedBlockId(block.id)}
                                 onDragEnd={() => { setDraggedBlockId(''); setDragOverBlockId('') }}
                               ><GripVertical size={16} /></button>
                             )}
                             {block.type === 'text' && (
-                              <textarea
+                              <textarea dir="auto"
                                 className="text-block-editor"
-                                aria-label="Lecture text"
+                                aria-label={t("Lecture text")}
                                 value={block.content}
                                 rows={Math.max(2, Math.min(7, block.content.split('\n').length + Math.ceil(block.content.length / 90)))}
                                 onFocus={() => setActiveSectionId(section.id)}
                                 onChange={(event) => updateBlock(block.id, { content: event.target.value })}
                               />
                             )}
-                            {block.type === 'heading' && (
-                              <input
-                                className="heading-block-editor"
-                                aria-label="Lecture heading"
+                            {(block.type === 'heading' || block.type === 'subheading') && (
+                              <input dir="auto"
+                                className={block.type === 'heading' ? "heading-block-editor" : "heading-block-editor subheading-block-editor"}
+                                aria-label={block.type === 'heading' ? t("Lecture heading") : t("Lecture subheading")}
                                 value={block.content}
                                 onFocus={() => setActiveSectionId(section.id)}
                                 onChange={(event) => updateBlock(block.id, { content: event.target.value })}
@@ -1305,45 +1343,58 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                             {(block.type === 'image' || block.type === 'snippet') && (
                               <div className={`media-block ${block.type}`}>
                                 <div className="media-image-wrap">
-                                  {block.src ? <img src={block.src} alt={block.caption || 'Lecture visual'} /> : (
-                                    <div className="media-empty"><FileImage size={24} /><span>Add a visual to this block</span></div>
+                                  {block.src ? <img src={block.src} alt={block.caption || t('Lecture visual')} /> : (
+                                    <div className="media-empty"><FileImage size={24} /><span>{t("Add a visual to this block")}</span></div>
                                   )}
-                                  <span className="media-badge">{block.type === 'snippet' ? <><Code2 size={12} /> WORKSPACE SNAPSHOT</> : <><FileImage size={12} /> LECTURE IMAGE</>}</span>
+                                  <span className="media-badge">{block.type === 'snippet' ? <><Code2 size={12} /> {t("WORKSPACE SNAPSHOT")}</> : <><FileImage size={12} /> {t("LECTURE IMAGE")}</>}</span>
                                 </div>
-                                <textarea
+                                <textarea dir="auto"
                                   className="media-caption"
-                                  aria-label="Image caption"
-                                  placeholder="Add a caption or build-stage note…"
+                                  aria-label={t("Image caption")}
+                                  placeholder={t("Add a caption or build-stage note…")}
                                   value={block.caption ?? ''}
                                   onFocus={() => setActiveSectionId(section.id)}
                                   onChange={(event) => updateBlock(block.id, { caption: event.target.value })}
                                 />
                               </div>
                             )}
-                            {block.type === 'divider' && <div className="divider-block"><span>SECTION BREAK</span></div>}
-                            {block.type === 'spacer' && <div className="spacer-block"><span>Space</span></div>}
+                            {block.type === 'divider' && <div className="divider-block"><span>{t("SECTION BREAK")}</span></div>}
+                            {block.type === 'spacer' && <div className="spacer-block"><span>{t("Space")}</span></div>}
                             {section.id === activeSection?.id && (
                               <div className="block-edit-actions">
-                                <button type="button" aria-label="Move block up" title="Move up" disabled={section.blocks[0]?.id===block.id} onClick={()=>alterBlock(block.id,-1)}><ArrowUp size={13}/></button>
-                                <button type="button" aria-label="Move block down" title="Move down" disabled={section.blocks.at(-1)?.id===block.id} onClick={()=>alterBlock(block.id,1)}><ArrowDown size={13}/></button>
-                                <button type="button" aria-label="Duplicate block" title="Duplicate block" onClick={()=>alterBlock(block.id,'duplicate')}><Plus size={13}/></button>
-                                <button type="button" aria-label="Remove block" title="Remove block" onClick={()=>deleteBlock(block.id)}><X size={14}/></button>
+                                <button type="button" aria-label={t("Move block up")} title={t("Move up")} disabled={section.blocks[0]?.id===block.id} onClick={()=>alterBlock(block.id,-1)}><ArrowUp size={13}/></button>
+                                <button type="button" aria-label={t("Move block down")} title={t("Move down")} disabled={section.blocks.at(-1)?.id===block.id} onClick={()=>alterBlock(block.id,1)}><ArrowDown size={13}/></button>
+                                <button type="button" aria-label={t("Duplicate block")} title={t("Duplicate block")} onClick={()=>alterBlock(block.id,'duplicate')}><Plus size={13}/></button>
+                                <button type="button" aria-label={t("Remove block")} title={t("Remove block")} onClick={()=>deleteBlock(block.id)}><X size={14}/></button>
                               </div>
                             )}
                           </div>
                         ))}
+                        {section.id === activeSection?.id && draggedBlockId && (
+                          <div className="block-drop-end"
+                            onDragOver={event => event.preventDefault()}
+                            onDrop={event => {
+                              event.preventDefault()
+                              moveBlock(draggedBlockId)
+                              setDraggedBlockId('')
+                              setDragOverBlockId('')
+                            }}>
+                            {t('Drop at the end of this section')}
+                          </div>
+                        )}
                         {section.id === activeSection?.id && (
-                          <div className="add-block-row" aria-label="Add content to this section">
-                            <span className="block-insert-label">Add content</span>
-                            <button className="add-block-button" type="button" onClick={() => addBlock('text')}><FilePlus2 size={16} /> Text</button>
-                            <button className="add-block-button" type="button" onClick={() => addBlock('heading')}><BookOpen size={16} /> Heading</button>
-                            <button className="add-block-button" type="button" onClick={openAssetLibrary}><ImagePlus size={16} /> Visual</button>
-                            <button className="add-block-button" type="button" onClick={openSlideDesigner}><Plus size={16}/> Slide design</button>
+                          <div className="add-block-row" aria-label={t("Add content to this section")}>
+                            <span className="block-insert-label">{t("Add content")}</span>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('text')}><FilePlus2 size={16} /> {t("Text")}</button>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('heading')}><BookOpen size={16} /> {t("Heading")}</button>
+                            <button className="add-block-button" type="button" onClick={() => addBlock('subheading')}><BookOpen size={16} /> {t("Subheading")}</button>
+                            <button className="add-block-button" type="button" onClick={openAssetLibrary}><ImagePlus size={16} /> {t("Visual")}</button>
+                            <button className="add-block-button" type="button" onClick={openSlideDesigner}><Plus size={16}/> {t("Slide design")}</button>
                             <details className="layout-blocks">
-                              <summary>Layout</summary>
+                              <summary>{t("Layout")}</summary>
                               <div className="layout-block-options">
-                                <button type="button" onClick={() => addBlock('divider')}><MoreHorizontal size={15} /> Divider</button>
-                                <button type="button" onClick={() => addBlock('spacer')}><ArrowDown size={15} /> Space</button>
+                                <button type="button" onClick={() => addBlock('divider')}><MoreHorizontal size={15} /> {t("Divider")}</button>
+                                <button type="button" onClick={() => addBlock('spacer')}><ArrowDown size={15} /> {t("Space")}</button>
                               </div>
                             </details>
                           </div>
@@ -1354,150 +1405,168 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
                 </div>
               ) : (
                 <div className="empty-canvas">
-                  <h2>{!activeGrade ? 'Start your curriculum' : !activeSubject ? 'Add a subject' : 'No lectures yet'}</h2>
-                  <p>{!activeGrade ? 'Create a grade to organize teaching material.' : !activeSubject ? 'Choose a subject name to start organizing lectures.' : 'Create a lecture from a topic to start editing its sections.'}</p>
+                  <h2>{!activeGrade ? t('Start your curriculum') : !activeSubject ? t('Add a subject') : t('No lectures yet')}</h2>
+                  <p>{!activeGrade ? t('Create a grade to organize teaching material.') : !activeSubject ? t('Choose a subject name to start organizing lectures.') : t('Create a lecture from a topic to start editing its sections.')}</p>
                   <button className="export-button" type="button" onClick={() => setDialog(!activeGrade ? 'grade' : !activeSubject ? 'subject' : 'lecture')}>
-                    <Plus size={15} /> {!activeGrade ? 'Add grade' : !activeSubject ? 'Add subject' : 'Create lecture'}
+                    <Plus size={15} /> {!activeGrade ? t('Add grade') : !activeSubject ? t('Add subject') : t('Create lecture')}
                   </button>
                 </div>
               )}
 
               {activeLecture && (
                 <button className="add-section-button" type="button" onClick={addSection}>
-                  <Plus size={15} /> Add another section
+                  <Plus size={15} /> {t("Add another section")}
                 </button>
               )}
               <div className="canvas-endnote">
                 <span className="endnote-line" />
-                <span>END OF LECTURE</span>
+                <span>{t("END OF LECTURE")}</span>
                 <span className="endnote-line" />
               </div>
               <footer className="canvas-footer">
-                <span>CODNBOTS / FIELD STUDIO</span>
-                <span>END OF WORKING COPY</span>
+                <span>{t("CODNBOTS / FIELD STUDIO")}</span>
+                <span>{t("END OF WORKING COPY")}</span>
               </footer>
             </div>
           </div>
         </main>
 
         {assistantOpen ? (
-          <aside id="drafting-desk" ref={draftingDeskRef} tabIndex={-1} className="assistant-panel" aria-label="Drafting desk">
+          <aside id="drafting-desk" ref={draftingDeskRef} tabIndex={-1} className="assistant-panel" aria-label={t("Drafting desk")}>
             <div className="assistant-header">
               <div className="assistant-title-wrap">
-                <div><span>SECTION WORKBENCH</span><strong>Drafting<br />desk.</strong></div>
+                <div><span>{t("SECTION WORKBENCH")}</span><strong>{t("Drafting")}<br />{t("desk.")}</strong></div>
               </div>
-              <button className="icon-button" type="button" aria-label="Close AI panel" onClick={closeDraftingDesk}>
+              <button className="icon-button" type="button" aria-label={t("Close AI panel")} onClick={closeDraftingDesk}>
                 <PanelRightClose size={17} />
               </button>
             </div>
             <details className="assistant-context context-inspector">
-              <summary>Curriculum context</summary>
+              <summary>{t("Curriculum context")}</summary>
               <dl className="context-register">
-                <dt>Grade</dt><dd>{activeGrade?.name ?? 'Not selected'}{activeGrade?.ageRange ? ` · ${activeGrade.ageRange}` : ''}</dd>
-                <dt>Subject</dt><dd>{activeSubject?.name ?? 'Not selected'}</dd>
-                <dt>Earlier lectures</dt><dd>{activeSubject ? getPreviousLectures(activeSubject, activeLecture?.id ?? '').length : 0}</dd>
-                <dt>Section</dt><dd>{activeSection?.title ?? 'Not selected'}</dd>
+                <dt>{t("Grade")}</dt><dd>{activeGrade?.name ?? t('Not selected')}{activeGrade?.ageRange ? ` · ${activeGrade.ageRange}` : ''}</dd>
+                <dt>{t("Subject")}</dt><dd>{activeSubject?.name ?? t('Not selected')}</dd>
+                <dt>{t("Earlier lectures")}</dt><dd>{activeSubject ? getPreviousLectures(activeSubject, activeLecture?.id ?? '').length : 0}</dd>
+                <dt>{t("Section")}</dt><dd>{activeSection?.title ?? t('Not selected')}</dd>
               </dl>
             </details>
             <div className="assistant-focus">
-              <div className="focus-label">Draft for</div>
-              <strong>{activeSection?.title ?? 'Choose a section'}</strong>
-              <span>{activeLecture?.title ?? 'Create a lecture to begin'}</span>
+              <div className="focus-label">{t("Draft for")}</div>
+              <strong>{activeSection?.title ?? t('Choose a section')}</strong>
+              <span>{activeLecture?.title ?? t('Create a lecture to begin')}</span>
             </div>
             <div className="chat-log" aria-live="polite">
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
                   <div className="chat-bubble">
-                    <span className="chat-role">{message.role === 'assistant' ? 'Drafting desk' : 'Your request'}{message.sectionTitle ? ` · ${message.sectionTitle}` : ''}</span>
-                    <p>{message.content}</p>
-                    {message.isDemo && <span className="demo-caption">Demo · no live model</span>}
+                    <span className="chat-role">{message.role === 'assistant' ? t('Drafting desk') : t('Your request')}{message.sectionTitle ? ` · ${message.sectionTitle}` : ''}</span>
+                    <p dir="auto">{message.role === 'assistant' && !message.sectionTitle ? t(message.content) : message.content}</p>
+                    {message.isDemo && <span className="demo-caption">{t("Demo · no live model")}</span>}
                   </div>
                 </div>
               ))}
               {isGenerating && (
                 <div className="chat-message assistant">
-                  <div className="chat-bubble thinking"><LoaderCircle size={14} className="spin" /> Generating draft…</div>
+                  <div className="chat-bubble thinking"><LoaderCircle size={14} className="spin" /> {t("Generating draft…")}</div>
                 </div>
               )}
             </div>
-            {draft && (
+            {(draft || editingDraft) && (
               <div className="draft-actions">
+                {editingDraft && <textarea className="review-draft" maxLength={20000} dir="auto" aria-label={t('Edit draft')} rows={4}
+                  disabled={!draftMatchesSection} value={draft} onChange={event => setDraft(event.target.value)} />}
+                <button type="button" className="regenerate-button" disabled={!draftMatchesSection || !draft.trim()}
+                  onClick={() => setEditingDraft(value => !value)}>{t(editingDraft ? 'Done editing' : 'Edit draft')}</button>
                 {draftTarget && !draftMatchesSection && (
-                  <p className="draft-target-note" role="status">This draft belongs to “{draftTarget.sectionTitle}” in “{draftTarget.lectureTitle}”. Return to that section to insert it.</p>
+                  <p className="draft-target-note" role="status">{t("This draft belongs to “")}{draftTarget.sectionTitle}{t("” in “")}{draftTarget.lectureTitle}{t("”. Return to that section to insert it.")}</p>
                 )}
-                <button type="button" className="insert-draft-button" disabled={!draftMatchesSection||!!serverWorkspace&&(remoteBlocked||saveState!=='saved'||remoteBusy)} onClick={insertDraft}><Check size={14} /> Insert into canvas</button>
-                <button type="button" className="regenerate-button" onClick={()=>{setDraft('');setDraftTarget(null);setPrompt('')}}>Discard draft</button>
-                <button type="button" className="regenerate-button" disabled={!!serverWorkspace||isGenerating || !draftMatchesSection} onClick={() => {
-                  setPrompt('Refine this draft to make it clearer and more engaging for this grade.')
-                }}><RefreshCw size={13} /> Refine</button>
+                <button type="button" className="insert-draft-button" disabled={!draft.trim()||!draftMatchesSection||!!serverWorkspace&&(remoteBlocked||saveState!=='saved'||remoteBusy)} onClick={insertDraft}><Check size={14} /> {t("Insert into canvas")}</button>
+                <button type="button" className="regenerate-button" onClick={()=>{setEditingDraft(false);setDraft('');setDraftTarget(null);setPrompt('');setDraftFailure({prompt:'',count:0})}}>{t("Discard draft")}</button>
+                <button type="button" className="regenerate-button" disabled={!draft.trim() || isGenerating || !draftMatchesSection} onClick={() => {
+                  setPrompt(t('Return the complete revised draft. Keep its meaning and make it clearer and more engaging for this grade.'))
+                }}><RefreshCw size={13} /> {t("Refine")}</button>
               </div>
             )}
-            <div className="mobile-desk-return"><button type="button" onClick={()=>draftsToggleRef.current?.focus()}><ArrowUp size={15} aria-hidden="true"/> Return to lecture controls</button></div>
+            <div className="mobile-desk-return"><button type="button" onClick={()=>draftsToggleRef.current?.focus()}><ArrowUp size={15} aria-hidden="true"/> {t("Return to lecture controls")}</button></div>
             <div className="prompt-area">
               <form className="prompt-form" onSubmit={requestDraft}>
-                <label className="prompt-label" htmlFor="ai-prompt">Draft instructions</label>
-                <textarea
-                  id="ai-prompt"
-                  placeholder="Describe what this section should explain."
+                <label className="prompt-label" htmlFor="ai-prompt">{t("Draft instructions")}</label>
+                <textarea dir="auto"
+                  id="ai-prompt" maxLength={4000}
+                  placeholder={t("Describe what this section should explain.")}
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   rows={3}
                 />
+                {draftFailure.count > 0 && prompt.trim() === draftFailure.prompt && <p role="alert">
+                  {t(draftFailure.count >= 3 ? 'Repeated failures. Try again later.' : 'Draft unavailable. Review your prompt and retry.')}
+                </p>}
                 <div className="prompt-controls">
                   <span className={`ai-mode ${apiMode}`}>
-                    <span /> {apiMode === 'ai' ? 'Live AI' : apiMode === 'offline' ? 'Offline' : 'Demo mode'}
+                    <span /> {apiMode === 'ai' ? t('Live AI') : apiMode === 'offline' ? t('Offline') : t('Demo mode')}
                   </span>
-                  <button className="send-prompt" type="submit" disabled={!prompt.trim() || isGenerating || !activeSection || !!serverWorkspace&&(saveState!=='saved'||remoteBusy||remoteBlocked)} aria-label="Generate draft">
-                    {isGenerating ? <LoaderCircle size={15} className="spin" /> : <>Draft <Send size={14} /></>}
+                  <button className="send-prompt" type="submit" disabled={!prompt.trim() || isGenerating || (!!draft && !draftMatchesSection) || !activeSection || !!serverWorkspace&&(saveState!=='saved'||remoteBusy||remoteBlocked)} aria-label={t("Generate draft")}>
+                    {isGenerating ? <LoaderCircle size={15} className="spin" /> : <>{t(draftFailure.count > 0 && prompt.trim() === draftFailure.prompt ? "Retry" : "Draft")} <Send size={14} /></>}
                   </button>
                 </div>
               </form>
-              <p className="ai-disclaimer">{serverWorkspace?'Save first. Only saved text from this workspace is sent to its configured drafting provider. Review before inserting.':'Review drafts before inserting.'}</p>
+              <p className="ai-disclaimer">{serverWorkspace?t('Save first. Only saved text from this workspace is sent to its configured drafting provider. Review before inserting.'):t('Review drafts before inserting.')}</p>
             </div>
           </aside>
         ) : null}
       </div>
 
+      {exportIssues.length > 0 && <ModalSurface labelId="review-export" onDismiss={() => setExportIssues([])}>
+        <div className="modal-card">
+          <h2 id="review-export">{t('Review before export')}</h2>
+          <p>{t('Check unfinished sections and pending changes. Only the current canvas will be exported.')}</p>
+          <ul>{exportIssues.map((issue,index) => <li key={index}>{issue}</li>)}</ul>
+          <div className="modal-actions">
+            <button type="button" className="cancel-button" data-initial-focus onClick={() => setExportIssues([])}>{t('Back to canvas')}</button>
+            <button type="button" className="export-button" onClick={() => exportLecture(true)}>{t('Export anyway')}</button>
+          </div>
+        </div>
+      </ModalSurface>}
       {!assetPickerOpen && <>
-      <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
-      <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
+      <input ref={imageInputRef} className="hidden-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => handleMediaInput(event, 'image')} />
+      <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => handleMediaInput(event, 'snippet')} />
       </>}
 
       {manage&&managed&&<ModalSurface labelId="manage-title" onDismiss={()=>setManage(null)}>
         <form className="modal-card" onSubmit={e=>{e.preventDefault();applyManage({kind:'rename',name:manageName,detail:manageDetail,scope:manageScope})}}>
-          <span className="modal-eyebrow">Curriculum management</span><h2 id="manage-title">Manage {manageKind}</h2>
+          <span className="modal-eyebrow">{t("Curriculum management")}</span><h2 id="manage-title">{t("Manage")} {t(manageKind)}</h2>
           <p>{managed.name}</p>
-          <label className="modal-field"><span>Name</span><input data-initial-focus value={manageName} maxLength={160} onChange={e=>setManageName(e.target.value)} required/></label>
-          {manageKind==='grade'&&<><label className="modal-field"><span>Age range</span><input value={manageDetail} onChange={e=>setManageDetail(e.target.value)}/></label><label className="modal-field"><span>Learning scope</span><textarea value={manageScope} onChange={e=>setManageScope(e.target.value)}/></label></>}
-          {manageKind==='subject'&&<label className="modal-field"><span>Description</span><textarea value={manageDetail} onChange={e=>setManageDetail(e.target.value)}/></label>}
-          {manageError&&<p role="alert">{manageError}</p>}
-          <div className="modal-actions"><button className="cancel-button" type="button" onClick={()=>setManage(null)}>Cancel</button><button className="export-button" type="submit" disabled={!manageName.trim()}>Save changes</button></div>
-          <div className="manage-extra"><button type="button" className="cancel-button" onClick={()=>applyManage({kind:'duplicate'})}>Duplicate {manageKind}</button>
-          {!confirmDelete?<button type="button" className="danger-action" onClick={()=>setConfirmDelete(true)}>Delete {manageKind}</button>:<div className="manage-confirm"><p><strong>Permanently delete “{managed.name}”?</strong> {manageKind==='grade'?'All subjects, lectures and sections in this grade will be removed.':manageKind==='subject'?'All lectures and sections in this subject will be removed.':manageKind==='lecture'?'All sections and content in this lecture will be removed.':'All blocks in this section will be removed.'} Saved library visuals are kept. Download a workspace backup first if needed.</p><button type="button" className="cancel-button" onClick={()=>setConfirmDelete(false)}>Keep item</button><button type="button" className="danger-action" onClick={()=>applyManage({kind:'delete'})}>Confirm deletion</button></div>}</div>
+          <label className="modal-field"><span>{t("Name")}</span><input dir="auto" data-initial-focus value={manageName} maxLength={160} onChange={e=>setManageName(e.target.value)} required/></label>
+          {manageKind==='grade'&&<><label className="modal-field"><span>{t("Age range")}</span><input dir="auto" value={manageDetail} onChange={e=>setManageDetail(e.target.value)}/></label><label className="modal-field"><span>{t("Learning scope")}</span><textarea dir="auto" value={manageScope} onChange={e=>setManageScope(e.target.value)}/></label></>}
+          {manageKind==='subject'&&<label className="modal-field"><span>{t("Description")}</span><textarea dir="auto" value={manageDetail} onChange={e=>setManageDetail(e.target.value)}/></label>}
+          {manageError&&<p role="alert">{t(manageError)}</p>}
+          <div className="modal-actions"><button className="cancel-button" type="button" onClick={()=>setManage(null)}>{t("Cancel")}</button><button className="export-button" type="submit" disabled={!manageName.trim()}>{t("Save changes")}</button></div>
+          <div className="manage-extra"><button type="button" className="cancel-button" onClick={()=>applyManage({kind:'duplicate'})}>{t("Duplicate")} {t(manageKind)}</button>
+          {!confirmDelete?<button type="button" className="danger-action" onClick={()=>setConfirmDelete(true)}>{t("Delete")} {t(manageKind)}</button>:<div className="manage-confirm"><p><strong>{t("Permanently delete “")}{managed.name}{language === 'ar' ? '»؟' : '”?'}</strong> {manageKind==='grade'?t('All subjects, lectures and sections in this grade will be removed.'):manageKind==='subject'?t('All lectures and sections in this subject will be removed.'):manageKind==='lecture'?t('All sections and content in this lecture will be removed.'):t('All blocks in this section will be removed.')} {t("Saved library visuals are kept. Download a workspace backup first if needed.")}</p><button type="button" className="cancel-button" onClick={()=>setConfirmDelete(false)}>{t("Keep item")}</button><button type="button" className="danger-action" onClick={()=>applyManage({kind:'delete'})}>{t("Confirm deletion")}</button></div>}</div>
         </form>
       </ModalSurface>}
 
       {dialog && (
         <ModalSurface key={dialog} labelId="create-title" onDismiss={dismissCreate}>
           <form className="modal-card" onSubmit={submitCreate}>
-            <button className="modal-close icon-button" type="button" aria-label="Close" onClick={dismissCreate}><X size={17} /></button>
-            <span className="modal-eyebrow">{dialog === 'grade' ? 'Curriculum' : dialog === 'subject' ? activeGrade?.name : `${activeGrade?.name ?? 'Grade'} / ${activeSubject?.name ?? 'Subject'}`}</span>
-            <h2 id="create-title">{dialog === 'lecture' ? 'New lecture' : dialog === 'subject' ? 'New subject' : 'New grade'}</h2>
-            <p>{dialog === 'lecture' ? 'Enter a topic. We’ll create an editable lesson outline without generating its content.' : dialog === 'subject' ? 'Organize lectures under a subject.' : 'Organize subjects by learner grade.'}</p>
-            {guidedCreate && <p className="create-guide">{dialog === 'grade' ? 'Step 1: create a grade. Next, create its subject and lecture.' : dialog === 'subject' ? 'Next: create a subject in '+(activeGrade?.name ?? 'this grade')+'. Then enter a lecture topic.' : 'Creating in '+(activeGrade?.name ?? 'Grade')+' / '+(activeSubject?.name ?? 'Subject')+'. To change the destination, cancel and select another subject in the curriculum.'}</p>}
+            <button className="modal-close icon-button" type="button" aria-label={t("Close")} onClick={dismissCreate}><X size={17} /></button>
+            <span className="modal-eyebrow">{dialog === 'grade' ? t('Curriculum') : dialog === 'subject' ? activeGrade?.name : `${activeGrade?.name ?? t('Grade')} / ${activeSubject?.name ?? t('Subject')}`}</span>
+            <h2 id="create-title">{dialog === 'lecture' ? t('New lecture') : dialog === 'subject' ? t('New subject') : t('New grade')}</h2>
+            <p>{dialog === 'lecture' ? t('Enter a topic. We’ll create an editable lesson outline without generating its content.') : dialog === 'subject' ? t('Organize lectures under a subject.') : t('Organize subjects by learner grade.')}</p>
+            {guidedCreate && <p className="create-guide">{dialog === 'grade' ? t('Step 1: create a grade. Next, create its subject and lecture.') : dialog === 'subject' ? t('Next: create a subject in ')+(activeGrade?.name ?? t('this grade'))+'. '+t('Then enter a lecture topic.') : t('Creating in ')+(activeGrade?.name ?? t('Grade'))+' / '+(activeSubject?.name ?? t('Subject'))+'. '+t('To change the destination, cancel and select another subject in the curriculum.')}</p>}
             <label className="modal-field">
-              <span>{dialog === 'lecture' ? 'Lecture topic' : dialog === 'subject' ? 'Subject name' : 'Grade name'}</span>
-              <input data-initial-focus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? 'e.g. Build a robot that senses its world' : dialog === 'subject' ? 'e.g. Robotics' : 'e.g. Grade 9'} required />
+              <span>{dialog === 'lecture' ? t('Lecture topic') : dialog === 'subject' ? t('Subject name') : t('Grade name')}</span>
+              <input dir="auto" data-initial-focus value={formName} onChange={(event) => setFormName(event.target.value)} placeholder={dialog === 'lecture' ? t('e.g. Build a robot that senses its world') : dialog === 'subject' ? t('e.g. Robotics') : t('e.g. Grade 9')} required />
             </label>
             {dialog !== 'lecture' && (
               <label className="modal-field">
-                <span>{dialog === 'grade' ? 'Age range' : 'Subject description'} <small>(optional)</small></span>
-                <input value={formDetail} onChange={(event) => setFormDetail(event.target.value)} placeholder={dialog === 'grade' ? 'e.g. 14–15 years' : 'A short subject description'} />
+                <span>{dialog === 'grade' ? t('Age range') : t('Subject description')} <small>{t("(optional)")}</small></span>
+                <input dir="auto" value={formDetail} onChange={(event) => setFormDetail(event.target.value)} placeholder={dialog === 'grade' ? t('e.g. 14–15 years') : t('A short subject description')} />
               </label>
             )}
             <div className="modal-actions">
-              <button type="button" className="cancel-button" onClick={dismissCreate}>Cancel</button>
-              <button type="submit" className="export-button" disabled={!formName.trim()}>{dialog === 'lecture' ? 'Create lecture' : dialog === 'subject' ? 'Add subject' : 'Add grade'}</button>
+              <button type="button" className="cancel-button" onClick={dismissCreate}>{t("Cancel")}</button>
+              <button type="submit" className="export-button" disabled={!formName.trim()}>{dialog === 'lecture' ? t('Create lecture') : dialog === 'subject' ? t('Add subject') : t('Add grade')}</button>
             </div>
           </form>
         </ModalSurface>
@@ -1507,73 +1576,73 @@ function App({serverWorkspace}:{serverWorkspace?:ServerWorkspace}={}) {
         <ModalSurface labelId="assets-title" onDismiss={() => setAssetPickerOpen(false)}>
           <div className="asset-modal">
             <div className="asset-modal-header">
-              <div><span className="modal-eyebrow">Lecture media</span><h2 id="assets-title">Asset library</h2><p>Insert an image or a static workspace capture into your lecture.</p></div>
-              <button className="icon-button" type="button" aria-label="Close asset library" onClick={() => setAssetPickerOpen(false)}><X size={18} /></button>
+              <div><span className="modal-eyebrow">{t("Lecture media")}</span><h2 id="assets-title">{t("Asset library")}</h2><p>{t("Insert an image or a static workspace capture into your lecture.")}</p></div>
+              <button className="icon-button" type="button" aria-label={t("Close asset library")} onClick={() => setAssetPickerOpen(false)}><X size={18} /></button>
             </div>
-            <div className="asset-destination"><span>Insert into</span><strong>{activeSection?.title ?? 'No section selected'}</strong></div>
+            <div className="asset-destination"><span>{t("Insert into")}</span><strong>{activeSection?.title ?? t('No section selected')}</strong></div>
             <div className="asset-source-list">
               <button type="button" className="asset-source" disabled={!activeSection} onClick={() => imageInputRef.current?.click()}>
-                <ImagePlus size={22} /><span><strong>Upload image</strong><small>Photos, diagrams or illustrations</small></span><ChevronRight size={16} />
+                <ImagePlus size={22} /><span><strong>{t("Upload image")}</strong><small>{t("Photos, diagrams or illustrations")}</small></span><ChevronRight size={16} />
               </button>
               <button type="button" className="asset-source" disabled={!activeSection} onClick={captureWorkspace}>
-                <Code2 size={22} /><span><strong>Capture workspace</strong><small>Take a static image of an open robotics or coding workspace</small></span><ChevronRight size={16} />
+                <Code2 size={22} /><span><strong>{t("Capture workspace")}</strong><small>{t("Take a static image of an open robotics or coding workspace")}</small></span><ChevronRight size={16} />
               </button>
               <button type="button" className="asset-source" disabled={!activeSection} onClick={() => snippetInputRef.current?.click()}>
-                <FileImage size={22} /><span><strong>Upload workspace screenshot</strong><small>Use an existing screenshot as a build-stage illustration</small></span><ChevronRight size={16} />
+                <FileImage size={22} /><span><strong>{t("Upload workspace screenshot")}</strong><small>{t("Use an existing screenshot as a build-stage illustration")}</small></span><ChevronRight size={16} />
               </button>
               <button type="button" className="asset-source" disabled={!!serverWorkspace||!activeSection || plateBusy || saveState === 'error'} onClick={loadProgramSnapshots}>
-                <Code2 size={22} /><span><strong>Saved Block Lab program</strong><small>Preview a static snapshot of your saved blocks and simulated path</small></span><ChevronRight size={16} />
+                <Code2 size={22} /><span><strong>{t("Saved Block Lab program")}</strong><small>{t("Preview a static snapshot of your saved blocks and simulated path")}</small></span><ChevronRight size={16} />
               </button>
             </div>
-            {snapshotError && <p className="asset-feedback" role="alert">{snapshotError}</p>}
-            {programSnapshot && <section className="program-snapshot-preview" aria-label="Block Lab snapshot preview">
-              <div className="asset-library-heading"><h3>Saved program preview</h3><span>{snapshotIndex+1} / {programSnapshots.length}</span></div>
-              <p>Shows the program at the time you loaded this preview. Only a static image and caption will be inserted.</p>
-              {programSnapshots.length > 1 && <label className="asset-search">Program page<select aria-label="Program page" value={snapshotIndex} disabled={plateBusy} onChange={event=>setSnapshotIndex(Number(event.target.value))}>{programSnapshots.map((_,i)=><option key={i} value={i}>Page {i+1} of {programSnapshots.length}</option>)}</select></label>}
+            {snapshotError && <p className="asset-feedback" role="alert">{t(snapshotError)}</p>}
+            {programSnapshot && <section className="program-snapshot-preview" aria-label={t("Block Lab snapshot preview")}>
+              <div className="asset-library-heading"><h3>{t("Saved program preview")}</h3><span>{snapshotIndex+1} / {programSnapshots.length}</span></div>
+              <p>{t("Shows the program at the time you loaded this preview. Only a static image and caption will be inserted.")}</p>
+              {programSnapshots.length > 1 && <label className="asset-search">{t("Program page")}<select aria-label={t("Program page")} value={snapshotIndex} disabled={plateBusy} onChange={event=>setSnapshotIndex(Number(event.target.value))}>{programSnapshots.map((_,i)=><option key={i} value={i}>{t("Page")} {i+1} {t("of")} {programSnapshots.length}</option>)}</select></label>}
               <img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(programSnapshot.svg)} alt={programSnapshot.caption}/>
-              <button type="button" className="export-button" disabled={plateBusy || !activeSection || saveState === 'error'} onClick={()=>void insertProgramSnapshot(programSnapshot)}>{plateBusy ? 'Preparing…' : 'Insert program snapshot'}</button>
+              <button type="button" className="export-button" disabled={plateBusy || !activeSection || saveState === 'error'} onClick={()=>void insertProgramSnapshot(programSnapshot)}>{plateBusy ? t('Preparing…') : t('Insert program snapshot')}</button>
             </section>}
-            {notice && <p className="asset-feedback" role="status">{notice}</p>}
+            {notice && <p className="asset-feedback" role="status">{t(notice)}</p>}
             <LectureDesignPanel initialOpen={designOpen} busy={!activeSection||plateBusy||saveState==='error'} onGraphic={(svg,caption)=>void insertDesignedGraphic(svg,caption)} onSection={insertLessonComponent}/>
-            <div className="asset-library-heading"><h3>Robotics component reference</h3><span>{visiblePlates.length} / {roboticsPlates.length}</span></div>
-            <p className="plate-description">Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.</p>
+            <div className="asset-library-heading"><h3>{t("Robotics component reference")}</h3><span>{visiblePlates.length} / {roboticsPlates.length}</span></div>
+            <p className="plate-description">{t("Choose a concept diagram to insert. These are generic illustrations, not kit-specific build instructions.")}</p>
             <div className="plate-filters">
-              <label className="asset-search">Search robotics diagrams<input type="search" value={plateQuery} onChange={(event) => setPlateQuery(event.target.value)} placeholder="e.g. servo, gear or sensor" /></label>
-              <label className="asset-search">Category<select aria-label="Category" value={plateCategory} onChange={(event) => setPlateCategory(event.target.value as PlateCategory | 'All')}>
-                <option value="All">All categories</option>
-                {plateCategories.map(category => <option key={category}>{category}</option>)}
+              <label className="asset-search">{t("Search robotics diagrams")}<input dir="auto" type="search" value={plateQuery} onChange={(event) => setPlateQuery(event.target.value)} placeholder={t("e.g. servo, gear or sensor")} /></label>
+              <label className="asset-search">{t("Category")}<select aria-label={t("Category")} value={plateCategory} onChange={(event) => setPlateCategory(event.target.value as PlateCategory | 'All')}>
+                <option value="All">{t("All categories")}</option>
+                {plateCategories.map(category => <option key={category} value={category}>{t(category)}</option>)}
               </select></label>
             </div>
-            {visiblePlates.length === 0 && <p className="asset-empty" role="status">No matching robotics diagrams. Try another term or category.</p>}
+            {visiblePlates.length === 0 && <p className="asset-empty" role="status">{t("No matching robotics diagrams. Try another term or category.")}</p>}
             <div className="plate-grid">
               {visiblePlates.map((plate) => (
                 <button className="plate-card" key={plate.id} type="button" disabled={!activeSection || plateBusy} onClick={() => void insertPlate(plate)}>
                   <img src={platePreview(plate)} alt={plate.alt} />
-                  <span><small className="plate-category">{plate.category}</small><strong>{plate.title}</strong><span className="plate-insert">{plateBusy ? 'Preparing…' : 'Insert diagram'} <Plus size={13} /></span></span>
+                  <span><small className="plate-category">{t(plate.category)}</small><strong>{t(plate.title)}</strong><span className="plate-insert">{plateBusy ? t('Preparing…') : t('Insert diagram')} <Plus size={13} /></span></span>
                 </button>
               ))}
             </div>
-            <div className="asset-library-heading"><h3>Saved visuals</h3><span>{workspace.mediaAssets.length}</span></div>
+            <div className="asset-library-heading"><h3>{t("Saved visuals")}</h3><span>{workspace.mediaAssets.length}</span></div>
             {workspace.mediaAssets.length > 0 ? (
               <>
-                <label className="asset-search">Find a saved visual<input type="search" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} placeholder="Search by filename or type" /></label>
+                <label className="asset-search">{t("Find a saved visual")}<input dir="auto" type="search" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} placeholder={t("Search by filename or type")} /></label>
                 <div className="asset-grid">
-                  {workspace.mediaAssets.filter((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())).map((asset) => (
+                  {workspace.mediaAssets.filter((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot '+t('Workspace snapshot') : 'image '+t('Image')}`.toLowerCase().includes(assetQuery.trim().toLowerCase())).map((asset) => (
                     <div key={asset.id} className="saved-asset-entry"><button className="asset-card" type="button" disabled={!activeSection} onClick={() => insertAsset(asset)}>
                       <img src={asset.src} alt="" />
                       <span>{asset.name}</span>
-                      <small>{asset.kind === 'snippet' ? 'Workspace snapshot' : 'Image'}</small>
-                      <span className="asset-insert-label">Insert <Plus size={12} /></span>
-                    </button><button className="remove-saved-asset" type="button" aria-label={'Remove saved visual '+asset.name} onClick={()=>{if(!window.confirm('Remove this saved visual from the library? Images already inserted into lectures will remain.'))return;setSaveState('saving');setWorkspace(w=>({...w,mediaAssets:w.mediaAssets.filter(item=>item.id!==asset.id)}))}}>Remove saved copy</button></div>
+                      <small>{asset.kind === 'snippet' ? t('Workspace snapshot') : t('Image')}</small>
+                      <span className="asset-insert-label">{t("Insert")} <Plus size={12} /></span>
+                    </button><button className="remove-saved-asset" type="button" aria-label={t('Remove saved visual ')+asset.name} onClick={()=>{if(!window.confirm(t('Remove this saved visual from the library? Images already inserted into lectures will remain.')))return;setSaveState('saving');setWorkspace(w=>({...w,mediaAssets:w.mediaAssets.filter(item=>item.id!==asset.id)}))}}>{t("Remove saved copy")}</button></div>
                   ))}
                 </div>
-                {!workspace.mediaAssets.some((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot' : 'image'}`.toLowerCase().includes(assetQuery.trim().toLowerCase())) && <p className="asset-empty">No matching visuals. Try another search.</p>}
+                {!workspace.mediaAssets.some((asset) => `${asset.name} ${asset.kind === 'snippet' ? 'workspace snapshot screenshot '+t('Workspace snapshot') : 'image '+t('Image')}`.toLowerCase().includes(assetQuery.trim().toLowerCase())) && <p className="asset-empty">{t("No matching visuals. Try another search.")}</p>}
               </>
             ) : (
-              <p className="asset-empty">No saved visuals yet. Add an image or capture a workspace to start your library.</p>
+              <p className="asset-empty">{t("No saved visuals yet. Add an image or capture a workspace to start your library.")}</p>
             )}
-            <input ref={imageInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'image')} />
-            <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/*" onChange={(event) => handleMediaInput(event, 'snippet')} />
+            <input ref={imageInputRef} className="hidden-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => handleMediaInput(event, 'image')} />
+            <input ref={snippetInputRef} className="hidden-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => handleMediaInput(event, 'snippet')} />
           </div>
         </ModalSurface>
       )}
