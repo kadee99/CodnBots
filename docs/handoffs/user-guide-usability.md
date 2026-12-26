@@ -16,7 +16,7 @@ The usability checklist records screenshot-observed outcomes separately from cod
 
 ## Evidence reviewed
 
-Screenshots of Workspace, Studio/Drafting desk and Block Lab were reviewed during the walkthrough using sample content. They informed the screenshot-observed checklist entries. The image files are not included in this Git commit; no claim is made that screenshot assets have been pushed to the repository.
+The integrated-preview target branch `lead/unified-app-preview` already contains the sample-content screenshot assets `docs/images/workspace.jpg`, `docs/images/studio.jpg`, `docs/images/block-lab.jpg` and `docs/images/studio-arabic.jpg`. The teacher guide and checklist now link to these existing assets. They support screenshot-observed descriptions only; they are not evidence of completed interaction, keyboard, screen-reader or responsive testing.
 
 ## Source review
 
@@ -39,7 +39,7 @@ The Workspace dashboard implementation confirms that backup inspection is read-o
 - Usability checklist drafted and pushed: complete.
 - Handoff drafted and pushed: complete.
 - Workspace, Studio and Block Lab screenshot walkthrough: complete.
-- Screenshot image files committed to repository: not included in this commit.
+- Screenshot image assets: present on the PR target branch and linked from the guide/checklist; not duplicated in this documentation branch.
 - Full keyboard and screen-reader walkthrough: pending.
 - Responsive viewport review: pending.
 - Full end-to-end interaction pass: pending.
@@ -61,7 +61,7 @@ No unrun tests are represented as passed. The checklist distinguishes screenshot
 ## Next steps before PR
 
 1. Complete the pending QA checks or retain their pending status.
-2. Add repository-hosted screenshot assets under `docs/images/` if the reviewer requires them.
+2. Confirm the linked target-branch screenshot assets meet the reviewer's annotation/evidence requirement; replace or supplement them only if the reviewer identifies a specific gap.
 3. Run applicable quality checks if required by the project lead and record exact commands and outcomes.
 4. Open a documentation PR from `docs/user-guide-usability` into `lead/unified-app-preview`.
 5. Do not merge without the required project review.
