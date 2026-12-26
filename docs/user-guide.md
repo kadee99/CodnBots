@@ -128,4 +128,18 @@ For technical requirements and test coverage, use the repository's SRS, test mat
 
 ## 10. Screenshot evidence
 
-Workspace, Studio/Drafting desk and Block Lab screenshots were reviewed during the walkthrough using sample content. They informed the interface descriptions in this guide. The screenshot image files are not included in this Git commit.
+The repository's integrated-preview target branch contains the following sample-content screenshots. They are linked here so readers can compare the guide with the interface; they do not replace interaction or accessibility testing.
+
+### Workspace
+
+![Workspace curriculum index](images/workspace.jpg)
+
+### Studio and Drafting desk
+
+![Studio lecture editor and Drafting desk](images/studio.jpg)
+
+### Block Lab
+
+![Block Lab local simulator](images/block-lab.jpg)
+
+An additional Arabic Studio view is available at [Studio Arabic screenshot](images/studio-arabic.jpg). Do not use screenshots containing private student data, credentials, API keys or session information.
