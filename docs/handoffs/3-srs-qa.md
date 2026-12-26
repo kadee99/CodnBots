@@ -6,7 +6,7 @@
 - **Branch:** `docs/3-srs-test-matrix`
 - **Status:** Documentation and automated CI verification complete; manual acceptance and external integration checks remain pending
 - **Related issue:** [#3 — Trace PRD requirements and regression tests](https://github.com/kadee99/CodnBots/issues/3)
-- **Last updated:** 20 December 2026
+- **Last updated:** 26 December 2026
 
 ## What is done
 
@@ -74,7 +74,7 @@ npm.cmd run build
 
 ## Source-review findings added during follow-up
 
-- **AI refinement defect:** The Refine button in `src/App.tsx` sets a generic prompt but does not pass the existing `draft` to `/api/generate`. The request includes only the prompt, lecture context, and selected section title. As a result, the provider is not explicitly given the draft to refine. DOD-05 / TC-008 remains unsatisfied until the request includes the prior draft and a regression test covers it. This is an application-code change, not part of the documentation-only edits already approved.
+- **AI refinement follow-up (PR #36):** The previously identified refinement-prompt defect has been addressed on `fix/maryam-ai-refinement`. `src/ai.ts` now includes the complete existing draft in the refinement prompt, and `src/ai.test.ts` verifies full-draft inclusion and whitespace trimming. PR #36's GitHub Actions quality gate passed on 26 December 2026 (dependency installation, lint, focused tests, and production build). This is separate-branch evidence; it does not prove the fix is included in this documentation branch or PR #35. Browser verification of the full refine-and-insert journey remains pending. This is an application-code change, not part of the documentation-only edits already approved.
 
 - The mobile breakpoint (`max-width: 680px`) hides `.lecture-list`, `.add-lecture-button`, and `.add-subject-link` in `src/App.css`. In the reviewed `src/App.tsx`, no alternate mobile lecture selection/creation control was identified. This is a likely blocker for the mobile lecture workflow; confirm in a real browser before recording UX-002 as pass.
 - `createSkeleton()` creates four sections with instructional hint sentences as their initial text blocks. This is documented as a product decision question because the PRD asks for placeholders and the project lead must confirm whether these hints qualify.
@@ -89,10 +89,11 @@ npm.cmd run build
 
 ## Next concrete step
 
-1. Perform the manual tests marked pending in `docs/test-matrix.md` using the approved test environment; record actual results rather than assumed passes.
-2. Confirm the production export schema and live parallel-workspace capture contract with the project lead, or keep these items explicitly marked as external dependencies.
-3. Complete the desktop, mobile, keyboard, and accessibility checks and update this handoff with the observed outcomes.
-4. Request review of PR #35. The automated quality gate is already passing; do not rerun or modify application code solely for this documentation update.
+1. Execute TC-008 and TC-009 in a browser on a build that includes PR #36; record whether the full prior draft is sent for refinement and whether the canvas remains unchanged until Insert is selected.
+2. Execute the remaining manual cases in `docs/test-matrix.md` and record actual results, especially desktop/mobile, keyboard, image insertion, reorder, autosave/reload, and export.
+3. Confirm the production export schema and live parallel-workspace capture contract with the project lead, or keep these items explicitly marked as external dependencies.
+4. Complete the desktop, mobile, keyboard, and accessibility checks and update this handoff with observed outcomes. Do not mark unexecuted checks as passed.
+5. PR #35's own automated quality gate passed for its recorded merge-candidate commit; PR #36 has a separate passing quality gate for the refinement fix. Keep those evidence records separate.
 
 ## How the next contributor can continue
 
