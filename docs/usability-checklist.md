@@ -106,9 +106,16 @@ No item is marked passed solely because a control exists in source code. No auto
 | HDR-03 | Check whether stacked header/navigation rows create visual competition. | **Pending visual review:** compare desktop and narrow layouts before proposing a design change. |
 | HDR-04 | Check controls for overlap at 1440, 1024, 390 and 320 px widths. | **Pending:** no viewport-specific evidence recorded. |
 
-## 9. Evidence captured during walkthrough
+## 9. Repository screenshot evidence
 
-Workspace, Studio/Drafting desk and Block Lab screenshots were reviewed using sample content. They informed the screenshot-observed entries above. The image files are not included in this Git commit.
+The target branch `lead/unified-app-preview` already contains these sample-content screenshots under `docs/images/`; the teacher guide links to them using relative paths:
+
+- `docs/images/workspace.jpg` — Workspace curriculum index and summary.
+- `docs/images/studio.jpg` — Studio editor and Drafting desk.
+- `docs/images/block-lab.jpg` — Block Lab local simulator.
+- `docs/images/studio-arabic.jpg` — Arabic Studio view.
+
+These images support only the checklist items explicitly labelled **Observed — screenshot**. They do not establish that buttons, navigation, save transitions, keyboard operation, screen-reader announcements or responsive layouts were exercised. Those checks remain pending unless separately recorded with reproducible results.
 
 ## 10. Completion criteria
 
