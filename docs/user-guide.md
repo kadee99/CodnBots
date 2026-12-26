@@ -6,8 +6,6 @@ This guide covers the integrated local preview on `lead/unified-app-preview`. It
 
 Run the application using the repository's [README setup instructions](../README.md), then open the Vite URL printed by the development server. The main navigation links to **Home**, **Workspace**, **Studio** and **Block Lab**. The Home page offers shortcuts to create or continue a lesson, build a robot program and open Account access. The application identifies itself as a local preview.
 
-Select **العربية** to read the interface from right to left. Select **English** to switch back. Use the moon or sun to change the theme independently. Both choices are remembered in this browser when storage is available. Existing lesson text stays in its original language.
-
 ## 2. Find or create a lecture
 
 1. Open **Workspace**.
@@ -23,11 +21,11 @@ The Workspace index uses browser-local data. It is not a shared cloud curriculum
 Open a lecture from Workspace or select one in Studio's curriculum panel. The Studio view contains the curriculum hierarchy, lecture section outline and selected section's editing canvas.
 
 - Select a section in the outline to edit that part of the lecture.
-- Use **Heading** for a main idea and **Subheading** for a smaller point. Move the blocks into the order you want. The version under the title changes with each edit.
+- Add or edit content blocks in the canvas and use the editor controls to arrange them.
 - The toolbar provides **Block Lab**, **Asset library**, **Capture workspace**, **Drafts** and **Export lecture**.
 - Check the save status before leaving. If a save problem appears, preserve your work and follow the recovery message rather than clearing browser storage.
 
-If a save fails, keep Studio open while it retries. If another tab has saved different data, use **Download current workspace** to keep a copy of your unsaved edits before selecting **Reload latest**.
+The supplied Studio screenshot showed the sample lecture *How sensors help robots understand the world*, its section outline and editing canvas, the toolbar actions, **All changes saved**, and the Drafting desk in **Demo mode**.
 
 ## 4. Use AI-assisted drafts
 
@@ -35,14 +33,13 @@ If a save fails, keep Studio open while it retries. If another tab has saved dif
 2. Open **Drafts** / the Drafting desk.
 3. Describe what learners should understand or practise.
 4. Request a draft and review the response.
-5. Use **Edit draft** to make changes. In local Studio, **Refine** prepares a follow-up instruction. Adjust the instruction and request a new draft.
-6. Choose **Insert into canvas** only when the text is ready. If you changed sections, return to the original section first.
+5. Edit it and explicitly insert it only when you want it in the lecture.
 
 The preview can run in **Demo mode**. A demo response is not evidence of a live external AI provider. Live provider connectivity is not verified by this guide. Keep credentials out of browser code and screenshots.
 
 ## 5. Add visuals
 
-For uploads, choose a PNG, JPEG or WebP file up to 5 MB. Use **Asset library** to choose reusable workspace visuals, **Capture workspace** to capture supported screen content, or the image/media controls to add an image to a lecture section. Review the result before continuing. Do not use real student information in the local preview.
+Use **Asset library** to choose reusable workspace visuals, **Capture workspace** to capture supported screen content, or the image/media controls to add an image to a lecture section. Review the result before continuing. Do not use real student information in the local preview.
 
 A saved Block Lab program can be added to a lecture as a static snapshot. It is a teaching visual, not an executable program embedded in the lecture.
 
@@ -88,7 +85,7 @@ Use **Save program locally** to store the program in this browser, **Download pr
 
 ### Export a lecture
 
-In Studio, select **Export lecture**. If Studio flags unfinished content, use **Back to canvas** to fix it, or **Export anyway** to download the current version. The preview exports the CodnBots lecture JSON format (`.codnbots-lecture.json`, schema version `1.0`). The final platform import contract has not been confirmed; do not assume this is a production interchange format.
+In Studio, select **Export lecture**. The preview exports the CodnBots lecture JSON format (`.codnbots-lecture.json`, schema version `1.0`). The final platform import contract has not been confirmed; do not assume this is a production interchange format.
 
 ### Download a browser workspace backup
 
@@ -129,32 +126,20 @@ A working account screen does not prove that an external identity provider, prod
 
 For technical requirements and test coverage, use the repository's SRS, test matrix and deployment handoff.
 
-## 10. Visual walkthrough
+## 10. Screenshot evidence
 
-The screenshots predate the new logo and subheading control.
-
-These captures use the built-in example curriculum. Numbered outlines identify controls.
+The repository's integrated-preview target branch contains the following sample-content screenshots. They are linked here so readers can compare the guide with the interface; they do not replace interaction or accessibility testing.
 
 ### Workspace
 
-Use **1** to create a lecture, **2** to narrow the list by title or grade and **3** to reopen a lesson.
+![Workspace curriculum index](images/workspace.jpg)
 
-![Workspace shortcuts, search and lecture list](images/workspace.jpg)
+### Studio and Drafting desk
 
-### Studio
-
-Use **1** for navigation and **2** for lesson tools and section selection. Enter your instructions at **3**. The example uses Demo mode.
-
-![Studio navigation, editing toolbar and draft controls](images/studio.jpg)
+![Studio lecture editor and Drafting desk](images/studio.jpg)
 
 ### Block Lab
 
-Choose a mission at **1** and a command at **2**. Review the program at **3** and watch the robot move at **4**.
+![Block Lab local simulator](images/block-lab.jpg)
 
-![Block Lab missions, commands, program and arena](images/block-lab.jpg)
-
-### Arabic on a phone
-
-The header shows the language and theme controls. The existing English sample stays editable in the Arabic interface.
-
-<img src="images/studio-arabic.jpg" width="320" alt="Arabic Studio in dark mode on a phone">
+An additional Arabic Studio view is available at [Studio Arabic screenshot](images/studio-arabic.jpg). Do not use screenshots containing private student data, credentials, API keys or session information.
